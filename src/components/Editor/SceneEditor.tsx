@@ -8,11 +8,12 @@ interface SceneEditorProps {
 }
 
 export const SceneEditor: React.FC<SceneEditorProps> = ({ sceneId }) => {
-  const { currentScene, currentGame, addInteractiveObject, updateInteractiveObject, deleteInteractiveObject } = useGameStore();
+  const { currentScene, currentGame, addInteractiveObject, updateInteractiveObject, deleteInteractiveObject, error, clearError } = useGameStore();
   const [selectedTool, setSelectedTool] = useState<'select' | 'rectangle' | 'circle'>('select');
   const [selectedObject, setSelectedObject] = useState<string | null>(null);
   const [isDrawing, setIsDrawing] = useState(false);
   const [startPos, setStartPos] = useState({ x: 0, y: 0 });
+  const [localError, setLocalError] = useState('');
   const canvasRef = useRef<HTMLDivElement>(null);
 
   const handleCanvasMouseDown = useCallback((e: React.MouseEvent) => {
@@ -41,6 +42,9 @@ export const SceneEditor: React.FC<SceneEditorProps> = ({ sceneId }) => {
     const height = Math.abs(endY - startPos.y);
 
     if (width > 10 && height > 10) {
+      setLocalError('');
+      clearError();
+      
       const newObject: Omit<InteractiveObject, 'id' | 'sceneId'> = {
         type: 'clickable',
         x: Math.min(startPos.x, endX),
@@ -51,16 +55,20 @@ export const SceneEditor: React.FC<SceneEditorProps> = ({ sceneId }) => {
         properties: {
           name: `Object ${currentScene.interactiveObjects.length + 1}`,
           actionType: 'message',
+          dialogText: 'Hello! This is an interactive object.',
         },
         conditions: {},
       };
 
-      await addInteractiveObject(sceneId, newObject);
+      const success = await addInteractiveObject(sceneId, newObject);
+      if (!success) {
+        setLocalError('Failed to create object. Please try again.');
+      }
     }
 
     setIsDrawing(false);
     setSelectedTool('select');
-  }, [isDrawing, currentScene, selectedTool, startPos, sceneId, addInteractiveObject]);
+  }, [isDrawing, currentScene, selectedTool, startPos, sceneId, addInteractiveObject, clearError]);
 
   const handleObjectClick = (objectId: string) => {
     setSelectedObject(selectedObject === objectId ? null : objectId);
@@ -75,6 +83,8 @@ export const SceneEditor: React.FC<SceneEditorProps> = ({ sceneId }) => {
       </div>
     );
   }
+
+  const displayError = error || localError;
 
   return (
     <div className="flex-1 flex flex-col">
@@ -137,6 +147,12 @@ export const SceneEditor: React.FC<SceneEditorProps> = ({ sceneId }) => {
             </div>
           </div>
         </div>
+
+        {displayError && (
+          <div className="mt-3 text-red-600 dark:text-red-400 text-sm bg-red-50 dark:bg-red-900/20 p-2 rounded">
+            {displayError}
+          </div>
+        )}
       </div>
 
       {/* Canvas */}
@@ -201,8 +217,13 @@ export const SceneEditor: React.FC<SceneEditorProps> = ({ sceneId }) => {
           <ObjectPropertiesPanel
             objectId={selectedObject}
             onDelete={async () => {
-              await deleteInteractiveObject(selectedObject);
-              setSelectedObject(null);
+              clearError();
+              const success = await deleteInteractiveObject(selectedObject);
+              if (success) {
+                setSelectedObject(null);
+              } else {
+                setLocalError('Failed to delete object. Please try again.');
+              }
             }}
           />
         </div>
@@ -217,15 +238,34 @@ interface ObjectPropertiesPanelProps {
 }
 
 const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({ objectId, onDelete }) => {
-  const { currentScene, currentGame, updateInteractiveObject } = useGameStore();
+  const { currentScene, currentGame, updateInteractiveObject, clearError } = useGameStore();
+  const [localError, setLocalError] = useState('');
   const obj = currentScene?.interactiveObjects.find(o => o.id === objectId);
 
   if (!obj) return null;
 
   const handlePropertyChange = async (property: string, value: any) => {
-    await updateInteractiveObject(objectId, {
+    setLocalError('');
+    clearError();
+    
+    const success = await updateInteractiveObject(objectId, {
       properties: { ...obj.properties, [property]: value },
     });
+    
+    if (!success) {
+      setLocalError('Failed to update property. Please try again.');
+    }
+  };
+
+  const handlePositionChange = async (field: 'x' | 'y' | 'width' | 'height', value: number) => {
+    setLocalError('');
+    clearError();
+    
+    const success = await updateInteractiveObject(objectId, { [field]: value });
+    
+    if (!success) {
+      setLocalError('Failed to update position. Please try again.');
+    }
   };
 
   return (
@@ -242,6 +282,12 @@ const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({ objectId,
         </button>
       </div>
 
+      {localError && (
+        <div className="text-red-600 dark:text-red-400 text-sm bg-red-50 dark:bg-red-900/20 p-2 rounded">
+          {localError}
+        </div>
+      )}
+
       <div className="space-y-3">
         <div>
           <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
@@ -249,7 +295,7 @@ const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({ objectId,
           </label>
           <input
             type="text"
-            value={obj.properties.name}
+            value={obj.properties.name || ''}
             onChange={(e) => handlePropertyChange('name', e.target.value)}
             className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
           />
@@ -260,7 +306,7 @@ const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({ objectId,
             Action Type
           </label>
           <select
-            value={obj.properties.actionType}
+            value={obj.properties.actionType || 'message'}
             onChange={(e) => handlePropertyChange('actionType', e.target.value)}
             className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
           >
@@ -346,7 +392,7 @@ const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({ objectId,
             <input
               type="number"
               value={obj.x}
-              onChange={(e) => updateInteractiveObject(objectId, { x: Number(e.target.value) })}
+              onChange={(e) => handlePositionChange('x', Number(e.target.value))}
               className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
             />
           </div>
@@ -357,7 +403,7 @@ const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({ objectId,
             <input
               type="number"
               value={obj.y}
-              onChange={(e) => updateInteractiveObject(objectId, { y: Number(e.target.value) })}
+              onChange={(e) => handlePositionChange('y', Number(e.target.value))}
               className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
             />
           </div>
@@ -371,7 +417,7 @@ const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({ objectId,
             <input
               type="number"
               value={obj.width}
-              onChange={(e) => updateInteractiveObject(objectId, { width: Number(e.target.value) })}
+              onChange={(e) => handlePositionChange('width', Number(e.target.value))}
               className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
             />
           </div>
@@ -382,7 +428,7 @@ const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({ objectId,
             <input
               type="number"
               value={obj.height}
-              onChange={(e) => updateInteractiveObject(objectId, { height: Number(e.target.value) })}
+              onChange={(e) => handlePositionChange('height', Number(e.target.value))}
               className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
             />
           </div>

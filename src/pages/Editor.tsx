@@ -9,14 +9,18 @@ export const Editor: React.FC = () => {
   const { gameId } = useParams<{ gameId: string }>();
   const navigate = useNavigate();
   const { profile } = useAuthStore();
-  const { currentGame, currentScene, loadGame, createScene, setCurrentScene, updateGame, publishGame, isLoading } = useGameStore();
+  const { currentGame, currentScene, loadGame, createScene, setCurrentScene, updateGame, publishGame, isLoading, error, clearError } = useGameStore();
   const [showCreateSceneModal, setShowCreateSceneModal] = useState(false);
   const [newSceneData, setNewSceneData] = useState({ name: '', backgroundImage: '' });
-  const [error, setError] = useState('');
+  const [localError, setLocalError] = useState('');
+  const [isCreatingScene, setIsCreatingScene] = useState(false);
+  const [gameTitle, setGameTitle] = useState('');
+  const [gameDescription, setGameDescription] = useState('');
 
   useEffect(() => {
     const loadGameData = async () => {
       if (gameId) {
+        clearError();
         const game = await loadGame(gameId);
         if (!game) {
           navigate('/dashboard');
@@ -27,25 +31,60 @@ export const Editor: React.FC = () => {
           navigate('/dashboard');
           return;
         }
+
+        // Initialize local state with game data
+        setGameTitle(game.title);
+        setGameDescription(game.description);
       }
     };
 
     loadGameData();
-  }, [gameId, loadGame, navigate, profile]);
+  }, [gameId, loadGame, navigate, profile, clearError]);
+
+  // Update local state when currentGame changes
+  useEffect(() => {
+    if (currentGame) {
+      setGameTitle(currentGame.title);
+      setGameDescription(currentGame.description);
+    }
+  }, [currentGame]);
 
   const handleCreateScene = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!gameId || !newSceneData.name.trim()) return;
 
-    setError('');
-    const scene = await createScene(gameId, newSceneData.name.trim(), newSceneData.backgroundImage);
+    setLocalError('');
+    setIsCreatingScene(true);
+    clearError();
     
-    if (scene) {
-      setCurrentScene(scene);
-      setNewSceneData({ name: '', backgroundImage: '' });
-      setShowCreateSceneModal(false);
-    } else {
-      setError('Failed to create scene. Please try again.');
+    try {
+      const scene = await createScene(gameId, newSceneData.name.trim(), newSceneData.backgroundImage);
+      
+      if (scene) {
+        setCurrentScene(scene);
+        setNewSceneData({ name: '', backgroundImage: '' });
+        setShowCreateSceneModal(false);
+      } else {
+        setLocalError('Failed to create scene. Please try again.');
+      }
+    } catch (err) {
+      setLocalError('Network error. Please check your connection.');
+    } finally {
+      setIsCreatingScene(false);
+    }
+  };
+
+  const handleGameTitleChange = async (newTitle: string) => {
+    setGameTitle(newTitle);
+    if (currentGame && newTitle.trim() && newTitle !== currentGame.title) {
+      await updateGame(currentGame.id, { title: newTitle.trim() });
+    }
+  };
+
+  const handleGameDescriptionChange = async (newDescription: string) => {
+    setGameDescription(newDescription);
+    if (currentGame && newDescription !== currentGame.description) {
+      await updateGame(currentGame.id, { description: newDescription });
     }
   };
 
@@ -57,11 +96,12 @@ export const Editor: React.FC = () => {
       return;
     }
 
+    clearError();
     const success = await publishGame(currentGame.id);
     if (success) {
       alert('Game published successfully!');
     } else {
-      setError('Failed to publish game. Please try again.');
+      setLocalError('Failed to publish game. Please try again.');
     }
   };
 
@@ -91,6 +131,8 @@ export const Editor: React.FC = () => {
       </div>
     );
   }
+
+  const displayError = error || localError;
 
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-900 flex flex-col">
@@ -132,10 +174,10 @@ export const Editor: React.FC = () => {
           </div>
         </div>
 
-        {error && (
+        {displayError && (
           <div className="mt-4 flex items-center space-x-2 text-red-600 dark:text-red-400 text-sm bg-red-50 dark:bg-red-900/20 p-3 rounded-lg">
             <AlertCircle className="h-4 w-4" />
-            <span>{error}</span>
+            <span>{displayError}</span>
           </div>
         )}
       </div>
@@ -153,6 +195,7 @@ export const Editor: React.FC = () => {
               <button
                 onClick={() => setShowCreateSceneModal(true)}
                 className="p-1 text-primary-600 dark:text-primary-400 hover:bg-primary-50 dark:hover:bg-primary-900/20 rounded transition-colors"
+                title="Create new scene"
               >
                 <Plus className="h-4 w-4" />
               </button>
@@ -206,8 +249,14 @@ export const Editor: React.FC = () => {
                 </label>
                 <input
                   type="text"
-                  value={currentGame.title}
-                  onChange={(e) => updateGame(currentGame.id, { title: e.target.value })}
+                  value={gameTitle}
+                  onChange={(e) => setGameTitle(e.target.value)}
+                  onBlur={(e) => handleGameTitleChange(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.currentTarget.blur();
+                    }
+                  }}
                   className="w-full px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
                 />
               </div>
@@ -216,8 +265,9 @@ export const Editor: React.FC = () => {
                   Description
                 </label>
                 <textarea
-                  value={currentGame.description}
-                  onChange={(e) => updateGame(currentGame.id, { description: e.target.value })}
+                  value={gameDescription}
+                  onChange={(e) => setGameDescription(e.target.value)}
+                  onBlur={(e) => handleGameDescriptionChange(e.target.value)}
                   className="w-full px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
                   rows={3}
                 />
@@ -271,6 +321,7 @@ export const Editor: React.FC = () => {
                   onChange={(e) => setNewSceneData(prev => ({ ...prev, name: e.target.value }))}
                   className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
                   placeholder="Enter scene name..."
+                  disabled={isCreatingScene}
                 />
               </div>
               <div>
@@ -283,22 +334,36 @@ export const Editor: React.FC = () => {
                   onChange={(e) => setNewSceneData(prev => ({ ...prev, backgroundImage: e.target.value }))}
                   className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
                   placeholder="https://example.com/background.jpg"
+                  disabled={isCreatingScene}
                 />
                 <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
                   Or leave empty for a plain background
                 </p>
               </div>
+              
+              {localError && (
+                <div className="text-red-600 dark:text-red-400 text-sm bg-red-50 dark:bg-red-900/20 p-2 rounded">
+                  {localError}
+                </div>
+              )}
+              
               <div className="flex items-center space-x-3 pt-4">
                 <button
                   type="submit"
-                  className="flex-1 px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors"
+                  disabled={isCreatingScene || !newSceneData.name.trim()}
+                  className="flex-1 px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                 >
-                  Create Scene
+                  {isCreatingScene ? 'Creating...' : 'Create Scene'}
                 </button>
                 <button
                   type="button"
-                  onClick={() => setShowCreateSceneModal(false)}
-                  className="px-4 py-2 text-gray-600 dark:text-gray-300 hover:text-gray-800 dark:hover:text-white transition-colors"
+                  onClick={() => {
+                    setShowCreateSceneModal(false);
+                    setLocalError('');
+                    setNewSceneData({ name: '', backgroundImage: '' });
+                  }}
+                  disabled={isCreatingScene}
+                  className="px-4 py-2 text-gray-600 dark:text-gray-300 hover:text-gray-800 dark:hover:text-white transition-colors disabled:opacity-50"
                 >
                   Cancel
                 </button>
