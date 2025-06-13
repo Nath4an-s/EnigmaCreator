@@ -49,10 +49,10 @@ export const SceneEditor: React.FC<SceneEditorProps> = ({ sceneId }) => {
       
       const newObject: Omit<InteractiveObject, 'id' | 'sceneId'> = {
         type: 'clickable',
-        x: Math.min(startPos.x, endX),
-        y: Math.min(startPos.y, endY),
-        width,
-        height,
+        x: Math.round(Math.min(startPos.x, endX)),
+        y: Math.round(Math.min(startPos.y, endY)),
+        width: Math.round(width),
+        height: Math.round(height),
         shape: selectedTool as 'rectangle' | 'circle',
         properties: {
           name: `Object ${currentScene.interactiveObjects.length + 1}`,
@@ -294,7 +294,7 @@ const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({ objectId,
     setLocalError('');
     clearError();
     
-    const success = await updateInteractiveObject(objectId, { [field]: value });
+    const success = await updateInteractiveObject(objectId, { [field]: Math.round(value) });
     
     if (!success) {
       setLocalError('Failed to update position. Please try again.');
