@@ -1,257 +1,551 @@
 import { create } from 'zustand';
+import { supabase } from '../lib/supabase';
 import type { Game, Scene, InteractiveObject } from '../types';
 
 interface GameState {
   games: Game[];
   currentGame: Game | null;
   currentScene: Scene | null;
+  isLoading: boolean;
   
   // Game management
-  createGame: (title: string, description: string, creatorId: string) => Game;
-  updateGame: (gameId: string, updates: Partial<Game>) => void;
-  deleteGame: (gameId: string) => void;
-  loadGame: (gameId: string) => Game | null;
-  publishGame: (gameId: string) => void;
+  createGame: (title: string, description: string, creatorId: string) => Promise<Game | null>;
+  updateGame: (gameId: string, updates: Partial<Game>) => Promise<boolean>;
+  deleteGame: (gameId: string) => Promise<boolean>;
+  loadGame: (gameId: string) => Promise<Game | null>;
+  publishGame: (gameId: string) => Promise<boolean>;
   
   // Scene management
-  createScene: (gameId: string, name: string, backgroundImage: string) => Scene;
-  updateScene: (sceneId: string, updates: Partial<Scene>) => void;
-  deleteScene: (sceneId: string) => void;
-  setCurrentScene: (scene: Scene) => void;
+  createScene: (gameId: string, name: string, backgroundImage: string) => Promise<Scene | null>;
+  updateScene: (sceneId: string, updates: Partial<Scene>) => Promise<boolean>;
+  deleteScene: (sceneId: string) => Promise<boolean>;
+  setCurrentScene: (scene: Scene | null) => void;
   
   // Interactive object management
-  addInteractiveObject: (sceneId: string, object: Omit<InteractiveObject, 'id' | 'sceneId'>) => void;
-  updateInteractiveObject: (objectId: string, updates: Partial<InteractiveObject>) => void;
-  deleteInteractiveObject: (objectId: string) => void;
+  addInteractiveObject: (sceneId: string, object: Omit<InteractiveObject, 'id' | 'sceneId'>) => Promise<boolean>;
+  updateInteractiveObject: (objectId: string, updates: Partial<InteractiveObject>) => Promise<boolean>;
+  deleteInteractiveObject: (objectId: string) => Promise<boolean>;
   
-  // Data persistence
-  loadGames: (creatorId?: string) => void;
-  saveGames: () => void;
+  // Data loading
+  loadGames: (creatorId?: string) => Promise<void>;
+  loadPublishedGames: () => Promise<void>;
 }
 
 export const useGameStore = create<GameState>((set, get) => ({
   games: [],
   currentGame: null,
   currentScene: null,
+  isLoading: false,
 
-  createGame: (title, description, creatorId) => {
-    const newGame: Game = {
-      id: crypto.randomUUID(),
-      creatorId,
-      title,
-      description,
-      published: false,
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-      scenes: [],
-    };
+  createGame: async (title, description, creatorId) => {
+    try {
+      const { data, error } = await supabase
+        .from('games')
+        .insert({
+          title,
+          description,
+          creator_id: creatorId,
+        })
+        .select()
+        .single();
 
-    set(state => ({
-      games: [...state.games, newGame],
-      currentGame: newGame,
-    }));
+      if (error) {
+        console.error('Error creating game:', error);
+        return null;
+      }
 
-    get().saveGames();
-    return newGame;
+      const newGame: Game = {
+        id: data.id,
+        creatorId: data.creator_id,
+        title: data.title,
+        description: data.description,
+        published: data.published,
+        createdAt: data.created_at,
+        updatedAt: data.updated_at,
+        scenes: [],
+        thumbnail: data.thumbnail,
+      };
+
+      set(state => ({
+        games: [...state.games, newGame],
+        currentGame: newGame,
+        currentScene: null,
+      }));
+
+      return newGame;
+    } catch (error) {
+      console.error('Error creating game:', error);
+      return null;
+    }
   },
 
-  updateGame: (gameId, updates) => {
-    set(state => ({
-      games: state.games.map(game =>
-        game.id === gameId
-          ? { ...game, ...updates, updatedAt: new Date().toISOString() }
-          : game
-      ),
-      currentGame: state.currentGame?.id === gameId
-        ? { ...state.currentGame, ...updates, updatedAt: new Date().toISOString() }
-        : state.currentGame,
-    }));
-    get().saveGames();
-  },
+  updateGame: async (gameId, updates) => {
+    try {
+      const { error } = await supabase
+        .from('games')
+        .update(updates)
+        .eq('id', gameId);
 
-  deleteGame: (gameId) => {
-    set(state => ({
-      games: state.games.filter(game => game.id !== gameId),
-      currentGame: state.currentGame?.id === gameId ? null : state.currentGame,
-    }));
-    get().saveGames();
-  },
+      if (error) {
+        console.error('Error updating game:', error);
+        return false;
+      }
 
-  loadGame: (gameId) => {
-    const game = get().games.find(g => g.id === gameId) || null;
-    set({ currentGame: game });
-    return game;
-  },
-
-  publishGame: (gameId) => {
-    get().updateGame(gameId, { published: true });
-  },
-
-  createScene: (gameId, name, backgroundImage) => {
-    const newScene: Scene = {
-      id: crypto.randomUUID(),
-      gameId,
-      name,
-      backgroundImage,
-      position: get().games.find(g => g.id === gameId)?.scenes.length || 0,
-      interactiveObjects: [],
-      width: 800,
-      height: 600,
-    };
-
-    set(state => ({
-      games: state.games.map(game =>
-        game.id === gameId
-          ? { ...game, scenes: [...game.scenes, newScene] }
-          : game
-      ),
-      currentGame: state.currentGame?.id === gameId
-        ? { ...state.currentGame, scenes: [...state.currentGame.scenes, newScene] }
-        : state.currentGame,
-      currentScene: newScene,
-    }));
-
-    get().saveGames();
-    return newScene;
-  },
-
-  updateScene: (sceneId, updates) => {
-    set(state => ({
-      games: state.games.map(game => ({
-        ...game,
-        scenes: game.scenes.map(scene =>
-          scene.id === sceneId ? { ...scene, ...updates } : scene
+      set(state => ({
+        games: state.games.map(game =>
+          game.id === gameId ? { ...game, ...updates } : game
         ),
-      })),
-      currentGame: state.currentGame ? {
-        ...state.currentGame,
-        scenes: state.currentGame.scenes.map(scene =>
-          scene.id === sceneId ? { ...scene, ...updates } : scene
-        ),
-      } : null,
-      currentScene: state.currentScene?.id === sceneId
-        ? { ...state.currentScene, ...updates }
-        : state.currentScene,
-    }));
-    get().saveGames();
+        currentGame: state.currentGame?.id === gameId
+          ? { ...state.currentGame, ...updates }
+          : state.currentGame,
+      }));
+
+      return true;
+    } catch (error) {
+      console.error('Error updating game:', error);
+      return false;
+    }
   },
 
-  deleteScene: (sceneId) => {
-    set(state => ({
-      games: state.games.map(game => ({
-        ...game,
-        scenes: game.scenes.filter(scene => scene.id !== sceneId),
-      })),
-      currentGame: state.currentGame ? {
-        ...state.currentGame,
-        scenes: state.currentGame.scenes.filter(scene => scene.id !== sceneId),
-      } : null,
-      currentScene: state.currentScene?.id === sceneId ? null : state.currentScene,
-    }));
-    get().saveGames();
+  deleteGame: async (gameId) => {
+    try {
+      const { error } = await supabase
+        .from('games')
+        .delete()
+        .eq('id', gameId);
+
+      if (error) {
+        console.error('Error deleting game:', error);
+        return false;
+      }
+
+      set(state => ({
+        games: state.games.filter(game => game.id !== gameId),
+        currentGame: state.currentGame?.id === gameId ? null : state.currentGame,
+        currentScene: state.currentGame?.id === gameId ? null : state.currentScene,
+      }));
+
+      return true;
+    } catch (error) {
+      console.error('Error deleting game:', error);
+      return false;
+    }
+  },
+
+  loadGame: async (gameId) => {
+    try {
+      set({ isLoading: true });
+
+      // Load game with scenes and interactive objects
+      const { data: gameData, error: gameError } = await supabase
+        .from('games')
+        .select(`
+          *,
+          scenes (
+            *,
+            interactive_objects (*)
+          )
+        `)
+        .eq('id', gameId)
+        .single();
+
+      if (gameError) {
+        console.error('Error loading game:', gameError);
+        set({ isLoading: false });
+        return null;
+      }
+
+      const game: Game = {
+        id: gameData.id,
+        creatorId: gameData.creator_id,
+        title: gameData.title,
+        description: gameData.description,
+        published: gameData.published,
+        createdAt: gameData.created_at,
+        updatedAt: gameData.updated_at,
+        thumbnail: gameData.thumbnail,
+        scenes: gameData.scenes.map((scene: any) => ({
+          id: scene.id,
+          gameId: scene.game_id,
+          name: scene.name,
+          backgroundImage: scene.background_image,
+          position: scene.position,
+          width: scene.width,
+          height: scene.height,
+          interactiveObjects: scene.interactive_objects.map((obj: any) => ({
+            id: obj.id,
+            sceneId: obj.scene_id,
+            type: obj.type,
+            x: obj.x,
+            y: obj.y,
+            width: obj.width,
+            height: obj.height,
+            shape: obj.shape,
+            properties: obj.properties,
+            conditions: obj.conditions,
+          })),
+        })),
+      };
+
+      set({ 
+        currentGame: game,
+        currentScene: game.scenes.length > 0 ? game.scenes[0] : null,
+        isLoading: false,
+      });
+
+      return game;
+    } catch (error) {
+      console.error('Error loading game:', error);
+      set({ isLoading: false });
+      return null;
+    }
+  },
+
+  publishGame: async (gameId) => {
+    return get().updateGame(gameId, { published: true });
+  },
+
+  createScene: async (gameId, name, backgroundImage) => {
+    try {
+      const { data, error } = await supabase
+        .from('scenes')
+        .insert({
+          game_id: gameId,
+          name,
+          background_image: backgroundImage,
+          position: 0,
+          width: 800,
+          height: 600,
+        })
+        .select()
+        .single();
+
+      if (error) {
+        console.error('Error creating scene:', error);
+        return null;
+      }
+
+      const newScene: Scene = {
+        id: data.id,
+        gameId: data.game_id,
+        name: data.name,
+        backgroundImage: data.background_image,
+        position: data.position,
+        width: data.width,
+        height: data.height,
+        interactiveObjects: [],
+      };
+
+      set(state => ({
+        games: state.games.map(game =>
+          game.id === gameId
+            ? { ...game, scenes: [...game.scenes, newScene] }
+            : game
+        ),
+        currentGame: state.currentGame?.id === gameId
+          ? { ...state.currentGame, scenes: [...state.currentGame.scenes, newScene] }
+          : state.currentGame,
+        currentScene: newScene,
+      }));
+
+      return newScene;
+    } catch (error) {
+      console.error('Error creating scene:', error);
+      return null;
+    }
+  },
+
+  updateScene: async (sceneId, updates) => {
+    try {
+      const { error } = await supabase
+        .from('scenes')
+        .update(updates)
+        .eq('id', sceneId);
+
+      if (error) {
+        console.error('Error updating scene:', error);
+        return false;
+      }
+
+      set(state => ({
+        games: state.games.map(game => ({
+          ...game,
+          scenes: game.scenes.map(scene =>
+            scene.id === sceneId ? { ...scene, ...updates } : scene
+          ),
+        })),
+        currentGame: state.currentGame ? {
+          ...state.currentGame,
+          scenes: state.currentGame.scenes.map(scene =>
+            scene.id === sceneId ? { ...scene, ...updates } : scene
+          ),
+        } : null,
+        currentScene: state.currentScene?.id === sceneId
+          ? { ...state.currentScene, ...updates }
+          : state.currentScene,
+      }));
+
+      return true;
+    } catch (error) {
+      console.error('Error updating scene:', error);
+      return false;
+    }
+  },
+
+  deleteScene: async (sceneId) => {
+    try {
+      const { error } = await supabase
+        .from('scenes')
+        .delete()
+        .eq('id', sceneId);
+
+      if (error) {
+        console.error('Error deleting scene:', error);
+        return false;
+      }
+
+      set(state => ({
+        games: state.games.map(game => ({
+          ...game,
+          scenes: game.scenes.filter(scene => scene.id !== sceneId),
+        })),
+        currentGame: state.currentGame ? {
+          ...state.currentGame,
+          scenes: state.currentGame.scenes.filter(scene => scene.id !== sceneId),
+        } : null,
+        currentScene: state.currentScene?.id === sceneId ? null : state.currentScene,
+      }));
+
+      return true;
+    } catch (error) {
+      console.error('Error deleting scene:', error);
+      return false;
+    }
   },
 
   setCurrentScene: (scene) => {
     set({ currentScene: scene });
   },
 
-  addInteractiveObject: (sceneId, object) => {
-    const newObject: InteractiveObject = {
-      ...object,
-      id: crypto.randomUUID(),
-      sceneId,
-    };
+  addInteractiveObject: async (sceneId, object) => {
+    try {
+      const { data, error } = await supabase
+        .from('interactive_objects')
+        .insert({
+          scene_id: sceneId,
+          type: object.type,
+          x: object.x,
+          y: object.y,
+          width: object.width,
+          height: object.height,
+          shape: object.shape,
+          properties: object.properties,
+          conditions: object.conditions,
+        })
+        .select()
+        .single();
 
-    set(state => ({
-      games: state.games.map(game => ({
-        ...game,
-        scenes: game.scenes.map(scene =>
-          scene.id === sceneId
-            ? { ...scene, interactiveObjects: [...scene.interactiveObjects, newObject] }
-            : scene
-        ),
-      })),
-      currentGame: state.currentGame ? {
-        ...state.currentGame,
-        scenes: state.currentGame.scenes.map(scene =>
-          scene.id === sceneId
-            ? { ...scene, interactiveObjects: [...scene.interactiveObjects, newObject] }
-            : scene
-        ),
-      } : null,
-      currentScene: state.currentScene?.id === sceneId
-        ? { ...state.currentScene, interactiveObjects: [...state.currentScene.interactiveObjects, newObject] }
-        : state.currentScene,
-    }));
+      if (error) {
+        console.error('Error adding interactive object:', error);
+        return false;
+      }
 
-    get().saveGames();
-  },
+      const newObject: InteractiveObject = {
+        id: data.id,
+        sceneId: data.scene_id,
+        type: data.type,
+        x: data.x,
+        y: data.y,
+        width: data.width,
+        height: data.height,
+        shape: data.shape,
+        properties: data.properties,
+        conditions: data.conditions,
+      };
 
-  updateInteractiveObject: (objectId, updates) => {
-    set(state => ({
-      games: state.games.map(game => ({
-        ...game,
-        scenes: game.scenes.map(scene => ({
-          ...scene,
-          interactiveObjects: scene.interactiveObjects.map(obj =>
-            obj.id === objectId ? { ...obj, ...updates } : obj
+      set(state => ({
+        games: state.games.map(game => ({
+          ...game,
+          scenes: game.scenes.map(scene =>
+            scene.id === sceneId
+              ? { ...scene, interactiveObjects: [...scene.interactiveObjects, newObject] }
+              : scene
           ),
         })),
-      })),
-      currentGame: state.currentGame ? {
-        ...state.currentGame,
-        scenes: state.currentGame.scenes.map(scene => ({
-          ...scene,
-          interactiveObjects: scene.interactiveObjects.map(obj =>
-            obj.id === objectId ? { ...obj, ...updates } : obj
+        currentGame: state.currentGame ? {
+          ...state.currentGame,
+          scenes: state.currentGame.scenes.map(scene =>
+            scene.id === sceneId
+              ? { ...scene, interactiveObjects: [...scene.interactiveObjects, newObject] }
+              : scene
           ),
-        })),
-      } : null,
-      currentScene: state.currentScene ? {
-        ...state.currentScene,
-        interactiveObjects: state.currentScene.interactiveObjects.map(obj =>
-          obj.id === objectId ? { ...obj, ...updates } : obj
-        ),
-      } : state.currentScene,
-    }));
-    get().saveGames();
-  },
+        } : null,
+        currentScene: state.currentScene?.id === sceneId
+          ? { ...state.currentScene, interactiveObjects: [...state.currentScene.interactiveObjects, newObject] }
+          : state.currentScene,
+      }));
 
-  deleteInteractiveObject: (objectId) => {
-    set(state => ({
-      games: state.games.map(game => ({
-        ...game,
-        scenes: game.scenes.map(scene => ({
-          ...scene,
-          interactiveObjects: scene.interactiveObjects.filter(obj => obj.id !== objectId),
-        })),
-      })),
-      currentGame: state.currentGame ? {
-        ...state.currentGame,
-        scenes: state.currentGame.scenes.map(scene => ({
-          ...scene,
-          interactiveObjects: scene.interactiveObjects.filter(obj => obj.id !== objectId),
-        })),
-      } : null,
-      currentScene: state.currentScene ? {
-        ...state.currentScene,
-        interactiveObjects: state.currentScene.interactiveObjects.filter(obj => obj.id !== objectId),
-      } : state.currentScene,
-    }));
-    get().saveGames();
-  },
-
-  loadGames: (creatorId) => {
-    const savedGames = localStorage.getItem('enigma_games');
-    if (savedGames) {
-      const games = JSON.parse(savedGames);
-      set({
-        games: creatorId ? games.filter((g: Game) => g.creatorId === creatorId) : games,
-      });
+      return true;
+    } catch (error) {
+      console.error('Error adding interactive object:', error);
+      return false;
     }
   },
 
-  saveGames: () => {
-    localStorage.setItem('enigma_games', JSON.stringify(get().games));
+  updateInteractiveObject: async (objectId, updates) => {
+    try {
+      const { error } = await supabase
+        .from('interactive_objects')
+        .update(updates)
+        .eq('id', objectId);
+
+      if (error) {
+        console.error('Error updating interactive object:', error);
+        return false;
+      }
+
+      set(state => ({
+        games: state.games.map(game => ({
+          ...game,
+          scenes: game.scenes.map(scene => ({
+            ...scene,
+            interactiveObjects: scene.interactiveObjects.map(obj =>
+              obj.id === objectId ? { ...obj, ...updates } : obj
+            ),
+          })),
+        })),
+        currentGame: state.currentGame ? {
+          ...state.currentGame,
+          scenes: state.currentGame.scenes.map(scene => ({
+            ...scene,
+            interactiveObjects: scene.interactiveObjects.map(obj =>
+              obj.id === objectId ? { ...obj, ...updates } : obj
+            ),
+          })),
+        } : null,
+        currentScene: state.currentScene ? {
+          ...state.currentScene,
+          interactiveObjects: state.currentScene.interactiveObjects.map(obj =>
+            obj.id === objectId ? { ...obj, ...updates } : obj
+          ),
+        } : state.currentScene,
+      }));
+
+      return true;
+    } catch (error) {
+      console.error('Error updating interactive object:', error);
+      return false;
+    }
+  },
+
+  deleteInteractiveObject: async (objectId) => {
+    try {
+      const { error } = await supabase
+        .from('interactive_objects')
+        .delete()
+        .eq('id', objectId);
+
+      if (error) {
+        console.error('Error deleting interactive object:', error);
+        return false;
+      }
+
+      set(state => ({
+        games: state.games.map(game => ({
+          ...game,
+          scenes: game.scenes.map(scene => ({
+            ...scene,
+            interactiveObjects: scene.interactiveObjects.filter(obj => obj.id !== objectId),
+          })),
+        })),
+        currentGame: state.currentGame ? {
+          ...state.currentGame,
+          scenes: state.currentGame.scenes.map(scene => ({
+            ...scene,
+            interactiveObjects: scene.interactiveObjects.filter(obj => obj.id !== objectId),
+          })),
+        } : null,
+        currentScene: state.currentScene ? {
+          ...state.currentScene,
+          interactiveObjects: state.currentScene.interactiveObjects.filter(obj => obj.id !== objectId),
+        } : state.currentScene,
+      }));
+
+      return true;
+    } catch (error) {
+      console.error('Error deleting interactive object:', error);
+      return false;
+    }
+  },
+
+  loadGames: async (creatorId) => {
+    try {
+      set({ isLoading: true });
+
+      let query = supabase
+        .from('games')
+        .select(`
+          *,
+          scenes (
+            *,
+            interactive_objects (*)
+          )
+        `);
+
+      if (creatorId) {
+        query = query.eq('creator_id', creatorId);
+      } else {
+        query = query.eq('published', true);
+      }
+
+      const { data, error } = await query.order('created_at', { ascending: false });
+
+      if (error) {
+        console.error('Error loading games:', error);
+        set({ isLoading: false });
+        return;
+      }
+
+      const games: Game[] = data.map((gameData: any) => ({
+        id: gameData.id,
+        creatorId: gameData.creator_id,
+        title: gameData.title,
+        description: gameData.description,
+        published: gameData.published,
+        createdAt: gameData.created_at,
+        updatedAt: gameData.updated_at,
+        thumbnail: gameData.thumbnail,
+        scenes: gameData.scenes.map((scene: any) => ({
+          id: scene.id,
+          gameId: scene.game_id,
+          name: scene.name,
+          backgroundImage: scene.background_image,
+          position: scene.position,
+          width: scene.width,
+          height: scene.height,
+          interactiveObjects: scene.interactive_objects.map((obj: any) => ({
+            id: obj.id,
+            sceneId: obj.scene_id,
+            type: obj.type,
+            x: obj.x,
+            y: obj.y,
+            width: obj.width,
+            height: obj.height,
+            shape: obj.shape,
+            properties: obj.properties,
+            conditions: obj.conditions,
+          })),
+        })),
+      }));
+
+      set({ games, isLoading: false });
+    } catch (error) {
+      console.error('Error loading games:', error);
+      set({ isLoading: false });
+    }
+  },
+
+  loadPublishedGames: async () => {
+    return get().loadGames();
   },
 }));

@@ -8,51 +8,44 @@ import { GameEngine } from '../components/Game/GameEngine';
 export const PlayGame: React.FC = () => {
   const { gameId } = useParams<{ gameId: string }>();
   const navigate = useNavigate();
-  const { games } = useGameStore();
+  const { loadGame } = useGameStore();
   const { startGame } = usePlayerStore();
-  const { user } = useAuthStore();
+  const { profile } = useAuthStore();
   const [game, setGame] = useState(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const loadGame = async () => {
+    const loadGameData = async () => {
       if (!gameId) {
         navigate('/games');
         return;
       }
 
-      // Find the specific game
-      const foundGame = games.find(g => g.id === gameId);
-      if (!foundGame) {
-        // If not found in current games, try loading from localStorage
-        const savedGames = localStorage.getItem('enigma_games');
-        if (savedGames) {
-          const allGames = JSON.parse(savedGames);
-          const gameFromStorage = allGames.find(g => g.id === gameId);
-          if (gameFromStorage) {
-            setGame(gameFromStorage);
-          } else {
-            navigate('/games');
-            return;
-          }
-        } else {
+      try {
+        setLoading(true);
+        const foundGame = await loadGame(gameId);
+        
+        if (!foundGame) {
           navigate('/games');
           return;
         }
-      } else {
+
         setGame(foundGame);
-      }
 
-      // Initialize player state
-      if (user) {
-        startGame(gameId, user.id);
+        // Initialize player state
+        if (profile) {
+          await startGame(gameId, profile.id);
+        }
+      } catch (error) {
+        console.error('Error loading game:', error);
+        navigate('/games');
+      } finally {
+        setLoading(false);
       }
-
-      setLoading(false);
     };
 
-    loadGame();
-  }, [gameId, games, navigate, startGame, user]);
+    loadGameData();
+  }, [gameId, loadGame, navigate, startGame, profile]);
 
   const handleExit = () => {
     navigate('/games');

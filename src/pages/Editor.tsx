@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { ArrowLeft, Plus, Save, Eye, Layers, Settings, Image } from 'lucide-react';
+import { ArrowLeft, Plus, Save, Eye, Layers, Settings, Image, AlertCircle } from 'lucide-react';
 import { useGameStore } from '../stores/gameStore';
 import { useAuthStore } from '../stores/authStore';
 import { SceneEditor } from '../components/Editor/SceneEditor';
@@ -8,41 +8,48 @@ import { SceneEditor } from '../components/Editor/SceneEditor';
 export const Editor: React.FC = () => {
   const { gameId } = useParams<{ gameId: string }>();
   const navigate = useNavigate();
-  const { user } = useAuthStore();
-  const { currentGame, currentScene, loadGame, createScene, setCurrentScene, updateGame, publishGame } = useGameStore();
+  const { profile } = useAuthStore();
+  const { currentGame, currentScene, loadGame, createScene, setCurrentScene, updateGame, publishGame, isLoading } = useGameStore();
   const [showCreateSceneModal, setShowCreateSceneModal] = useState(false);
   const [newSceneData, setNewSceneData] = useState({ name: '', backgroundImage: '' });
+  const [error, setError] = useState('');
 
   useEffect(() => {
-    if (gameId) {
-      const game = loadGame(gameId);
-      if (!game) {
-        navigate('/dashboard');
-        return;
+    const loadGameData = async () => {
+      if (gameId) {
+        const game = await loadGame(gameId);
+        if (!game) {
+          navigate('/dashboard');
+          return;
+        }
+        
+        if (game.creatorId !== profile?.id) {
+          navigate('/dashboard');
+          return;
+        }
       }
-      
-      if (game.creatorId !== user?.id) {
-        navigate('/dashboard');
-        return;
-      }
+    };
 
-      if (game.scenes.length > 0 && !currentScene) {
-        setCurrentScene(game.scenes[0]);
-      }
-    }
-  }, [gameId, loadGame, navigate, user, currentScene, setCurrentScene]);
+    loadGameData();
+  }, [gameId, loadGame, navigate, profile]);
 
-  const handleCreateScene = (e: React.FormEvent) => {
+  const handleCreateScene = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!gameId || !newSceneData.name.trim()) return;
 
-    const scene = createScene(gameId, newSceneData.name.trim(), newSceneData.backgroundImage);
-    setCurrentScene(scene);
-    setNewSceneData({ name: '', backgroundImage: '' });
-    setShowCreateSceneModal(false);
+    setError('');
+    const scene = await createScene(gameId, newSceneData.name.trim(), newSceneData.backgroundImage);
+    
+    if (scene) {
+      setCurrentScene(scene);
+      setNewSceneData({ name: '', backgroundImage: '' });
+      setShowCreateSceneModal(false);
+    } else {
+      setError('Failed to create scene. Please try again.');
+    }
   };
 
-  const handlePublish = () => {
+  const handlePublish = async () => {
     if (!currentGame) return;
     
     if (currentGame.scenes.length === 0) {
@@ -50,9 +57,24 @@ export const Editor: React.FC = () => {
       return;
     }
 
-    publishGame(currentGame.id);
-    alert('Game published successfully!');
+    const success = await publishGame(currentGame.id);
+    if (success) {
+      alert('Game published successfully!');
+    } else {
+      setError('Failed to publish game. Please try again.');
+    }
   };
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen bg-gray-50 dark:bg-gray-900 flex items-center justify-center">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-500 mx-auto mb-4"></div>
+          <p className="text-gray-600 dark:text-gray-300">Loading game...</p>
+        </div>
+      </div>
+    );
+  }
 
   if (!currentGame) {
     return (
@@ -109,6 +131,13 @@ export const Editor: React.FC = () => {
             </button>
           </div>
         </div>
+
+        {error && (
+          <div className="mt-4 flex items-center space-x-2 text-red-600 dark:text-red-400 text-sm bg-red-50 dark:bg-red-900/20 p-3 rounded-lg">
+            <AlertCircle className="h-4 w-4" />
+            <span>{error}</span>
+          </div>
+        )}
       </div>
 
       <div className="flex-1 flex">

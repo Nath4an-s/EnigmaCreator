@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Mail, Lock, User, Eye, EyeOff, UserPlus } from 'lucide-react';
+import { Mail, Lock, User, Eye, EyeOff, UserPlus, AlertCircle, CheckCircle } from 'lucide-react';
 import { useAuthStore } from '../../stores/authStore';
 
 export const RegisterForm: React.FC = () => {
@@ -15,7 +15,7 @@ export const RegisterForm: React.FC = () => {
   const [error, setError] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   
-  const register = useAuthStore(state => state.register);
+  const { register } = useAuthStore();
   const navigate = useNavigate();
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -32,20 +32,25 @@ export const RegisterForm: React.FC = () => {
       return;
     }
 
+    if (formData.username.length < 3) {
+      setError('Username must be at least 3 characters long');
+      return;
+    }
+
     setIsLoading(true);
 
     try {
-      const success = await register(
+      const result = await register(
         formData.username,
         formData.email,
         formData.password,
         formData.role
       );
       
-      if (success) {
+      if (result.success) {
         navigate('/dashboard');
       } else {
-        setError('Email already exists');
+        setError(result.error || 'Registration failed');
       }
     } catch (err) {
       setError('An error occurred. Please try again.');
@@ -60,6 +65,19 @@ export const RegisterForm: React.FC = () => {
       [e.target.name]: e.target.value,
     }));
   };
+
+  const getPasswordStrength = (password: string) => {
+    let strength = 0;
+    if (password.length >= 6) strength++;
+    if (password.match(/[a-z]/) && password.match(/[A-Z]/)) strength++;
+    if (password.match(/\d/)) strength++;
+    if (password.match(/[^a-zA-Z\d]/)) strength++;
+    return strength;
+  };
+
+  const passwordStrength = getPasswordStrength(formData.password);
+  const strengthColors = ['bg-red-500', 'bg-orange-500', 'bg-yellow-500', 'bg-green-500'];
+  const strengthLabels = ['Weak', 'Fair', 'Good', 'Strong'];
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-gray-900 py-12 px-4 sm:px-6 lg:px-8">
@@ -94,6 +112,11 @@ export const RegisterForm: React.FC = () => {
                   placeholder="Username"
                 />
               </div>
+              {formData.username && formData.username.length < 3 && (
+                <p className="mt-1 text-sm text-red-600 dark:text-red-400">
+                  Username must be at least 3 characters long
+                </p>
+              )}
             </div>
             
             <div>
@@ -163,6 +186,25 @@ export const RegisterForm: React.FC = () => {
                   )}
                 </button>
               </div>
+              
+              {/* Password strength indicator */}
+              {formData.password && (
+                <div className="mt-2">
+                  <div className="flex space-x-1">
+                    {[0, 1, 2, 3].map((level) => (
+                      <div
+                        key={level}
+                        className={`h-1 flex-1 rounded ${
+                          level < passwordStrength ? strengthColors[passwordStrength - 1] : 'bg-gray-200 dark:bg-gray-700'
+                        }`}
+                      />
+                    ))}
+                  </div>
+                  <p className="text-xs text-gray-600 dark:text-gray-400 mt-1">
+                    Password strength: {passwordStrength > 0 ? strengthLabels[passwordStrength - 1] : 'Too weak'}
+                  </p>
+                </div>
+              )}
             </div>
             
             <div>
@@ -183,19 +225,30 @@ export const RegisterForm: React.FC = () => {
                   className="block w-full pl-10 pr-3 py-3 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent"
                   placeholder="Confirm password"
                 />
+                {formData.confirmPassword && formData.password === formData.confirmPassword && (
+                  <div className="absolute inset-y-0 right-0 pr-3 flex items-center">
+                    <CheckCircle className="h-5 w-5 text-green-500" />
+                  </div>
+                )}
               </div>
+              {formData.confirmPassword && formData.password !== formData.confirmPassword && (
+                <p className="mt-1 text-sm text-red-600 dark:text-red-400">
+                  Passwords do not match
+                </p>
+              )}
             </div>
           </div>
 
           {error && (
-            <div className="text-red-600 dark:text-red-400 text-sm text-center bg-red-50 dark:bg-red-900/20 p-3 rounded-lg">
-              {error}
+            <div className="flex items-center space-x-2 text-red-600 dark:text-red-400 text-sm bg-red-50 dark:bg-red-900/20 p-3 rounded-lg">
+              <AlertCircle className="h-4 w-4" />
+              <span>{error}</span>
             </div>
           )}
 
           <button
             type="submit"
-            disabled={isLoading}
+            disabled={isLoading || formData.password !== formData.confirmPassword || formData.password.length < 6}
             className="group relative w-full flex justify-center py-3 px-4 border border-transparent text-sm font-medium rounded-lg text-white bg-primary-600 hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
           >
             <span className="absolute left-0 inset-y-0 flex items-center pl-3">

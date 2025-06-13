@@ -1,6 +1,7 @@
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useEffect } from 'react';
 import { ArrowLeft, Package, MessageCircle, X } from 'lucide-react';
 import { usePlayerStore } from '../../stores/playerStore';
+import { useAuthStore } from '../../stores/authStore';
 import { Game, Scene, InteractiveObject, InventoryItem } from '../../types';
 import confetti from 'canvas-confetti';
 
@@ -10,13 +11,24 @@ interface GameEngineProps {
 }
 
 export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
-  const { inventory, addToInventory, hasItem, updateGameState, getGameState } = usePlayerStore();
+  const { inventory, addToInventory, hasItem, updateGameState, getGameState, saveProgress } = usePlayerStore();
+  const { profile } = useAuthStore();
   const [currentSceneId, setCurrentSceneId] = useState(game.scenes[0]?.id || '');
   const [showInventory, setShowInventory] = useState(false);
   const [dialog, setDialog] = useState<{ message: string; title: string } | null>(null);
   const [collectedObjects, setCollectedObjects] = useState<Set<string>>(new Set());
 
   const currentScene = game.scenes.find(s => s.id === currentSceneId);
+
+  // Auto-save progress when game state changes
+  useEffect(() => {
+    if (profile && currentSceneId) {
+      saveProgress(currentSceneId, inventory, { 
+        collectedObjects: Array.from(collectedObjects),
+        ...getGameState() 
+      });
+    }
+  }, [currentSceneId, inventory, collectedObjects, profile, saveProgress, getGameState]);
 
   const handleObjectClick = useCallback((obj: InteractiveObject) => {
     // Check if object was already collected

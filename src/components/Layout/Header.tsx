@@ -5,13 +5,13 @@ import { useAuthStore } from '../../stores/authStore';
 import { useTheme } from '../../hooks/useTheme';
 
 export const Header: React.FC = () => {
-  const { user, isAuthenticated, logout } = useAuthStore();
+  const { user, profile, isAuthenticated, logout } = useAuthStore();
   const { isDark, toggleTheme } = useTheme();
   const navigate = useNavigate();
   const location = useLocation();
 
-  const handleLogout = () => {
-    logout();
+  const handleLogout = async () => {
+    await logout();
     navigate('/');
   };
 
@@ -57,7 +57,7 @@ export const Header: React.FC = () => {
               <span>Games</span>
             </Link>
             
-            {isAuthenticated && user?.role === 'creator' && (
+            {isAuthenticated && profile?.role === 'creator' && (
               <Link
                 to="/dashboard"
                 className={`flex items-center space-x-1 px-3 py-2 rounded-md text-sm font-medium transition-colors ${
@@ -91,7 +91,7 @@ export const Header: React.FC = () => {
                     <User className="h-4 w-4 text-white" />
                   </div>
                   <span className="text-sm font-medium text-gray-900 dark:text-white">
-                    {user?.username}
+                    {profile?.username || user?.email}
                   </span>
                 </div>
                 <button

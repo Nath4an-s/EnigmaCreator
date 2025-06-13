@@ -1,39 +1,60 @@
 import React, { useState, useEffect } from 'react';
-import { Plus, Edit, Play, Trash2, Eye, Settings, Calendar, Clock } from 'lucide-react';
+import { Plus, Edit, Play, Trash2, Eye, Settings, Calendar, Clock, AlertCircle } from 'lucide-react';
 import { useAuthStore } from '../stores/authStore';
 import { useGameStore } from '../stores/gameStore';
 import { useNavigate } from 'react-router-dom';
 
 export const Dashboard: React.FC = () => {
-  const { user } = useAuthStore();
-  const { games, createGame, deleteGame, loadGames } = useGameStore();
+  const { profile } = useAuthStore();
+  const { games, createGame, deleteGame, loadGames, isLoading } = useGameStore();
   const navigate = useNavigate();
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [newGameData, setNewGameData] = useState({ title: '', description: '' });
+  const [error, setError] = useState('');
 
   useEffect(() => {
-    if (user) {
-      loadGames(user.id);
+    if (profile) {
+      loadGames(profile.id);
     }
-  }, [user, loadGames]);
+  }, [profile, loadGames]);
 
   const handleCreateGame = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!user || !newGameData.title.trim()) return;
+    if (!profile || !newGameData.title.trim()) return;
 
-    const game = createGame(newGameData.title.trim(), newGameData.description.trim(), user.id);
-    setNewGameData({ title: '', description: '' });
-    setShowCreateModal(false);
-    navigate(`/editor/${game.id}`);
-  };
-
-  const handleDeleteGame = (gameId: string) => {
-    if (window.confirm('Are you sure you want to delete this game? This action cannot be undone.')) {
-      deleteGame(gameId);
+    setError('');
+    const game = await createGame(newGameData.title.trim(), newGameData.description.trim(), profile.id);
+    
+    if (game) {
+      setNewGameData({ title: '', description: '' });
+      setShowCreateModal(false);
+      navigate(`/editor/${game.id}`);
+    } else {
+      setError('Failed to create game. Please try again.');
     }
   };
 
-  const userGames = games.filter(game => game.creatorId === user?.id);
+  const handleDeleteGame = async (gameId: string) => {
+    if (window.confirm('Are you sure you want to delete this game? This action cannot be undone.')) {
+      const success = await deleteGame(gameId);
+      if (!success) {
+        setError('Failed to delete game. Please try again.');
+      }
+    }
+  };
+
+  const userGames = games.filter(game => game.creatorId === profile?.id);
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen bg-gray-50 dark:bg-gray-900 flex items-center justify-center">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-500 mx-auto mb-4"></div>
+          <p className="text-gray-600 dark:text-gray-300">Loading your games...</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-900 py-8">
@@ -44,9 +65,16 @@ export const Dashboard: React.FC = () => {
             Creator Dashboard
           </h1>
           <p className="text-gray-600 dark:text-gray-300">
-            Welcome back, {user?.username}! Manage your games and create new adventures.
+            Welcome back, {profile?.username}! Manage your games and create new adventures.
           </p>
         </div>
+
+        {error && (
+          <div className="mb-6 flex items-center space-x-2 text-red-600 dark:text-red-400 text-sm bg-red-50 dark:bg-red-900/20 p-3 rounded-lg">
+            <AlertCircle className="h-4 w-4" />
+            <span>{error}</span>
+          </div>
+        )}
 
         {/* Stats Cards */}
         <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">

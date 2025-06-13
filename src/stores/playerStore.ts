@@ -1,15 +1,17 @@
 import { create } from 'zustand';
-import type { GameSave, InventoryItem } from '../types';
+import { supabase } from '../lib/supabase';
+import type { InventoryItem } from '../types';
 
 interface PlayerState {
-  currentSave: GameSave | null;
   inventory: InventoryItem[];
   gameState: Record<string, any>;
+  currentGameId: string | null;
+  isLoading: boolean;
   
   // Game playing
-  startGame: (gameId: string, userId: string) => void;
-  saveProgress: (sceneId: string, inventory: InventoryItem[], state: Record<string, any>) => void;
-  loadSave: (saveId: string) => GameSave | null;
+  startGame: (gameId: string, userId: string) => Promise<void>;
+  saveProgress: (sceneId: string, inventory: InventoryItem[], state: Record<string, any>) => Promise<boolean>;
+  loadProgress: (gameId: string, userId: string) => Promise<void>;
   
   // Inventory management
   addToInventory: (item: InventoryItem) => void;
@@ -19,74 +21,124 @@ interface PlayerState {
   // Game state
   updateGameState: (key: string, value: any) => void;
   getGameState: (key: string) => any;
+  resetGameState: () => void;
 }
 
 export const usePlayerStore = create<PlayerState>((set, get) => ({
-  currentSave: null,
   inventory: [],
   gameState: {},
+  currentGameId: null,
+  isLoading: false,
 
-  startGame: (gameId, userId) => {
-    const newSave: GameSave = {
-      id: crypto.randomUUID(),
-      userId,
-      gameId,
-      currentSceneId: '',
-      inventory: [],
-      gameState: {},
-      lastPlayed: new Date().toISOString(),
-    };
+  startGame: async (gameId, userId) => {
+    try {
+      set({ isLoading: true, currentGameId: gameId });
 
-    set({
-      currentSave: newSave,
-      inventory: [],
-      gameState: {},
-    });
+      // Try to load existing progress
+      const { data: existingProgress } = await supabase
+        .from('user_progress')
+        .select('*')
+        .eq('user_id', userId)
+        .eq('game_id', gameId)
+        .single();
 
-    // Save to localStorage
-    const saves = JSON.parse(localStorage.getItem('enigma_saves') || '[]');
-    saves.push(newSave);
-    localStorage.setItem('enigma_saves', JSON.stringify(saves));
-  },
+      if (existingProgress) {
+        // Load existing progress
+        set({
+          inventory: existingProgress.inventory || [],
+          gameState: existingProgress.game_state || {},
+          isLoading: false,
+        });
+      } else {
+        // Create new progress entry
+        const { error } = await supabase
+          .from('user_progress')
+          .insert({
+            user_id: userId,
+            game_id: gameId,
+            inventory: [],
+            game_state: {},
+          });
 
-  saveProgress: (sceneId, inventory, state) => {
-    const currentSave = get().currentSave;
-    if (!currentSave) return;
+        if (error) {
+          console.error('Error creating progress:', error);
+        }
 
-    const updatedSave: GameSave = {
-      ...currentSave,
-      currentSceneId: sceneId,
-      inventory: inventory.map(item => item.id),
-      gameState: state,
-      lastPlayed: new Date().toISOString(),
-    };
-
-    set({
-      currentSave: updatedSave,
-      inventory,
-      gameState: state,
-    });
-
-    // Update localStorage
-    const saves = JSON.parse(localStorage.getItem('enigma_saves') || '[]');
-    const updatedSaves = saves.map((save: GameSave) =>
-      save.id === updatedSave.id ? updatedSave : save
-    );
-    localStorage.setItem('enigma_saves', JSON.stringify(updatedSaves));
-  },
-
-  loadSave: (saveId) => {
-    const saves = JSON.parse(localStorage.getItem('enigma_saves') || '[]');
-    const save = saves.find((s: GameSave) => s.id === saveId);
-    
-    if (save) {
-      set({
-        currentSave: save,
-        gameState: save.gameState,
-      });
+        set({
+          inventory: [],
+          gameState: {},
+          isLoading: false,
+        });
+      }
+    } catch (error) {
+      console.error('Error starting game:', error);
+      set({ isLoading: false });
     }
-    
-    return save || null;
+  },
+
+  saveProgress: async (sceneId, inventory, state) => {
+    try {
+      const currentGameId = get().currentGameId;
+      if (!currentGameId) return false;
+
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) return false;
+
+      const { error } = await supabase
+        .from('user_progress')
+        .upsert({
+          user_id: user.id,
+          game_id: currentGameId,
+          current_scene_id: sceneId,
+          inventory: inventory.map(item => item.id),
+          game_state: state,
+          last_played: new Date().toISOString(),
+        });
+
+      if (error) {
+        console.error('Error saving progress:', error);
+        return false;
+      }
+
+      set({
+        inventory,
+        gameState: state,
+      });
+
+      return true;
+    } catch (error) {
+      console.error('Error saving progress:', error);
+      return false;
+    }
+  },
+
+  loadProgress: async (gameId, userId) => {
+    try {
+      set({ isLoading: true });
+
+      const { data, error } = await supabase
+        .from('user_progress')
+        .select('*')
+        .eq('user_id', userId)
+        .eq('game_id', gameId)
+        .single();
+
+      if (error) {
+        console.error('Error loading progress:', error);
+        set({ isLoading: false });
+        return;
+      }
+
+      set({
+        inventory: data.inventory || [],
+        gameState: data.game_state || {},
+        currentGameId: gameId,
+        isLoading: false,
+      });
+    } catch (error) {
+      console.error('Error loading progress:', error);
+      set({ isLoading: false });
+    }
   },
 
   addToInventory: (item) => {
@@ -113,5 +165,13 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
 
   getGameState: (key) => {
     return get().gameState[key];
+  },
+
+  resetGameState: () => {
+    set({
+      inventory: [],
+      gameState: {},
+      currentGameId: null,
+    });
   },
 }));

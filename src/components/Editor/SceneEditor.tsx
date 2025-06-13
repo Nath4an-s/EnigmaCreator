@@ -28,7 +28,7 @@ export const SceneEditor: React.FC<SceneEditorProps> = ({ sceneId }) => {
     setIsDrawing(true);
   }, [currentScene, selectedTool]);
 
-  const handleCanvasMouseUp = useCallback((e: React.MouseEvent) => {
+  const handleCanvasMouseUp = useCallback(async (e: React.MouseEvent) => {
     if (!isDrawing || !currentScene || selectedTool === 'select') return;
 
     const rect = canvasRef.current?.getBoundingClientRect();
@@ -52,9 +52,10 @@ export const SceneEditor: React.FC<SceneEditorProps> = ({ sceneId }) => {
           name: `Object ${currentScene.interactiveObjects.length + 1}`,
           actionType: 'message',
         },
+        conditions: {},
       };
 
-      addInteractiveObject(sceneId, newObject);
+      await addInteractiveObject(sceneId, newObject);
     }
 
     setIsDrawing(false);
@@ -199,8 +200,8 @@ export const SceneEditor: React.FC<SceneEditorProps> = ({ sceneId }) => {
         <div className="w-80 bg-white dark:bg-gray-800 border-l border-gray-200 dark:border-gray-700 p-4">
           <ObjectPropertiesPanel
             objectId={selectedObject}
-            onDelete={() => {
-              deleteInteractiveObject(selectedObject);
+            onDelete={async () => {
+              await deleteInteractiveObject(selectedObject);
               setSelectedObject(null);
             }}
           />
@@ -212,7 +213,7 @@ export const SceneEditor: React.FC<SceneEditorProps> = ({ sceneId }) => {
 
 interface ObjectPropertiesPanelProps {
   objectId: string;
-  onDelete: () => void;
+  on Delete: () => Promise<void>;
 }
 
 const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({ objectId, onDelete }) => {
@@ -221,8 +222,8 @@ const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({ objectId,
 
   if (!obj) return null;
 
-  const handlePropertyChange = (property: string, value: any) => {
-    updateInteractiveObject(objectId, {
+  const handlePropertyChange = async (property: string, value: any) => {
+    await updateInteractiveObject(objectId, {
       properties: { ...obj.properties, [property]: value },
     });
   };

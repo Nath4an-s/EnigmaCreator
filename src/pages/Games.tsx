@@ -4,14 +4,25 @@ import { Play, User, Calendar, Star } from 'lucide-react';
 import { useGameStore } from '../stores/gameStore';
 
 export const Games: React.FC = () => {
-  const { games, loadGames } = useGameStore();
+  const { games, loadPublishedGames, isLoading } = useGameStore();
   const navigate = useNavigate();
 
   useEffect(() => {
-    loadGames(); // Load all published games
-  }, [loadGames]);
+    loadPublishedGames();
+  }, [loadPublishedGames]);
 
   const publishedGames = games.filter(game => game.published);
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen bg-gray-50 dark:bg-gray-900 flex items-center justify-center">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-500 mx-auto mb-4"></div>
+          <p className="text-gray-600 dark:text-gray-300">Loading games...</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-900 py-8">
