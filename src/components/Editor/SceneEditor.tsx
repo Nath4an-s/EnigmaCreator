@@ -213,7 +213,7 @@ export const SceneEditor: React.FC<SceneEditorProps> = ({ sceneId }) => {
 
 interface ObjectPropertiesPanelProps {
   objectId: string;
-  on Delete: () => Promise<void>;
+  onDelete: () => Promise<void>;
 }
 
 const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({ objectId, onDelete }) => {
