@@ -1,28 +1,35 @@
 import React, { useState, useEffect } from 'react';
-import { Plus, Edit, Play, Trash2, Eye, Settings, Calendar, Clock, AlertCircle } from 'lucide-react';
+import { Plus, Edit, Play, Trash2, Eye, Settings, Calendar, Clock, AlertCircle, RefreshCw } from 'lucide-react';
 import { useAuthStore } from '../stores/authStore';
 import { useGameStore } from '../stores/gameStore';
 import { useNavigate } from 'react-router-dom';
 
 export const Dashboard: React.FC = () => {
-  const { profile } = useAuthStore();
-  const { games, createGame, deleteGame, loadGames, isLoading } = useGameStore();
+  const { profile, refreshSession } = useAuthStore();
+  const { games, createGame, deleteGame, loadGames, isLoading, error, clearError } = useGameStore();
   const navigate = useNavigate();
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [newGameData, setNewGameData] = useState({ title: '', description: '' });
-  const [error, setError] = useState('');
+  const [localError, setLocalError] = useState('');
 
   useEffect(() => {
-    if (profile) {
-      loadGames(profile.id);
-    }
-  }, [profile, loadGames]);
+    const loadData = async () => {
+      if (profile) {
+        clearError();
+        await loadGames(profile.id);
+      }
+    };
+    
+    loadData();
+  }, [profile, loadGames, clearError]);
 
   const handleCreateGame = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!profile || !newGameData.title.trim()) return;
 
-    setError('');
+    setLocalError('');
+    clearError();
+    
     const game = await createGame(newGameData.title.trim(), newGameData.description.trim(), profile.id);
     
     if (game) {
@@ -30,20 +37,31 @@ export const Dashboard: React.FC = () => {
       setShowCreateModal(false);
       navigate(`/editor/${game.id}`);
     } else {
-      setError('Failed to create game. Please try again.');
+      setLocalError('Failed to create game. Please try again.');
     }
   };
 
   const handleDeleteGame = async (gameId: string) => {
     if (window.confirm('Are you sure you want to delete this game? This action cannot be undone.')) {
+      clearError();
       const success = await deleteGame(gameId);
       if (!success) {
-        setError('Failed to delete game. Please try again.');
+        setLocalError('Failed to delete game. Please try again.');
       }
     }
   };
 
+  const handleRetry = async () => {
+    setLocalError('');
+    clearError();
+    await refreshSession();
+    if (profile) {
+      await loadGames(profile.id);
+    }
+  };
+
   const userGames = games.filter(game => game.creatorId === profile?.id);
+  const displayError = error || localError;
 
   if (isLoading) {
     return (
@@ -69,10 +87,19 @@ export const Dashboard: React.FC = () => {
           </p>
         </div>
 
-        {error && (
-          <div className="mb-6 flex items-center space-x-2 text-red-600 dark:text-red-400 text-sm bg-red-50 dark:bg-red-900/20 p-3 rounded-lg">
-            <AlertCircle className="h-4 w-4" />
-            <span>{error}</span>
+        {displayError && (
+          <div className="mb-6 flex items-center justify-between bg-red-50 dark:bg-red-900/20 p-4 rounded-lg">
+            <div className="flex items-center space-x-2 text-red-600 dark:text-red-400">
+              <AlertCircle className="h-5 w-5" />
+              <span>{displayError}</span>
+            </div>
+            <button
+              onClick={handleRetry}
+              className="flex items-center space-x-1 px-3 py-1 bg-red-100 dark:bg-red-800/30 text-red-700 dark:text-red-300 rounded-lg hover:bg-red-200 dark:hover:bg-red-800/50 transition-colors"
+            >
+              <RefreshCw className="h-4 w-4" />
+              <span>Retry</span>
+            </button>
           </div>
         )}
 
