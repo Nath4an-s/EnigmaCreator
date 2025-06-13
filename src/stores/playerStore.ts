@@ -34,42 +34,46 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
     try {
       set({ isLoading: true, currentGameId: gameId });
 
-      // Try to load existing progress
-      const { data: existingProgress } = await supabase
+      // Use upsert to ensure a progress record exists
+      const { error: upsertError } = await supabase
+        .from('user_progress')
+        .upsert({
+          user_id: userId,
+          game_id: gameId,
+          inventory: [],
+          game_state: {},
+        }, { 
+          onConflict: 'user_id,game_id',
+          ignoreDuplicates: true 
+        });
+
+      if (upsertError) {
+        console.error('Error upserting progress:', upsertError);
+      }
+
+      // Now fetch the existing progress record
+      const { data: progress, error: selectError } = await supabase
         .from('user_progress')
         .select('*')
         .eq('user_id', userId)
         .eq('game_id', gameId)
         .single();
 
-      if (existingProgress) {
-        // Load existing progress
-        set({
-          inventory: existingProgress.inventory || [],
-          gameState: existingProgress.game_state || {},
-          isLoading: false,
-        });
-      } else {
-        // Create new progress entry
-        const { error } = await supabase
-          .from('user_progress')
-          .insert({
-            user_id: userId,
-            game_id: gameId,
-            inventory: [],
-            game_state: {},
-          });
-
-        if (error) {
-          console.error('Error creating progress:', error);
-        }
-
+      if (selectError) {
+        console.error('Error loading progress:', selectError);
         set({
           inventory: [],
           gameState: {},
           isLoading: false,
         });
+        return;
       }
+
+      set({
+        inventory: progress.inventory || [],
+        gameState: progress.game_state || {},
+        isLoading: false,
+      });
     } catch (error) {
       console.error('Error starting game:', error);
       set({ isLoading: false });
@@ -93,6 +97,8 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
           inventory: inventory.map(item => item.id),
           game_state: state,
           last_played: new Date().toISOString(),
+        }, { 
+          onConflict: 'user_id,game_id' 
         });
 
       if (error) {
