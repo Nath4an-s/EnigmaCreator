@@ -11,11 +11,13 @@ export const Dashboard: React.FC = () => {
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [newGameData, setNewGameData] = useState({ title: '', description: '' });
   const [localError, setLocalError] = useState('');
+  const [isCreatingGame, setIsCreatingGame] = useState(false);
 
   useEffect(() => {
     const loadData = async () => {
       if (profile) {
         clearError();
+        setLocalError('');
         await loadGames(profile.id);
       }
     };
@@ -25,25 +27,33 @@ export const Dashboard: React.FC = () => {
 
   const handleCreateGame = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!profile || !newGameData.title.trim()) return;
+    if (!profile || !newGameData.title.trim() || isCreatingGame) return;
 
     setLocalError('');
     clearError();
+    setIsCreatingGame(true);
     
-    const game = await createGame(newGameData.title.trim(), newGameData.description.trim(), profile.id);
-    
-    if (game) {
-      setNewGameData({ title: '', description: '' });
-      setShowCreateModal(false);
-      navigate(`/editor/${game.id}`);
-    } else {
-      setLocalError('Failed to create game. Please try again.');
+    try {
+      const game = await createGame(newGameData.title.trim(), newGameData.description.trim(), profile.id);
+      
+      if (game) {
+        setNewGameData({ title: '', description: '' });
+        setShowCreateModal(false);
+        navigate(`/editor/${game.id}`);
+      } else {
+        setLocalError('Failed to create game. Please try again.');
+      }
+    } catch (err) {
+      setLocalError('Network error. Please check your connection.');
+    } finally {
+      setIsCreatingGame(false);
     }
   };
 
   const handleDeleteGame = async (gameId: string) => {
     if (window.confirm('Are you sure you want to delete this game? This action cannot be undone.')) {
       clearError();
+      setLocalError('');
       const success = await deleteGame(gameId);
       if (!success) {
         setLocalError('Failed to delete game. Please try again.');
@@ -178,10 +188,11 @@ export const Dashboard: React.FC = () => {
             </h2>
             <button
               onClick={() => setShowCreateModal(true)}
-              className="flex items-center space-x-2 px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors"
+              disabled={isCreatingGame}
+              className="flex items-center space-x-2 px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <Plus className="h-4 w-4" />
-              <span>New Game</span>
+              <span>{isCreatingGame ? 'Creating...' : 'New Game'}</span>
             </button>
           </div>
 
@@ -198,9 +209,10 @@ export const Dashboard: React.FC = () => {
               </p>
               <button
                 onClick={() => setShowCreateModal(true)}
-                className="px-6 py-3 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors"
+                disabled={isCreatingGame}
+                className="px-6 py-3 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                Create Your First Game
+                {isCreatingGame ? 'Creating...' : 'Create Your First Game'}
               </button>
             </div>
           ) : (
@@ -288,6 +300,7 @@ export const Dashboard: React.FC = () => {
                   onChange={(e) => setNewGameData(prev => ({ ...prev, title: e.target.value }))}
                   className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
                   placeholder="Enter game title..."
+                  disabled={isCreatingGame}
                 />
               </div>
               <div>
@@ -300,19 +313,33 @@ export const Dashboard: React.FC = () => {
                   className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
                   rows={3}
                   placeholder="Describe your game..."
+                  disabled={isCreatingGame}
                 />
               </div>
+              
+              {localError && (
+                <div className="text-red-600 dark:text-red-400 text-sm bg-red-50 dark:bg-red-900/20 p-2 rounded">
+                  {localError}
+                </div>
+              )}
+              
               <div className="flex items-center space-x-3 pt-4">
                 <button
                   type="submit"
-                  className="flex-1 px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors"
+                  disabled={isCreatingGame || !newGameData.title.trim()}
+                  className="flex-1 px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                 >
-                  Create Game
+                  {isCreatingGame ? 'Creating...' : 'Create Game'}
                 </button>
                 <button
                   type="button"
-                  onClick={() => setShowCreateModal(false)}
-                  className="px-4 py-2 text-gray-600 dark:text-gray-300 hover:text-gray-800 dark:hover:text-white transition-colors"
+                  onClick={() => {
+                    setShowCreateModal(false);
+                    setLocalError('');
+                    setNewGameData({ title: '', description: '' });
+                  }}
+                  disabled={isCreatingGame}
+                  className="px-4 py-2 text-gray-600 dark:text-gray-300 hover:text-gray-800 dark:hover:text-white transition-colors disabled:opacity-50"
                 >
                   Cancel
                 </button>

@@ -31,6 +31,7 @@ interface GameState {
   loadGames: (creatorId?: string) => Promise<void>;
   loadPublishedGames: () => Promise<void>;
   clearError: () => void;
+  resetStore: () => void;
 }
 
 export const useGameStore = create<GameState>((set, get) => ({
@@ -41,6 +42,14 @@ export const useGameStore = create<GameState>((set, get) => ({
   error: null,
 
   clearError: () => set({ error: null }),
+
+  resetStore: () => set({
+    games: [],
+    currentGame: null,
+    currentScene: null,
+    isLoading: false,
+    error: null,
+  }),
 
   createGame: async (title, description, creatorId) => {
     try {
@@ -74,8 +83,9 @@ export const useGameStore = create<GameState>((set, get) => ({
         thumbnail: data.thumbnail,
       };
 
+      // Add to games list and set as current
       set(state => ({
-        games: [...state.games, newGame],
+        games: [newGame, ...state.games],
         currentGame: newGame,
         currentScene: null,
       }));
@@ -207,21 +217,12 @@ export const useGameStore = create<GameState>((set, get) => ({
         })),
       };
 
-      // Update current game if it's the same one being loaded
-      const state = get();
-      if (state.currentGame?.id === gameId) {
-        set({ 
-          currentGame: game,
-          currentScene: game.scenes.find(s => s.id === state.currentScene?.id) || game.scenes[0] || null,
-          isLoading: false,
-          error: null,
-        });
-      } else {
-        set({ 
-          isLoading: false,
-          error: null,
-        });
-      }
+      set({ 
+        currentGame: game,
+        currentScene: game.scenes.length > 0 ? game.scenes[0] : null,
+        isLoading: false,
+        error: null,
+      });
 
       return game;
     } catch (error) {
@@ -281,6 +282,7 @@ export const useGameStore = create<GameState>((set, get) => ({
         currentGame: state.currentGame?.id === gameId
           ? { ...state.currentGame, scenes: [...state.currentGame.scenes, newScene] }
           : state.currentGame,
+        currentScene: newScene,
       }));
 
       return newScene;

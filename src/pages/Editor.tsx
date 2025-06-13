@@ -9,7 +9,7 @@ export const Editor: React.FC = () => {
   const { gameId } = useParams<{ gameId: string }>();
   const navigate = useNavigate();
   const { profile } = useAuthStore();
-  const { currentGame, currentScene, loadGame, createScene, setCurrentScene, updateGame, publishGame, isLoading, error, clearError } = useGameStore();
+  const { currentGame, currentScene, loadGame, createScene, setCurrentScene, updateGame, publishGame, isLoading, error, clearError, resetStore } = useGameStore();
   const [showCreateSceneModal, setShowCreateSceneModal] = useState(false);
   const [newSceneData, setNewSceneData] = useState({ name: '', backgroundImage: '' });
   const [localError, setLocalError] = useState('');
@@ -21,9 +21,11 @@ export const Editor: React.FC = () => {
     const loadGameData = async () => {
       if (gameId) {
         clearError();
+        setLocalError('');
+        
         const game = await loadGame(gameId);
         if (!game) {
-          navigate('/dashboard');
+          setLocalError('Game not found or failed to load');
           return;
         }
         
@@ -39,7 +41,12 @@ export const Editor: React.FC = () => {
     };
 
     loadGameData();
-  }, [gameId, loadGame, navigate, profile, clearError]);
+    
+    // Cleanup on unmount
+    return () => {
+      resetStore();
+    };
+  }, [gameId, loadGame, navigate, profile, clearError, resetStore]);
 
   // Update local state when currentGame changes
   useEffect(() => {
@@ -51,7 +58,7 @@ export const Editor: React.FC = () => {
 
   const handleCreateScene = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!gameId || !newSceneData.name.trim()) return;
+    if (!gameId || !newSceneData.name.trim() || isCreatingScene) return;
 
     setLocalError('');
     setIsCreatingScene(true);
@@ -97,6 +104,7 @@ export const Editor: React.FC = () => {
     }
 
     clearError();
+    setLocalError('');
     const success = await publishGame(currentGame.id);
     if (success) {
       alert('Game published successfully!');
@@ -120,7 +128,9 @@ export const Editor: React.FC = () => {
     return (
       <div className="min-h-screen bg-gray-50 dark:bg-gray-900 flex items-center justify-center">
         <div className="text-center">
-          <p className="text-gray-500 dark:text-gray-400 mb-4">Game not found</p>
+          <p className="text-gray-500 dark:text-gray-400 mb-4">
+            {localError || 'Game not found'}
+          </p>
           <button
             onClick={() => navigate('/dashboard')}
             className="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors"
@@ -196,6 +206,7 @@ export const Editor: React.FC = () => {
                 onClick={() => setShowCreateSceneModal(true)}
                 className="p-1 text-primary-600 dark:text-primary-400 hover:bg-primary-50 dark:hover:bg-primary-900/20 rounded transition-colors"
                 title="Create new scene"
+                disabled={isCreatingScene}
               >
                 <Plus className="h-4 w-4" />
               </button>
@@ -210,9 +221,10 @@ export const Editor: React.FC = () => {
                   </p>
                   <button
                     onClick={() => setShowCreateSceneModal(true)}
-                    className="text-primary-600 dark:text-primary-400 hover:underline text-sm"
+                    disabled={isCreatingScene}
+                    className="text-primary-600 dark:text-primary-400 hover:underline text-sm disabled:opacity-50"
                   >
-                    Create your first scene
+                    {isCreatingScene ? 'Creating...' : 'Create your first scene'}
                   </button>
                 </div>
               ) : (
@@ -292,9 +304,10 @@ export const Editor: React.FC = () => {
                 </p>
                 <button
                   onClick={() => setShowCreateSceneModal(true)}
-                  className="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors"
+                  disabled={isCreatingScene}
+                  className="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                 >
-                  Create Scene
+                  {isCreatingScene ? 'Creating...' : 'Create Scene'}
                 </button>
               </div>
             </div>
