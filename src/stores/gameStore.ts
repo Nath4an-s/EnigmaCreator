@@ -178,10 +178,19 @@ export const useGameStore = create<GameState>((set, get) => ({
 
       if (gameError) {
         console.error('Error loading game:', gameError);
-        set({ 
-          isLoading: false, 
-          error: 'Failed to load game. Please try again.' 
-        });
+        
+        // Check if the error is specifically about no rows found (game not found)
+        if (gameError.code === 'PGRST116') {
+          set({ 
+            isLoading: false, 
+            error: 'Game not found.' 
+          });
+        } else {
+          set({ 
+            isLoading: false, 
+            error: 'Failed to load game. Please try again.' 
+          });
+        }
         return null;
       }
 
