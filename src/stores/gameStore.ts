@@ -207,12 +207,21 @@ export const useGameStore = create<GameState>((set, get) => ({
         })),
       };
 
-      set({ 
-        currentGame: game,
-        currentScene: game.scenes.length > 0 ? game.scenes[0] : null,
-        isLoading: false,
-        error: null,
-      });
+      // Update current game if it's the same one being loaded
+      const state = get();
+      if (state.currentGame?.id === gameId) {
+        set({ 
+          currentGame: game,
+          currentScene: game.scenes.find(s => s.id === state.currentScene?.id) || game.scenes[0] || null,
+          isLoading: false,
+          error: null,
+        });
+      } else {
+        set({ 
+          isLoading: false,
+          error: null,
+        });
+      }
 
       return game;
     } catch (error) {
@@ -272,7 +281,6 @@ export const useGameStore = create<GameState>((set, get) => ({
         currentGame: state.currentGame?.id === gameId
           ? { ...state.currentGame, scenes: [...state.currentGame.scenes, newScene] }
           : state.currentGame,
-        currentScene: newScene,
       }));
 
       return newScene;
