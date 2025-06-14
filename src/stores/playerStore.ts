@@ -34,33 +34,46 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
     try {
       set({ isLoading: true, currentGameId: gameId, inventory: [], gamestate: {} });
 
-      // Always reset inventory and game state when starting a game
+      // 1. Tenter de charger une progression existante
+      const { data: progress, error: loadError } = await supabase
+        .from('user_progress')
+        .select('*')
+        .eq('user_id', userId)
+        .eq('game_id', gameId)
+        .single();
+
+      if (loadError && loadError.code !== 'PGRST116') { // PGRST116 = no rows found, ce qui est normal s'il n'y a pas de sauvegarde
+        console.error('Error loading progress on start:', loadError);
+        // On continue avec un état vide
+      }
+
+      // Si une progression existe, on l'utilise
+      if (progress) {
+        const validInventory = (progress.inventory || []).filter(
+          (item: any) => item && item.id && item.name
+        );
+        set({
+          inventory: validInventory,
+          gameState: progress.game_state || {},
+          isLoading: false,
+        });
+        // Renvoie l'ID de la dernière scène sauvegardée
+        return progress.current_scene_id;
+      }
+
+      // 2. Si aucune progression n'existe, on initialise
       set({
         inventory: [],
         gameState: {},
+        isLoading: false,
       });
 
-      // Use upsert to ensure a progress record exists
-      const { error: upsertError } = await supabase
-        .from('user_progress')
-        .upsert({
-          user_id: userId,
-          game_id: gameId,
-          inventory: [],
-          game_state: {},
-        }, { 
-          onConflict: 'user_id,game_id',
-          ignoreDuplicates: false // Always update to reset progress
-        });
-
-      if (upsertError) {
-        console.error('Error upserting progress:', upsertError);
-      }
-
-      set({ isLoading: false });
+      // Renvoie null car c'est une nouvelle partie
+      return null;
     } catch (error) {
       console.error('Error starting game:', error);
       set({ isLoading: false });
+      return null;
     }
   },
 
