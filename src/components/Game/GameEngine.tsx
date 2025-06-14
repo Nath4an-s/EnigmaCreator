@@ -14,14 +14,17 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
   const { profile } = useAuthStore();
   const { saveProgress } = usePlayerStore();
   
-  // Single source of truth for game session - always start fresh
-  const [gameSession, setGameSession] = useState(() => ({
-    inventory: [] as InventoryItem[],
-    gameState: {} as Record<string, any>,
-    collectedObjects: new Set<string>(),
-    currentSceneId: game.scenes[0]?.id || '',
-    initialized: true // Always start initialized
-  }));
+  // Single source of truth for game session - ALWAYS start completely fresh
+  const [gameSession, setGameSession] = useState(() => {
+    console.log('🎮 Initializing FRESH game session for:', game.title);
+    return {
+      inventory: [] as InventoryItem[],
+      gameState: {} as Record<string, any>,
+      collectedObjects: new Set<string>(),
+      currentSceneId: game.scenes[0]?.id || '',
+      initialized: true
+    };
+  });
   
   const [showInventory, setShowInventory] = useState(false);
   const [dialog, setDialog] = useState<{ message: string; title: string } | null>(null);
@@ -30,9 +33,9 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
   const saveTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const lastSavedStateRef = useRef<string>('');
 
-  // Initialize game session - always start fresh, no loading
+  // Force fresh start every time - no loading whatsoever
   useEffect(() => {
-    console.log('🎮 Starting fresh game session for:', game.title);
+    console.log('🔄 Forcing fresh start - clearing all state');
     
     setGameSession({
       inventory: [],
@@ -41,7 +44,7 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
       currentSceneId: game.scenes[0]?.id || '',
       initialized: true
     });
-  }, [game.id, game.title, game.scenes]);
+  }, [game.id]);
 
   // Memoize current scene
   const currentScene = useMemo(() => {
@@ -51,14 +54,12 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
   // Create a stable state hash to prevent unnecessary saves
   const createStateHash = useCallback((session: typeof gameSession) => {
     return JSON.stringify({
-      inventory: session.inventory.map(item => ({ id: item.id, name: item.name })),
-      collectedObjects: Array.from(session.collectedObjects).sort(),
       currentSceneId: session.currentSceneId,
       gameState: session.gameState
     });
   }, []);
 
-  // Improved debounced save function
+  // Improved debounced save function - don't save inventory or collected objects
   const debouncedSave = useCallback(() => {
     if (!gameSession.initialized || !profile || !gameSession.currentSceneId) return;
 
@@ -80,16 +81,13 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
           game.id,
           profile.id,
           gameSession.currentSceneId,
-          gameSession.inventory,
-          {
-            collectedObjects: Array.from(gameSession.collectedObjects),
-            ...gameSession.gameState
-          }
+          [], // Always save empty inventory
+          gameSession.gameState // Save only basic game state, no collected objects
         );
         
         if (success) {
           lastSavedStateRef.current = currentStateHash;
-          console.log('💾 Progress saved successfully');
+          console.log('💾 Progress saved (scene only)');
         }
       } catch (error) {
         console.error('❌ Error saving progress:', error);
@@ -97,12 +95,12 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
     }, 2000);
   }, [gameSession, profile, game.id, saveProgress, createStateHash]);
 
-  // Trigger save when game state changes - but with better control
+  // Trigger save when scene changes only
   useEffect(() => {
     if (gameSession.initialized) {
       debouncedSave();
     }
-  }, [gameSession.inventory.length, gameSession.collectedObjects.size, gameSession.currentSceneId, debouncedSave]);
+  }, [gameSession.currentSceneId, debouncedSave]);
 
   // Cleanup timeout on unmount
   useEffect(() => {
