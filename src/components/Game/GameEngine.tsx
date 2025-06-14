@@ -29,6 +29,7 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
   // Use ref to prevent double initialization and track save state
   const initRef = useRef(false);
   const saveTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const lastSavedStateRef = useRef<string>(''); // Track last saved state to prevent unnecessary saves
 
   // Initialize game session ONCE - load saved progress if available
   useEffect(() => {
@@ -42,10 +43,17 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
           
           if (savedProgress) {
             console.log('📁 Loading saved progress:', savedProgress);
+            // Ensure Set is properly reconstructed
+            const collectedObjectsSet = new Set(
+              Array.isArray(savedProgress.gameState?.collectedObjects) 
+                ? savedProgress.gameState.collectedObjects 
+                : []
+            );
+            
             setGameSession({
               inventory: savedProgress.inventory || [],
               gameState: savedProgress.gameState || {},
-              collectedObjects: new Set(savedProgress.gameState?.collectedObjects || []),
+              collectedObjects: collectedObjectsSet,
               currentSceneId: savedProgress.currentSceneId || game.scenes[0]?.id || '',
               initialized: true
             });
@@ -82,9 +90,25 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
     return game.scenes.find(s => s.id === gameSession.currentSceneId) || null;
   }, [game.scenes, gameSession.currentSceneId]);
 
-  // Debounced save function to prevent excessive saves
+  // Create a stable state hash to prevent unnecessary saves
+  const createStateHash = useCallback((session: typeof gameSession) => {
+    return JSON.stringify({
+      inventory: session.inventory.map(item => ({ id: item.id, name: item.name })),
+      collectedObjects: Array.from(session.collectedObjects).sort(),
+      currentSceneId: session.currentSceneId,
+      gameState: session.gameState
+    });
+  }, []);
+
+  // Improved debounced save function
   const debouncedSave = useCallback(() => {
     if (!gameSession.initialized || !profile || !gameSession.currentSceneId) return;
+
+    // Check if state actually changed
+    const currentStateHash = createStateHash(gameSession);
+    if (currentStateHash === lastSavedStateRef.current) {
+      return; // No changes, skip save
+    }
 
     // Clear existing timeout
     if (saveTimeoutRef.current) {
@@ -94,7 +118,7 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
     // Set new timeout
     saveTimeoutRef.current = setTimeout(async () => {
       try {
-        await saveProgress(
+        const success = await saveProgress(
           game.id,
           profile.id,
           gameSession.currentSceneId,
@@ -104,19 +128,23 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
             ...gameSession.gameState
           }
         );
-        console.log('💾 Progress saved');
+        
+        if (success) {
+          lastSavedStateRef.current = currentStateHash;
+          console.log('💾 Progress saved successfully');
+        }
       } catch (error) {
         console.error('❌ Error saving progress:', error);
       }
-    }, 1000); // Save after 1 second of inactivity
-  }, [gameSession, profile, game.id, saveProgress]);
+    }, 2000); // Increased delay to 2 seconds to prevent rapid saves
+  }, [gameSession, profile, game.id, saveProgress, createStateHash]);
 
-  // Trigger save when game state changes
+  // Trigger save when game state changes - but with better control
   useEffect(() => {
     if (gameSession.initialized) {
       debouncedSave();
     }
-  }, [gameSession.inventory, gameSession.collectedObjects, gameSession.currentSceneId, gameSession.gameState, debouncedSave]);
+  }, [gameSession.inventory.length, gameSession.collectedObjects.size, gameSession.currentSceneId, debouncedSave]);
 
   // Cleanup timeout on unmount
   useEffect(() => {
@@ -127,40 +155,7 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
     };
   }, []);
 
-  // Stable inventory management with atomic updates
-  const addToInventory = useCallback((item: InventoryItem) => {
-    if (!item?.id || !item?.name) {
-      console.warn('❌ Invalid item:', item);
-      return;
-    }
-
-    console.log('🎒 Adding item:', item.id, item.name);
-
-    setGameSession(current => {
-      // Check if item already exists
-      const exists = current.inventory.some(existingItem => existingItem.id === item.id);
-      
-      if (exists) {
-        console.log('⚠️ Item already exists:', item.id);
-        return current; // Return unchanged state
-      }
-      
-      const newItem: InventoryItem = {
-        id: item.id,
-        name: item.name,
-        description: item.description || '',
-        icon: item.icon || '📦'
-      };
-      
-      console.log('✅ Item added successfully:', newItem.id);
-      
-      return {
-        ...current,
-        inventory: [...current.inventory, newItem]
-      };
-    });
-  }, []);
-
+  // Memoized inventory check to prevent re-renders
   const hasItem = useCallback((itemId: string): boolean => {
     return gameSession.inventory.some(item => item.id === itemId);
   }, [gameSession.inventory]);
@@ -172,18 +167,11 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
     }));
   }, []);
 
-  const markObjectAsCollected = useCallback((objectId: string) => {
-    setGameSession(current => ({
-      ...current,
-      collectedObjects: new Set([...current.collectedObjects, objectId])
-    }));
-  }, []);
-
-  // Object click handler with improved logic
+  // Improved object click handler with better state management
   const handleObjectClick = useCallback((obj: InteractiveObject) => {
     console.log('🖱️ Object clicked:', obj.id, obj.properties.name);
     
-    // Check if object was already collected
+    // Check if object was already collected - use current state directly
     if (obj.properties.actionType === 'collect' && gameSession.collectedObjects.has(obj.id)) {
       console.log('⚠️ Object already collected:', obj.id);
       setDialog({ 
@@ -218,27 +206,15 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
         const itemId = obj.properties.collectibleId || obj.id;
         const itemName = obj.properties.name;
         
-        // Double-check if item is already in inventory
-        if (hasItem(itemId)) {
-          console.log('⚠️ Item already in inventory:', itemId);
-          setDialog({ 
-            title: 'Already collected', 
-            message: `You already have: ${itemName}` 
-          });
-          return;
-        }
-        
-        console.log('🎁 Collecting item:', itemId, itemName);
-        
-        // Perform all updates in a single state update to prevent race conditions
+        // Use functional update to ensure we're working with latest state
         setGameSession(current => {
-          // Double-check again within the state update
+          // Triple-check to prevent duplicates
           const itemExists = current.inventory.some(existingItem => existingItem.id === itemId);
           const objectCollected = current.collectedObjects.has(obj.id);
           
           if (itemExists || objectCollected) {
             console.log('⚠️ Item or object already processed:', itemId, obj.id);
-            return current;
+            return current; // Return unchanged state
           }
           
           const newItem: InventoryItem = {
@@ -248,10 +224,16 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
             icon: '📦',
           };
           
+          console.log('✅ Adding item to inventory:', newItem);
+          
+          // Create new Set to ensure immutability
+          const newCollectedObjects = new Set(current.collectedObjects);
+          newCollectedObjects.add(obj.id);
+          
           return {
             ...current,
             inventory: [...current.inventory, newItem],
-            collectedObjects: new Set([...current.collectedObjects, obj.id]),
+            collectedObjects: newCollectedObjects,
             gameState: { 
               ...current.gameState, 
               [`collected_${obj.id}`]: true,
@@ -420,9 +402,9 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
               {gameSession.inventory.length === 0 ? (
                 <p className="text-gray-400 text-center py-8">No items collected yet</p>
               ) : (
-                gameSession.inventory.map((item) => (
+                gameSession.inventory.map((item, index) => (
                   <div
-                    key={item.id}
+                    key={`${item.id}-${index}`} // Use index as additional key to prevent React key conflicts
                     className="flex items-center space-x-3 p-3 bg-gray-700 rounded-lg hover:bg-gray-600 transition-colors"
                   >
                     <span className="text-2xl">{item.icon}</span>
