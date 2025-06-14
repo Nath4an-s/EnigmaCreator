@@ -121,7 +121,7 @@ export const useGameStore = create<GameState>((set, get) => ({
         return data;
       };
 
-      const data = await handleAuthError(null, 'createGame', createGameOperation);
+      const data = await createGameOperation();
 
       const newGame: Game = {
         id: data.id,
@@ -144,9 +144,13 @@ export const useGameStore = create<GameState>((set, get) => ({
 
       return newGame;
     } catch (error: any) {
-      console.error('❌ Error creating game:', error);
-      set({ error: error.message || 'Failed to create game. Please try again.' });
-      return null;
+      try {
+        return await handleAuthError(error, 'createGame', () => get().createGame(title, description, creatorId));
+      } catch (finalError: any) {
+        console.error('❌ Error creating game:', finalError);
+        set({ error: finalError.message || 'Failed to create game. Please try again.' });
+        return null;
+      }
     }
   },
 
@@ -170,7 +174,7 @@ export const useGameStore = create<GameState>((set, get) => ({
         if (error) throw error;
       };
 
-      await handleAuthError(null, 'updateGame', updateGameOperation);
+      await updateGameOperation();
 
       set(state => ({
         games: state.games.map(game =>
@@ -183,9 +187,13 @@ export const useGameStore = create<GameState>((set, get) => ({
 
       return true;
     } catch (error: any) {
-      console.error('❌ Error updating game:', error);
-      set({ error: error.message || 'Failed to update game. Please try again.' });
-      return false;
+      try {
+        return await handleAuthError(error, 'updateGame', () => get().updateGame(gameId, updates));
+      } catch (finalError: any) {
+        console.error('❌ Error updating game:', finalError);
+        set({ error: finalError.message || 'Failed to update game. Please try again.' });
+        return false;
+      }
     }
   },
 
@@ -209,7 +217,7 @@ export const useGameStore = create<GameState>((set, get) => ({
         if (error) throw error;
       };
 
-      await handleAuthError(null, 'deleteGame', deleteGameOperation);
+      await deleteGameOperation();
 
       set(state => ({
         games: state.games.filter(game => game.id !== gameId),
@@ -219,9 +227,13 @@ export const useGameStore = create<GameState>((set, get) => ({
 
       return true;
     } catch (error: any) {
-      console.error('❌ Error deleting game:', error);
-      set({ error: error.message || 'Failed to delete game. Please try again.' });
-      return false;
+      try {
+        return await handleAuthError(error, 'deleteGame', () => get().deleteGame(gameId));
+      } catch (finalError: any) {
+        console.error('❌ Error deleting game:', finalError);
+        set({ error: finalError.message || 'Failed to delete game. Please try again.' });
+        return false;
+      }
     }
   },
 
@@ -256,7 +268,7 @@ export const useGameStore = create<GameState>((set, get) => ({
         return data;
       };
 
-      const gameData = await handleAuthError(null, 'loadGame', loadGameOperation);
+      const gameData = await loadGameOperation();
 
       const game: Game = {
         id: gameData.id,
@@ -299,20 +311,24 @@ export const useGameStore = create<GameState>((set, get) => ({
 
       return game;
     } catch (error: any) {
-      console.error('❌ Error loading game:', error);
-      
-      let errorMessage = 'Failed to load game. Please try again.';
-      if (error.code === 'PGRST116') {
-        errorMessage = 'Game not found.';
-      } else if (error.message?.includes('Session expired')) {
-        errorMessage = 'Session expired. Please log in again.';
+      try {
+        return await handleAuthError(error, 'loadGame', () => get().loadGame(gameId));
+      } catch (finalError: any) {
+        console.error('❌ Error loading game:', finalError);
+        
+        let errorMessage = 'Failed to load game. Please try again.';
+        if (finalError.code === 'PGRST116') {
+          errorMessage = 'Game not found.';
+        } else if (finalError.message?.includes('Session expired')) {
+          errorMessage = 'Session expired. Please log in again.';
+        }
+        
+        set({ 
+          isLoading: false, 
+          error: errorMessage
+        });
+        return null;
       }
-      
-      set({ 
-        isLoading: false, 
-        error: errorMessage
-      });
-      return null;
     }
   },
 
@@ -349,7 +365,7 @@ export const useGameStore = create<GameState>((set, get) => ({
         return data;
       };
 
-      const data = await handleAuthError(null, 'createScene', createSceneOperation);
+      const data = await createSceneOperation();
 
       const newScene: Scene = {
         id: data.id,
@@ -376,9 +392,13 @@ export const useGameStore = create<GameState>((set, get) => ({
 
       return newScene;
     } catch (error: any) {
-      console.error('❌ Error creating scene:', error);
-      set({ error: error.message || 'Failed to create scene. Please try again.' });
-      return null;
+      try {
+        return await handleAuthError(error, 'createScene', () => get().createScene(gameId, name, backgroundImage));
+      } catch (finalError: any) {
+        console.error('❌ Error creating scene:', finalError);
+        set({ error: finalError.message || 'Failed to create scene. Please try again.' });
+        return null;
+      }
     }
   },
 
@@ -402,7 +422,7 @@ export const useGameStore = create<GameState>((set, get) => ({
         if (error) throw error;
       };
 
-      await handleAuthError(null, 'updateScene', updateSceneOperation);
+      await updateSceneOperation();
 
       set(state => ({
         games: state.games.map(game => ({
@@ -424,9 +444,13 @@ export const useGameStore = create<GameState>((set, get) => ({
 
       return true;
     } catch (error: any) {
-      console.error('❌ Error updating scene:', error);
-      set({ error: error.message || 'Failed to update scene. Please try again.' });
-      return false;
+      try {
+        return await handleAuthError(error, 'updateScene', () => get().updateScene(sceneId, updates));
+      } catch (finalError: any) {
+        console.error('❌ Error updating scene:', finalError);
+        set({ error: finalError.message || 'Failed to update scene. Please try again.' });
+        return false;
+      }
     }
   },
 
@@ -450,7 +474,7 @@ export const useGameStore = create<GameState>((set, get) => ({
         if (error) throw error;
       };
 
-      await handleAuthError(null, 'deleteScene', deleteSceneOperation);
+      await deleteSceneOperation();
 
       set(state => ({
         games: state.games.map(game => ({
@@ -466,9 +490,13 @@ export const useGameStore = create<GameState>((set, get) => ({
 
       return true;
     } catch (error: any) {
-      console.error('❌ Error deleting scene:', error);
-      set({ error: error.message || 'Failed to delete scene. Please try again.' });
-      return false;
+      try {
+        return await handleAuthError(error, 'deleteScene', () => get().deleteScene(sceneId));
+      } catch (finalError: any) {
+        console.error('❌ Error deleting scene:', finalError);
+        set({ error: finalError.message || 'Failed to delete scene. Please try again.' });
+        return false;
+      }
     }
   },
 
@@ -508,7 +536,7 @@ export const useGameStore = create<GameState>((set, get) => ({
         return data;
       };
 
-      const data = await handleAuthError(null, 'addInteractiveObject', addObjectOperation);
+      const data = await addObjectOperation();
 
       const newObject: InteractiveObject = {
         id: data.id,
@@ -547,9 +575,13 @@ export const useGameStore = create<GameState>((set, get) => ({
 
       return true;
     } catch (error: any) {
-      console.error('❌ Error adding interactive object:', error);
-      set({ error: error.message || 'Failed to add object. Please try again.' });
-      return false;
+      try {
+        return await handleAuthError(error, 'addInteractiveObject', () => get().addInteractiveObject(sceneId, object));
+      } catch (finalError: any) {
+        console.error('❌ Error adding interactive object:', finalError);
+        set({ error: finalError.message || 'Failed to add object. Please try again.' });
+        return false;
+      }
     }
   },
 
@@ -573,7 +605,7 @@ export const useGameStore = create<GameState>((set, get) => ({
         if (error) throw error;
       };
 
-      await handleAuthError(null, 'updateInteractiveObject', updateObjectOperation);
+      await updateObjectOperation();
 
       set(state => ({
         games: state.games.map(game => ({
@@ -604,9 +636,13 @@ export const useGameStore = create<GameState>((set, get) => ({
 
       return true;
     } catch (error: any) {
-      console.error('❌ Error updating interactive object:', error);
-      set({ error: error.message || 'Failed to update object. Please try again.' });
-      return false;
+      try {
+        return await handleAuthError(error, 'updateInteractiveObject', () => get().updateInteractiveObject(objectId, updates));
+      } catch (finalError: any) {
+        console.error('❌ Error updating interactive object:', finalError);
+        set({ error: finalError.message || 'Failed to update object. Please try again.' });
+        return false;
+      }
     }
   },
 
@@ -630,7 +666,7 @@ export const useGameStore = create<GameState>((set, get) => ({
         if (error) throw error;
       };
 
-      await handleAuthError(null, 'deleteInteractiveObject', deleteObjectOperation);
+      await deleteObjectOperation();
 
       set(state => ({
         games: state.games.map(game => ({
@@ -655,9 +691,13 @@ export const useGameStore = create<GameState>((set, get) => ({
 
       return true;
     } catch (error: any) {
-      console.error('❌ Error deleting interactive object:', error);
-      set({ error: error.message || 'Failed to delete object. Please try again.' });
-      return false;
+      try {
+        return await handleAuthError(error, 'deleteInteractiveObject', () => get().deleteInteractiveObject(objectId));
+      } catch (finalError: any) {
+        console.error('❌ Error deleting interactive object:', finalError);
+        set({ error: finalError.message || 'Failed to delete object. Please try again.' });
+        return false;
+      }
     }
   },
 
@@ -698,7 +738,7 @@ export const useGameStore = create<GameState>((set, get) => ({
         return data;
       };
 
-      const data = await handleAuthError(null, 'loadGames', loadGamesOperation);
+      const data = await loadGamesOperation();
 
       const games: Game[] = data.map((gameData: any) => ({
         id: gameData.id,
@@ -734,11 +774,15 @@ export const useGameStore = create<GameState>((set, get) => ({
 
       set({ games, isLoading: false, error: null });
     } catch (error: any) {
-      console.error('❌ Error loading games:', error);
-      set({ 
-        isLoading: false, 
-        error: error.message || 'Failed to load games. Please try again.' 
-      });
+      try {
+        return await handleAuthError(error, 'loadGames', () => get().loadGames(creatorId));
+      } catch (finalError: any) {
+        console.error('❌ Error loading games:', finalError);
+        set({ 
+          isLoading: false, 
+          error: finalError.message || 'Failed to load games. Please try again.' 
+        });
+      }
     }
   },
 
