@@ -1,5 +1,3 @@
-// src/components/Game/GameEngine.tsx
-
 import React, { useState, useCallback, useEffect } from 'react';
 import { ArrowLeft, Package, MessageCircle, X } from 'lucide-react';
 import { usePlayerStore } from '../../stores/playerStore';
@@ -23,54 +21,73 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
   const [showInventory, setShowInventory] = useState(false);
   const [dialog, setDialog] = useState<{ message: string; title: string } | null>(null);
   const [collectedObjects, setCollectedObjects] = useState<Set<string>>(new Set());
+  const [gameInitialized, setGameInitialized] = useState(false);
 
-  // **Correction 1 : Initialisation unique au montage**
-  // Ce `useEffect` s'exécute une seule fois quand le moteur de jeu est affiché.
-  // Il appelle `startGame` pour vider l'inventaire et préparer une nouvelle partie.
+  // Initialize game once when component mounts
   useEffect(() => {
-    if (game.id) {
+    if (game.id && !gameInitialized) {
       startGame(game.id);
+      setGameInitialized(true);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [game.id]); // Dépend de game.id qui ne change pas pendant une partie
+  }, [game.id, gameInitialized, startGame]);
 
   const currentScene = game.scenes.find(s => s.id === currentSceneId);
 
-  // **Correction 2 : Stabilisation de la sauvegarde automatique**
-  // Ce `useEffect` s'exécute quand la partie avance (changement de scène, d'inventaire, etc.)
+  // Auto-save progress with debouncing to prevent excessive saves
   useEffect(() => {
-    if (profile && currentSceneId) {
+    if (!gameInitialized || !profile || !currentSceneId) return;
+
+    const timeoutId = setTimeout(() => {
       saveProgress(currentSceneId, inventory, { 
         collectedObjects: Array.from(collectedObjects),
         ...getGameState() 
       });
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [currentSceneId, inventory, collectedObjects, profile?.id]); // Dépendances stables
+    }, 1000); // Debounce saves by 1 second
+
+    return () => clearTimeout(timeoutId);
+  }, [currentSceneId, inventory.length, collectedObjects.size, profile?.id, gameInitialized]);
 
   const handleObjectClick = useCallback((obj: InteractiveObject) => {
+    // Check if object was already collected
     if (obj.properties.actionType === 'collect' && collectedObjects.has(obj.id)) {
-      setDialog({ title: 'Already collected', message: `You already collected: ${obj.properties.name}` });
+      setDialog({ 
+        title: 'Already collected', 
+        message: `You already collected: ${obj.properties.name}` 
+      });
       return;
     }
 
+    // Check conditions
     if (obj.conditions?.requiredItems) {
-      if (!obj.conditions.requiredItems.every(itemId => hasItem(itemId))) {
-        setDialog({ title: 'Cannot interact', message: 'You need certain items to interact with this object.' });
+      const hasAllItems = obj.conditions.requiredItems.every(itemId => hasItem(itemId));
+      if (!hasAllItems) {
+        setDialog({
+          title: 'Cannot interact',
+          message: 'You need certain items to interact with this object.',
+        });
         return;
       }
     }
 
+    // Execute action
     switch (obj.properties.actionType) {
       case 'message':
-        setDialog({ title: obj.properties.name, message: obj.properties.dialogText || 'No message set.' });
+        setDialog({
+          title: obj.properties.name,
+          message: obj.properties.dialogText || 'No message set.',
+        });
         break;
 
       case 'collect':
         const itemId = obj.properties.collectibleId || obj.id;
         const itemName = obj.properties.name;
+        
+        // Double check if item is already in inventory
         if (hasItem(itemId)) {
-          setDialog({ title: 'Already collected', message: `You already have: ${itemName}` });
+          setDialog({ 
+            title: 'Already collected', 
+            message: `You already have: ${itemName}` 
+          });
           return;
         }
         
@@ -81,10 +98,20 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
           icon: '📦',
         };
         
+        // Add to inventory and mark as collected in one atomic operation
         addToInventory(item);
-        setCollectedObjects(prev => new Set(prev).add(obj.id));
-        setDialog({ title: 'Item collected!', message: `You found: ${itemName}` });
-        confetti({ particleCount: 50, spread: 70, origin: { y: 0.6 } });
+        setCollectedObjects(prev => new Set([...prev, obj.id]));
+        
+        setDialog({
+          title: 'Item collected!',
+          message: `You found: ${itemName}`,
+        });
+        
+        confetti({
+          particleCount: 50,
+          spread: 70,
+          origin: { y: 0.6 }
+        });
         break;
 
       case 'scene_change':
@@ -93,30 +120,47 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
           if (targetScene) {
             setCurrentSceneId(obj.properties.targetSceneId);
           } else {
-            setDialog({ title: 'Error', message: 'Target scene not found.' });
+            setDialog({
+              title: 'Error',
+              message: 'Target scene not found.',
+            });
           }
         } else {
-          setDialog({ title: 'Error', message: 'No target scene specified.' });
+          setDialog({
+            title: 'Error',
+            message: 'No target scene specified.',
+          });
         }
         break;
 
       case 'dialog':
-        setDialog({ title: obj.properties.name, message: obj.properties.dialogText || 'Hello! How can I help you?' });
+        setDialog({
+          title: obj.properties.name,
+          message: obj.properties.dialogText || 'Hello! How can I help you?',
+        });
         break;
 
       default:
-        setDialog({ title: obj.properties.name, message: 'This object doesn\'t have a configured action.' });
+        setDialog({
+          title: obj.properties.name,
+          message: 'This object doesn\'t have a configured action.',
+        });
         break;
     }
+
+    // Update game state
     updateGameState(`clicked_${obj.id}`, true);
-  }, [collectedObjects, game.scenes, hasItem, addToInventory, updateGameState]);
+  }, [hasItem, addToInventory, updateGameState, collectedObjects, game.scenes]);
 
   if (!currentScene) {
     return (
       <div className="min-h-screen bg-gray-900 flex items-center justify-center">
         <div className="text-center">
           <p className="text-white text-xl mb-4">Game has no scenes!</p>
-          <button onClick={onExit} className="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors">
+          <button
+            onClick={onExit}
+            className="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors"
+          >
             Exit Game
           </button>
         </div>
@@ -124,21 +168,30 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
     );
   }
 
+  // Filter out any null/invalid items from inventory
   const validInventory = inventory.filter(item => item && item.id && item.name);
 
   return (
     <div className="min-h-screen bg-gray-900 flex flex-col">
-      {/* Header (inchangé) */}
+      {/* Game Header */}
       <div className="bg-gray-800 border-b border-gray-700 p-4">
         <div className="flex items-center justify-between">
           <div className="flex items-center space-x-4">
-            <button onClick={onExit} className="p-2 text-gray-400 hover:text-white transition-colors" title="Exit Game">
+            <button
+              onClick={onExit}
+              className="p-2 text-gray-400 hover:text-white transition-colors"
+              title="Exit Game"
+            >
               <ArrowLeft className="h-5 w-5" />
             </button>
             <h1 className="text-xl font-bold text-white">{game.title}</h1>
           </div>
+          
           <div className="flex items-center space-x-4">
-            <button onClick={() => setShowInventory(!showInventory)} className="flex items-center space-x-2 px-3 py-2 bg-gray-700 text-white rounded-lg hover:bg-gray-600 transition-colors">
+            <button
+              onClick={() => setShowInventory(!showInventory)}
+              className="flex items-center space-x-2 px-3 py-2 bg-gray-700 text-white rounded-lg hover:bg-gray-600 transition-colors"
+            >
               <Package className="h-4 w-4" />
               <span>Inventory ({validInventory.length})</span>
             </button>
@@ -146,39 +199,80 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
         </div>
       </div>
 
-      {/* Game Area (inchangée) */}
+      {/* Game Area */}
       <div className="flex-1 flex">
+        {/* Game Canvas */}
         <div className="flex-1 flex items-center justify-center p-4">
-          <div className="relative bg-gray-800 rounded-lg shadow-2xl" style={{ width: Math.min(currentScene.width, window.innerWidth - 100), height: Math.min(currentScene.height, window.innerHeight - 200), backgroundImage: currentScene.backgroundImage ? `url(${currentScene.backgroundImage})` : undefined, backgroundSize: 'cover', backgroundPosition: 'center' }}>
+          <div
+            className="relative bg-gray-800 rounded-lg shadow-2xl"
+            style={{
+              width: Math.min(currentScene.width, window.innerWidth - 100),
+              height: Math.min(currentScene.height, window.innerHeight - 200),
+              backgroundImage: currentScene.backgroundImage ? `url(${currentScene.backgroundImage})` : undefined,
+              backgroundSize: 'cover',
+              backgroundPosition: 'center',
+            }}
+          >
+            {/* Interactive Objects */}
             {currentScene.interactiveObjects.map((obj) => {
               const isCollected = obj.properties.actionType === 'collect' && collectedObjects.has(obj.id);
+              
               return (
-                <button key={obj.id} className={`absolute transition-all hover:bg-primary-500/20 ${obj.shape === 'circle' ? 'rounded-full' : 'rounded'} cursor-pointer ${isCollected ? 'opacity-30 pointer-events-none' : ''}`} style={{ left: obj.x, top: obj.y, width: obj.width, height: obj.height }} onClick={() => handleObjectClick(obj)} title={isCollected ? `${obj.properties.name} (collected)` : obj.properties.name} disabled={isCollected} />
+                <button
+                  key={obj.id}
+                  className={`absolute transition-all hover:bg-primary-500/20 ${
+                    obj.shape === 'circle' ? 'rounded-full' : 'rounded'
+                  } cursor-pointer ${
+                    isCollected ? 'opacity-30 pointer-events-none' : ''
+                  }`}
+                  style={{
+                    left: obj.x,
+                    top: obj.y,
+                    width: obj.width,
+                    height: obj.height,
+                  }}
+                  onClick={() => handleObjectClick(obj)}
+                  title={isCollected ? `${obj.properties.name} (collected)` : obj.properties.name}
+                  disabled={isCollected}
+                />
               );
             })}
+            
+            {/* Scene Name */}
             <div className="absolute top-4 left-4 bg-black/50 text-white px-3 py-1 rounded-lg">
               {currentScene.name}
             </div>
           </div>
         </div>
 
-        {/* Inventory Sidebar (inchangée) */}
+        {/* Inventory Sidebar */}
         {showInventory && (
           <div className="w-80 bg-gray-800 border-l border-gray-700 p-4">
             <div className="flex items-center justify-between mb-4">
               <h3 className="text-lg font-semibold text-white">Inventory</h3>
-              <button onClick={() => setShowInventory(false)} className="p-1 text-gray-400 hover:text-white transition-colors">
+              <button
+                onClick={() => setShowInventory(false)}
+                className="p-1 text-gray-400 hover:text-white transition-colors"
+              >
                 <X className="h-4 w-4" />
               </button>
             </div>
+            
             <div className="space-y-2">
-              {validInventory.length === 0 ? <p className="text-gray-400 text-center py-8">No items collected yet</p> : (
+              {validInventory.length === 0 ? (
+                <p className="text-gray-400 text-center py-8">No items collected yet</p>
+              ) : (
                 validInventory.map((item) => (
-                  <div key={item.id} className="flex items-center space-x-3 p-3 bg-gray-700 rounded-lg hover:bg-gray-600 transition-colors">
+                  <div
+                    key={item.id}
+                    className="flex items-center space-x-3 p-3 bg-gray-700 rounded-lg hover:bg-gray-600 transition-colors"
+                  >
                     <span className="text-2xl">{item.icon}</span>
                     <div>
                       <p className="text-white font-medium">{item.name}</p>
-                      {item.description && <p className="text-gray-400 text-sm">{item.description}</p>}
+                      {item.description && (
+                        <p className="text-gray-400 text-sm">{item.description}</p>
+                      )}
                     </div>
                   </div>
                 ))
@@ -188,19 +282,33 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
         )}
       </div>
 
-      {/* Dialog Modal (inchangé) */}
+      {/* Dialog Modal */}
       {dialog && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
           <div className="bg-white dark:bg-gray-800 rounded-lg shadow-xl max-w-md w-full p-6 animate-bounce-in">
             <div className="flex items-center justify-between mb-4">
-              <h3 className="text-lg font-semibold text-gray-900 dark:text-white">{dialog.title}</h3>
-              <button onClick={() => setDialog(null)} className="p-1 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 transition-colors">
+              <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
+                {dialog.title}
+              </h3>
+              <button
+                onClick={() => setDialog(null)}
+                className="p-1 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 transition-colors"
+              >
                 <X className="h-4 w-4" />
               </button>
             </div>
-            <p className="text-gray-700 dark:text-gray-300 mb-6 leading-relaxed">{dialog.message}</p>
+            
+            <p className="text-gray-700 dark:text-gray-300 mb-6 leading-relaxed">
+              {dialog.message}
+            </p>
+            
             <div className="flex justify-end">
-              <button onClick={() => setDialog(null)} className="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors">OK</button>
+              <button
+                onClick={() => setDialog(null)}
+                className="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors"
+              >
+                OK
+              </button>
             </div>
           </div>
         </div>

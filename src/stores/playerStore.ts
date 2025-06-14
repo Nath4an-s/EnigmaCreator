@@ -1,5 +1,3 @@
-// src/stores/playerStore.ts
-
 import { create } from 'zustand';
 import { supabase } from '../lib/supabase';
 import type { InventoryItem } from '../types';
@@ -32,7 +30,6 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
   currentGameId: null,
   isLoading: false,
 
-  // Fonction simplifiée pour démarrer/réinitialiser une partie
   startGame: (gameId) => {
     set({
       inventory: [],
@@ -50,9 +47,23 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) return false;
 
+      // Ensure inventory items are valid and serialize properly
       const validInventory = inventory.filter(item => 
-        item && item.id && item.name
+        item && 
+        typeof item === 'object' && 
+        item.id && 
+        item.name &&
+        typeof item.id === 'string' &&
+        typeof item.name === 'string'
       );
+
+      // Create a clean inventory array for database storage
+      const inventoryForDB = validInventory.map(item => ({
+        id: item.id,
+        name: item.name,
+        description: item.description || '',
+        icon: item.icon || '📦'
+      }));
 
       const { error } = await supabase
         .from('user_progress')
@@ -60,8 +71,8 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
           user_id: user.id,
           game_id: currentGameId,
           current_scene_id: sceneId,
-          inventory: validInventory,
-          game_state: state,
+          inventory: inventoryForDB,
+          game_state: state || {},
           last_played: new Date().toISOString(),
         }, { 
           onConflict: 'user_id,game_id' 
@@ -72,9 +83,10 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
         return false;
       }
 
+      // Only update local state if save was successful
       set({
         inventory: validInventory,
-        gameState: state,
+        gameState: state || {},
       });
 
       return true;
@@ -103,9 +115,21 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
         return;
       }
 
-      const validInventory = (data.inventory || []).filter(item => 
-        item && typeof item === 'object' && item.id && item.name
-      );
+      // Validate and clean inventory data from database
+      const rawInventory = data.inventory || [];
+      const validInventory = rawInventory.filter(item => 
+        item && 
+        typeof item === 'object' && 
+        item.id && 
+        item.name &&
+        typeof item.id === 'string' &&
+        typeof item.name === 'string'
+      ).map(item => ({
+        id: item.id,
+        name: item.name,
+        description: item.description || '',
+        icon: item.icon || '📦'
+      }));
 
       set({
         inventory: validInventory,
@@ -120,38 +144,66 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
   },
 
   addToInventory: (item) => {
-    if (item && item.id && item.name) {
-      set(state => {
-        const exists = state.inventory.some(existingItem => existingItem.id === item.id);
-        if (!exists) {
-          return { inventory: [...state.inventory, item] };
-        }
-        return state;
-      });
+    if (!item || !item.id || !item.name) {
+      console.warn('Invalid item passed to addToInventory:', item);
+      return;
     }
+
+    set(state => {
+      // Check if item already exists
+      const exists = state.inventory.some(existingItem => 
+        existingItem && existingItem.id === item.id
+      );
+      
+      if (!exists) {
+        const newItem = {
+          id: item.id,
+          name: item.name,
+          description: item.description || '',
+          icon: item.icon || '📦'
+        };
+        
+        return { 
+          inventory: [...state.inventory, newItem] 
+        };
+      }
+      
+      return state; // No change if item already exists
+    });
   },
 
   removeFromInventory: (itemId) => {
+    if (!itemId) return;
+    
     set(state => ({
-      inventory: state.inventory.filter(item => item && item.id !== itemId),
+      inventory: state.inventory.filter(item => 
+        item && item.id !== itemId
+      ),
     }));
   },
 
   hasItem: (itemId) => {
-    return get().inventory.some(item => item && item.id === itemId);
+    if (!itemId) return false;
+    
+    return get().inventory.some(item => 
+      item && item.id === itemId
+    );
   },
 
   updateGameState: (key, value) => {
+    if (!key) return;
+    
     set(state => ({
       gameState: { ...state.gameState, [key]: value },
     }));
   },
 
   getGameState: (key) => {
+    const state = get().gameState;
     if (key) {
-      return get().gameState[key];
+      return state[key];
     }
-    return get().gameState;
+    return state;
   },
 
   resetGameState: () => {
