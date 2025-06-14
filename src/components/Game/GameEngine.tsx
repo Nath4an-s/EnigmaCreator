@@ -12,7 +12,7 @@ interface GameEngineProps {
 
 export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
   const { profile } = useAuthStore();
-  const { saveProgress } = usePlayerStore();
+  const { saveProgress, loadProgress } = usePlayerStore();
   
   // Single source of truth for game session - completely isolated
   const [gameSession, setGameSession] = useState(() => ({
@@ -26,33 +26,108 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
   const [showInventory, setShowInventory] = useState(false);
   const [dialog, setDialog] = useState<{ message: string; title: string } | null>(null);
   
-  // Use ref to prevent double initialization
+  // Use ref to prevent double initialization and track save state
   const initRef = useRef(false);
+  const saveTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
-  // Initialize game session ONCE
+  // Initialize game session ONCE - load saved progress if available
   useEffect(() => {
-    if (!initRef.current && game.id) {
-      console.log('🎮 Initializing fresh game session for:', game.title);
+    if (!initRef.current && game.id && profile) {
+      console.log('🎮 Initializing game session for:', game.title);
       
-      setGameSession({
-        inventory: [],
-        gameState: {},
-        collectedObjects: new Set(),
-        currentSceneId: game.scenes[0]?.id || '',
-        initialized: true
-      });
+      const initializeGame = async () => {
+        try {
+          // Try to load existing progress
+          const savedProgress = await loadProgress(game.id, profile.id);
+          
+          if (savedProgress) {
+            console.log('📁 Loading saved progress:', savedProgress);
+            setGameSession({
+              inventory: savedProgress.inventory || [],
+              gameState: savedProgress.gameState || {},
+              collectedObjects: new Set(savedProgress.gameState?.collectedObjects || []),
+              currentSceneId: savedProgress.currentSceneId || game.scenes[0]?.id || '',
+              initialized: true
+            });
+          } else {
+            console.log('🆕 Starting fresh game session');
+            setGameSession({
+              inventory: [],
+              gameState: {},
+              collectedObjects: new Set(),
+              currentSceneId: game.scenes[0]?.id || '',
+              initialized: true
+            });
+          }
+        } catch (error) {
+          console.error('❌ Error loading progress:', error);
+          // Fallback to fresh session
+          setGameSession({
+            inventory: [],
+            gameState: {},
+            collectedObjects: new Set(),
+            currentSceneId: game.scenes[0]?.id || '',
+            initialized: true
+          });
+        }
+      };
       
+      initializeGame();
       initRef.current = true;
-      console.log('✅ Game session initialized with empty state');
     }
-  }, [game.id, game.title, game.scenes]);
+  }, [game.id, game.title, game.scenes, profile, loadProgress]);
 
   // Memoize current scene
   const currentScene = useMemo(() => {
     return game.scenes.find(s => s.id === gameSession.currentSceneId) || null;
   }, [game.scenes, gameSession.currentSceneId]);
 
-  // Stable inventory management
+  // Debounced save function to prevent excessive saves
+  const debouncedSave = useCallback(() => {
+    if (!gameSession.initialized || !profile || !gameSession.currentSceneId) return;
+
+    // Clear existing timeout
+    if (saveTimeoutRef.current) {
+      clearTimeout(saveTimeoutRef.current);
+    }
+
+    // Set new timeout
+    saveTimeoutRef.current = setTimeout(async () => {
+      try {
+        await saveProgress(
+          game.id,
+          profile.id,
+          gameSession.currentSceneId,
+          gameSession.inventory,
+          {
+            collectedObjects: Array.from(gameSession.collectedObjects),
+            ...gameSession.gameState
+          }
+        );
+        console.log('💾 Progress saved');
+      } catch (error) {
+        console.error('❌ Error saving progress:', error);
+      }
+    }, 1000); // Save after 1 second of inactivity
+  }, [gameSession, profile, game.id, saveProgress]);
+
+  // Trigger save when game state changes
+  useEffect(() => {
+    if (gameSession.initialized) {
+      debouncedSave();
+    }
+  }, [gameSession.inventory, gameSession.collectedObjects, gameSession.currentSceneId, gameSession.gameState, debouncedSave]);
+
+  // Cleanup timeout on unmount
+  useEffect(() => {
+    return () => {
+      if (saveTimeoutRef.current) {
+        clearTimeout(saveTimeoutRef.current);
+      }
+    };
+  }, []);
+
+  // Stable inventory management with atomic updates
   const addToInventory = useCallback((item: InventoryItem) => {
     if (!item?.id || !item?.name) {
       console.warn('❌ Invalid item:', item);
@@ -104,7 +179,7 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
     }));
   }, []);
 
-  // Object click handler
+  // Object click handler with improved logic
   const handleObjectClick = useCallback((obj: InteractiveObject) => {
     console.log('🖱️ Object clicked:', obj.id, obj.properties.name);
     
@@ -143,7 +218,7 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
         const itemId = obj.properties.collectibleId || obj.id;
         const itemName = obj.properties.name;
         
-        // Check if item is already in inventory
+        // Double-check if item is already in inventory
         if (hasItem(itemId)) {
           console.log('⚠️ Item already in inventory:', itemId);
           setDialog({ 
@@ -155,19 +230,35 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
         
         console.log('🎁 Collecting item:', itemId, itemName);
         
-        // Mark object as collected FIRST
-        markObjectAsCollected(obj.id);
-        
-        // Create and add item
-        const item: InventoryItem = {
-          id: itemId,
-          name: itemName,
-          description: obj.properties.description || '',
-          icon: '📦',
-        };
-        
-        addToInventory(item);
-        updateGameState(`collected_${obj.id}`, true);
+        // Perform all updates in a single state update to prevent race conditions
+        setGameSession(current => {
+          // Double-check again within the state update
+          const itemExists = current.inventory.some(existingItem => existingItem.id === itemId);
+          const objectCollected = current.collectedObjects.has(obj.id);
+          
+          if (itemExists || objectCollected) {
+            console.log('⚠️ Item or object already processed:', itemId, obj.id);
+            return current;
+          }
+          
+          const newItem: InventoryItem = {
+            id: itemId,
+            name: itemName,
+            description: obj.properties.description || '',
+            icon: '📦',
+          };
+          
+          return {
+            ...current,
+            inventory: [...current.inventory, newItem],
+            collectedObjects: new Set([...current.collectedObjects, obj.id]),
+            gameState: { 
+              ...current.gameState, 
+              [`collected_${obj.id}`]: true,
+              [`clicked_${obj.id}`]: true 
+            }
+          };
+        });
         
         setDialog({
           title: 'Item collected!',
@@ -187,7 +278,8 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
           if (targetScene) {
             setGameSession(current => ({
               ...current,
-              currentSceneId: obj.properties.targetSceneId!
+              currentSceneId: obj.properties.targetSceneId!,
+              gameState: { ...current.gameState, [`clicked_${obj.id}`]: true }
             }));
           } else {
             setDialog({
@@ -208,6 +300,7 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
           title: obj.properties.name,
           message: obj.properties.dialogText || 'Hello! How can I help you?',
         });
+        updateGameState(`clicked_${obj.id}`, true);
         break;
 
       default:
@@ -215,32 +308,10 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
           title: obj.properties.name,
           message: 'This object doesn\'t have a configured action.',
         });
+        updateGameState(`clicked_${obj.id}`, true);
         break;
     }
-
-    // Update general game state
-    updateGameState(`clicked_${obj.id}`, true);
-  }, [gameSession.collectedObjects, hasItem, markObjectAsCollected, addToInventory, updateGameState, game.scenes]);
-
-  // Auto-save progress periodically (but don't let it interfere with gameplay)
-  useEffect(() => {
-    if (!gameSession.initialized || !profile || !gameSession.currentSceneId) return;
-
-    const saveInterval = setInterval(() => {
-      saveProgress(
-        game.id,
-        profile.id,
-        gameSession.currentSceneId,
-        gameSession.inventory,
-        {
-          collectedObjects: Array.from(gameSession.collectedObjects),
-          ...gameSession.gameState
-        }
-      );
-    }, 5000); // Save every 5 seconds
-
-    return () => clearInterval(saveInterval);
-  }, [gameSession.initialized, gameSession.currentSceneId, profile, game.id, saveProgress, gameSession.inventory, gameSession.collectedObjects, gameSession.gameState]);
+  }, [gameSession.collectedObjects, hasItem, game.scenes, updateGameState]);
 
   if (!currentScene) {
     return (
