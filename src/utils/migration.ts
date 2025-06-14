@@ -45,7 +45,6 @@ export class DataMigration {
     try {
       // Get data from localStorage
       const localGames = localStorage.getItem('enigma_games');
-      const localUsers = localStorage.getItem('enigma_users');
       
       if (!localGames) {
         return { success: true }; // No data to migrate
@@ -212,20 +211,9 @@ export class DataMigration {
         throw new Error(`Failed to get games: ${gamesError.message}`);
       }
 
-      // Get user progress
-      const { data: progress, error: progressError } = await supabase
-        .from('user_progress')
-        .select('*')
-        .eq('user_id', userId);
-
-      if (progressError) {
-        throw new Error(`Failed to get progress: ${progressError.message}`);
-      }
-
       const exportData = {
         profile,
         games,
-        progress,
         exportedAt: new Date().toISOString(),
       };
 

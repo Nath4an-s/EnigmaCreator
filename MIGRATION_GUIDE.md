@@ -66,15 +66,6 @@ The database schema includes the following tables:
 - `properties` (jsonb)
 - `conditions` (jsonb)
 
-### user_progress
-- `id` (uuid, primary key)
-- `user_id` (uuid, references profiles)
-- `game_id` (uuid, references games)
-- `current_scene_id` (uuid, references scenes)
-- `inventory` (jsonb)
-- `game_state` (jsonb)
-- `last_played` (timestamp)
-
 ## Step 3: Row Level Security (RLS)
 
 All tables have RLS enabled with appropriate policies:
@@ -83,7 +74,6 @@ All tables have RLS enabled with appropriate policies:
 - **games**: Creators can manage their own games, anyone can read published games
 - **scenes**: Creators can manage scenes of their games, anyone can read scenes of published games
 - **interactive_objects**: Same as scenes
-- **user_progress**: Users can only access their own progress
 
 ## Step 4: Authentication
 
@@ -118,7 +108,6 @@ If you need to manually migrate data:
 1. Export localStorage data:
 ```javascript
 const games = JSON.parse(localStorage.getItem('enigma_games') || '[]');
-const users = JSON.parse(localStorage.getItem('enigma_users') || '[]');
 ```
 
 2. Transform and insert data using the Supabase client
@@ -158,6 +147,15 @@ console.log('Validation report:', validation.report);
 - Unlimited storage
 - Automatic backups
 
+## Game Session Management
+
+**Important**: The platform now uses in-memory game sessions that always start fresh:
+
+- No progress saving between game sessions
+- Inventory always starts empty
+- Game state resets on each play
+- This ensures consistent gameplay experience
+
 ## Security Considerations
 
 1. **Row Level Security**: All tables have RLS enabled
@@ -172,7 +170,6 @@ console.log('Validation report:', validation.report);
 2. **Caching**: Implement client-side caching for frequently accessed data
 3. **Pagination**: Implement pagination for large datasets
 4. **Indexes**: Database indexes on frequently queried columns
-5. **Real-time**: Use Supabase real-time features sparingly
 
 ## Troubleshooting
 

@@ -132,35 +132,6 @@ export interface Database {
           conditions?: any;
         };
       };
-      user_progress: {
-        Row: {
-          id: string;
-          user_id: string;
-          game_id: string;
-          current_scene_id: string | null;
-          inventory: any;
-          game_state: any;
-          last_played: string;
-        };
-        Insert: {
-          id?: string;
-          user_id: string;
-          game_id: string;
-          current_scene_id?: string | null;
-          inventory?: any;
-          game_state?: any;
-          last_played?: string;
-        };
-        Update: {
-          id?: string;
-          user_id?: string;
-          game_id?: string;
-          current_scene_id?: string | null;
-          inventory?: any;
-          game_state?: any;
-          last_played?: string;
-        };
-      };
     };
   };
 }

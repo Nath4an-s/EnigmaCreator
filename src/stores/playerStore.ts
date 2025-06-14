@@ -1,67 +1,82 @@
 import { create } from 'zustand';
-import { supabase } from '../lib/supabase';
 import type { InventoryItem } from '../types';
 
 interface PlayerState {
-  // Keep minimal state for persistence only
+  // Simple in-memory game state - no persistence
+  inventory: InventoryItem[];
+  gameState: Record<string, any>;
   currentGameId: string | null;
-  isLoading: boolean;
   
   // Game playing
-  saveProgress: (gameId: string, userId: string, sceneId: string, inventory: InventoryItem[], state: Record<string, any>) => Promise<boolean>;
+  startGame: (gameId: string) => void;
   
-  // State management
+  // Inventory management
+  addToInventory: (item: InventoryItem) => void;
+  removeFromInventory: (itemId: string) => void;
+  hasItem: (itemId: string) => boolean;
+  
+  // Game state
+  updateGameState: (key: string, value: any) => void;
+  getGameState: (key?: string) => any;
   resetGameState: () => void;
 }
 
 export const usePlayerStore = create<PlayerState>((set, get) => ({
+  inventory: [],
+  gameState: {},
   currentGameId: null,
-  isLoading: false,
 
-  saveProgress: async (gameId, userId, sceneId, inventory, state) => {
-    try {
-      set({ currentGameId: gameId });
+  startGame: (gameId) => {
+    console.log('🎮 Starting fresh game session for:', gameId);
+    set({
+      currentGameId: gameId,
+      inventory: [],
+      gameState: {},
+    });
+  },
 
-      // Don't save inventory or collected objects - always save empty
-      const cleanState = {
-        ...state
-      };
-      // Remove collectedObjects from state to prevent loading them
-      delete cleanState.collectedObjects;
-
-      console.log('💾 Saving progress (without inventory):', {
-        gameId,
-        sceneId
-      });
-
-      const { error } = await supabase
-        .from('user_progress')
-        .upsert({
-          user_id: userId,
-          game_id: gameId,
-          current_scene_id: sceneId,
-          inventory: [], // Always save empty inventory
-          game_state: cleanState, // Save state without collectedObjects
-          last_played: new Date().toISOString(),
-        }, { 
-          onConflict: 'user_id,game_id' 
-        });
-
-      if (error) {
-        console.error('Error saving progress:', error);
-        return false;
+  addToInventory: (item) => {
+    set(state => {
+      // Prevent duplicates
+      const exists = state.inventory.some(existingItem => existingItem.id === item.id);
+      if (exists) {
+        console.log('⚠️ Item already in inventory:', item.id);
+        return state;
       }
+      
+      console.log('✅ Adding item to inventory:', item);
+      return {
+        inventory: [...state.inventory, item],
+      };
+    });
+  },
 
-      return true;
-    } catch (error) {
-      console.error('Error saving progress:', error);
-      return false;
-    }
+  removeFromInventory: (itemId) => {
+    set(state => ({
+      inventory: state.inventory.filter(item => item.id !== itemId),
+    }));
+  },
+
+  hasItem: (itemId) => {
+    return get().inventory.some(item => item.id === itemId);
+  },
+
+  updateGameState: (key, value) => {
+    set(state => ({
+      gameState: { ...state.gameState, [key]: value },
+    }));
+  },
+
+  getGameState: (key) => {
+    const state = get().gameState;
+    return key ? state[key] : state;
   },
 
   resetGameState: () => {
     console.log('🔄 Resetting game state');
     set({
+      inventory: [],
+      gameState: {},
       currentGameId: null,
     });
   },

@@ -54,16 +54,6 @@ export interface InteractiveObject {
   };
 }
 
-export interface GameSave {
-  id: string;
-  userId: string;
-  gameId: string;
-  currentSceneId: string;
-  inventory: string[];
-  gameState: Record<string, any>;
-  lastPlayed: string;
-}
-
 export interface InventoryItem {
   id: string;
   name: string;

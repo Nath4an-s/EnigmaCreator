@@ -29,7 +29,7 @@ export const PlayGame: React.FC = () => {
         setError('');
         clearError();
         
-        // Reset any previous game state
+        // Always reset game state for fresh start
         resetGameState();
         
         const foundGame = await loadGame(gameId);
