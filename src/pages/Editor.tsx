@@ -1,6 +1,6 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { ArrowLeft, Plus, Save, Eye, Layers, Settings, Image, AlertCircle } from 'lucide-react';
+import { ArrowLeft, Plus, Save, Eye, Layers, Settings, Image, AlertCircle, X } from 'lucide-react';
 import { useGameStore } from '../stores/gameStore';
 import { useAuthStore } from '../stores/authStore';
 import { SceneEditor } from '../components/Editor/SceneEditor';
@@ -9,7 +9,21 @@ export const Editor: React.FC = () => {
   const { gameId } = useParams<{ gameId: string }>();
   const navigate = useNavigate();
   const { profile } = useAuthStore();
-  const { currentGame, currentScene, loadGame, createScene, setCurrentScene, updateGame, publishGame, isLoading, error, clearError, resetStore } = useGameStore();
+  const {
+    currentGame,
+    currentScene,
+    loadGame,
+    createScene,
+    setCurrentScene,
+    updateGame,
+    publishGame,
+    deleteScene,
+    isLoading,
+    error,
+    clearError,
+    resetStore
+  } = useGameStore();
+
   const [showCreateSceneModal, setShowCreateSceneModal] = useState(false);
   const [newSceneData, setNewSceneData] = useState({ name: '', backgroundImage: '' });
   const [localError, setLocalError] = useState('');
@@ -24,33 +38,30 @@ export const Editor: React.FC = () => {
       if (gameId) {
         clearError();
         setLocalError('');
-        
+
         const game = await loadGame(gameId);
         if (!game) {
           setLocalError('Game not found or failed to load');
           return;
         }
-        
+
         if (game.creatorId !== profile?.id) {
           navigate('/dashboard');
           return;
         }
 
-        // Initialize local state with game data
         setGameTitle(game.title);
         setGameDescription(game.description);
       }
     };
 
     loadGameData();
-    
-    // Cleanup on unmount
+
     return () => {
       resetStore();
     };
   }, [gameId, loadGame, navigate, profile, clearError, resetStore]);
 
-  // Update local state when currentGame changes
   useEffect(() => {
     if (currentGame) {
       setGameTitle(currentGame.title);
@@ -65,10 +76,10 @@ export const Editor: React.FC = () => {
     setLocalError('');
     setIsCreatingScene(true);
     clearError();
-    
+
     try {
       const scene = await createScene(gameId, newSceneData.name.trim(), newSceneData.backgroundImage);
-      
+
       if (scene) {
         setCurrentScene(scene);
         setNewSceneData({ name: '', backgroundImage: '' });
@@ -99,7 +110,7 @@ export const Editor: React.FC = () => {
 
   const handlePublish = async () => {
     if (!currentGame) return;
-    
+
     if (currentGame.scenes.length === 0) {
       alert('Your game needs at least one scene before publishing.');
       return;
@@ -128,7 +139,7 @@ export const Editor: React.FC = () => {
   const handleDrop = useCallback((e: React.DragEvent) => {
     e.preventDefault();
     setIsDragging(false);
-    
+
     const file = e.dataTransfer.files[0];
     if (file && file.type.startsWith('image/')) {
       setSelectedFile(file);
@@ -145,6 +156,18 @@ export const Editor: React.FC = () => {
       setNewSceneData(prev => ({ ...prev, backgroundImage: imageUrl }));
     }
   }, []);
+
+  const handleDeleteScene = async (sceneId: string) => {
+    if (!currentGame) return;
+
+    clearError();
+    setLocalError('');
+
+    const success = await deleteScene(sceneId);
+    if (!success) {
+      setLocalError('Failed to delete scene. Please try again.');
+    }
+  };
 
   if (isLoading) {
     return (
@@ -179,7 +202,6 @@ export const Editor: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-900 flex flex-col">
-      {/* Header */}
       <div className="bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 p-4">
         <div className="flex items-center justify-between">
           <div className="flex items-center space-x-4">
@@ -198,7 +220,7 @@ export const Editor: React.FC = () => {
               </p>
             </div>
           </div>
-          
+
           <div className="flex items-center space-x-2">
             <button
               onClick={() => navigate(`/play/${currentGame.id}`)}
@@ -226,9 +248,7 @@ export const Editor: React.FC = () => {
       </div>
 
       <div className="flex-1 flex">
-        {/* Sidebar */}
         <div className="w-80 bg-white dark:bg-gray-800 border-r border-gray-200 dark:border-gray-700 flex flex-col">
-          {/* Scenes Panel */}
           <div className="flex-1 p-4">
             <div className="flex items-center justify-between mb-4">
               <h3 className="font-semibold text-gray-900 dark:text-white flex items-center">
@@ -244,7 +264,7 @@ export const Editor: React.FC = () => {
                 <Plus className="h-4 w-4" />
               </button>
             </div>
-            
+
             <div className="space-y-2">
               {currentGame.scenes.length === 0 ? (
                 <div className="text-center py-8">
@@ -262,26 +282,39 @@ export const Editor: React.FC = () => {
                 </div>
               ) : (
                 currentGame.scenes.map((scene) => (
-                  <button
+                  <div
                     key={scene.id}
-                    onClick={() => setCurrentScene(scene)}
-                    className={`w-full text-left p-3 rounded-lg transition-colors ${
+                    className={`flex justify-between items-center p-3 rounded-lg transition-colors ${
                       currentScene?.id === scene.id
                         ? 'bg-primary-100 dark:bg-primary-900/20 text-primary-900 dark:text-primary-100'
                         : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700'
                     }`}
                   >
-                    <div className="font-medium">{scene.name}</div>
-                    <div className="text-sm opacity-75">
-                      {scene.interactiveObjects.length} objects
-                    </div>
-                  </button>
+                    <button
+                      onClick={() => setCurrentScene(scene)}
+                      className="w-full text-left"
+                    >
+                      <div className="font-medium">{scene.name}</div>
+                      <div className="text-sm opacity-75">
+                        {scene.interactiveObjects.length} objects
+                      </div>
+                    </button>
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleDeleteScene(scene.id);
+                      }}
+                      className="text-red-600 hover:text-red-800 ml-2"
+                      title="Delete scene"
+                    >
+                      <X className="h-4 w-4" />
+                    </button>
+                  </div>
                 ))
               )}
             </div>
           </div>
 
-          {/* Game Settings */}
           <div className="border-t border-gray-200 dark:border-gray-700 p-4">
             <h4 className="font-medium text-gray-900 dark:text-white mb-3 flex items-center">
               <Settings className="h-4 w-4 mr-2" />
@@ -321,7 +354,6 @@ export const Editor: React.FC = () => {
           </div>
         </div>
 
-        {/* Main Editor Area */}
         <div className="flex-1 flex flex-col">
           {currentScene ? (
             <SceneEditor sceneId={currentScene.id} />
@@ -348,7 +380,6 @@ export const Editor: React.FC = () => {
         </div>
       </div>
 
-      {/* Create Scene Modal */}
       {showCreateSceneModal && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
           <div className="bg-white dark:bg-gray-800 rounded-xl shadow-xl max-w-md w-full p-6 animate-bounce-in">
@@ -376,8 +407,8 @@ export const Editor: React.FC = () => {
                 </label>
                 <div
                   className={`mt-1 flex justify-center px-6 pt-5 pb-6 border-2 border-dashed rounded-lg ${
-                    isDragging 
-                      ? 'border-primary-500 bg-primary-50 dark:bg-primary-900/20' 
+                    isDragging
+                      ? 'border-primary-500 bg-primary-50 dark:bg-primary-900/20'
                       : 'border-gray-300 dark:border-gray-600'
                   }`}
                   onDragOver={handleDragOver}
@@ -446,13 +477,13 @@ export const Editor: React.FC = () => {
                   disabled={isCreatingScene}
                 />
               </div>
-              
+
               {localError && (
                 <div className="text-red-600 dark:text-red-400 text-sm bg-red-50 dark:bg-red-900/20 p-2 rounded">
                   {localError}
                 </div>
               )}
-              
+
               <div className="flex items-center space-x-3 pt-4">
                 <button
                   type="submit"
