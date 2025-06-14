@@ -691,8 +691,8 @@ const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({ objectId,
             </p>
             
             <div className="space-y-3">
-              {/* Visibility and Availability */}
-              <div className="flex items-center space-x-4">
+              {/* Visibility */}
+              <div className="flex items-center">
                 <label className="flex items-center">
                   <input
                     type="checkbox"
@@ -701,15 +701,6 @@ const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({ objectId,
                     className="mr-2"
                   />
                   <span className="text-sm text-gray-700 dark:text-gray-300">Caché par défaut</span>
-                </label>
-                <label className="flex items-center">
-                  <input
-                    type="checkbox"
-                    checked={obj.properties.isDisabled || false}
-                    onChange={(e) => handlePropertyChange('isDisabled', e.target.checked)}
-                    className="mr-2"
-                  />
-                  <span className="text-sm text-gray-700 dark:text-gray-300">Désactivé par défaut</span>
                 </label>
               </div>
 

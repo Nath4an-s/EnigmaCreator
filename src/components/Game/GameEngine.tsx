@@ -74,9 +74,13 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
       if (!hasAllClicks) return false;
     }
 
-    // Check required switches
+    // Check required switches - FIXED: Check if switch state is true
     if (enableConditions.requiredSwitches?.length) {
-      const hasAllSwitches = enableConditions.requiredSwitches.every(switchId => getSwitchState(switchId));
+      const hasAllSwitches = enableConditions.requiredSwitches.every(switchId => {
+        const switchState = getSwitchState(switchId);
+        console.log(`🔌 Checking switch ${switchId}: ${switchState}`);
+        return switchState === true;
+      });
       if (!hasAllSwitches) return false;
     }
 
@@ -220,15 +224,18 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
   const handleObjectClick = useCallback((obj: InteractiveObject) => {
     console.log('🖱️ Object clicked:', obj.id, obj.properties.name);
     
-    // Check if object is hidden or disabled by conditions
+    // FIXED: Check conditions properly - if object is hidden and conditions not met, don't respond
     if (obj.properties.isHidden && !checkConditions(obj)) {
+      console.log('🙈 Object is hidden and conditions not met');
       return; // Object is hidden, don't respond to clicks
     }
     
-    if (obj.properties.isDisabled && !checkConditions(obj)) {
+    // FIXED: For non-hidden objects, always check conditions before allowing action
+    if (!checkConditions(obj)) {
+      console.log('❌ Conditions not met for object:', obj.id);
       setDialog({
-        title: 'Indisponible',
-        message: 'Cet élément n\'est pas encore accessible.',
+        title: 'Conditions non remplies',
+        message: 'Vous devez accomplir certaines actions avant de pouvoir utiliser cet élément.',
       });
       return;
     }
@@ -250,28 +257,6 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
           object: obj,
           prompt: obj.properties.passwordPrompt || 'Entrez le mot de passe:',
         });
-        break;
-
-      case 'conditional':
-        if (checkConditions(obj)) {
-          // Execute the conditional action
-          addClickedObject(obj.id);
-          applyObjectEffects(obj);
-          
-          setDialog({
-            title: obj.properties.name,
-            message: obj.properties.dialogText || 'Condition remplie!',
-          });
-          
-          if (obj.properties.targetSceneId) {
-            setCurrentSceneId(obj.properties.targetSceneId);
-          }
-        } else {
-          setDialog({
-            title: 'Conditions non remplies',
-            message: 'Vous devez accomplir certaines actions avant de pouvoir utiliser cet élément.',
-          });
-        }
         break;
 
       case 'use_item':
@@ -296,6 +281,8 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
           setSwitchState(switchId, newState);
           addClickedObject(obj.id);
           applyObjectEffects(obj);
+          
+          console.log(`🔌 Switch ${switchId} set to: ${newState}`);
           
           setDialog({
             title: obj.properties.name,
@@ -412,13 +399,11 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
     if (disableEffect) return false;
     if (enableEffect) return true;
     
-    // Check if object is disabled by conditions
-    if (obj.properties.isDisabled && !checkConditions(obj)) {
-      return false;
-    }
+    // REMOVED: isDisabled check since we removed this parameter
+    // Objects are always enabled unless affected by switches
     
     return true;
-  }, [getCustomFlag, checkConditions]);
+  }, [getCustomFlag]);
 
   if (!currentScene) {
     return (
