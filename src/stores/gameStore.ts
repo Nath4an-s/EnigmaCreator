@@ -39,15 +39,43 @@ interface GameState {
 const checkSessionBeforeOperation = async (): Promise<boolean> => {
   const authStore = useAuthStore.getState();
   
-  if (!authStore.isAuthenticated) {
-    console.log('❌ Not authenticated, checking session...');
-    const isValid = await authStore.checkSession();
-    if (!isValid) {
-      return false;
-    }
+  // Always check session validity before operations
+  console.log('🔍 Checking session before operation...');
+  const isValid = await authStore.checkSession();
+  
+  if (!isValid) {
+    console.log('❌ Session validation failed');
+    return false;
   }
   
   return true;
+};
+
+// Helper function to handle auth errors with retry
+const handleAuthError = async (error: any, operation: string, retryFn: () => Promise<any>): Promise<any> => {
+  console.error(`❌ Error in ${operation}:`, error);
+  
+  // Check if it's an auth-related error
+  if (error.code === 'PGRST301' || 
+      error.message?.includes('JWT') || 
+      error.message?.includes('expired') ||
+      error.message?.includes('invalid') ||
+      error.status === 401) {
+    
+    console.log('🔄 Auth error detected, attempting session refresh...');
+    const authStore = useAuthStore.getState();
+    const sessionValid = await authStore.checkSession();
+    
+    if (!sessionValid) {
+      console.log('❌ Session refresh failed');
+      throw new Error('Session expired. Please log in again.');
+    }
+    
+    console.log('✅ Session refreshed, retrying operation...');
+    return await retryFn();
+  }
+  
+  throw error;
 };
 
 export const useGameStore = create<GameState>((set, get) => ({
@@ -78,29 +106,22 @@ export const useGameStore = create<GameState>((set, get) => ({
         return null;
       }
       
-      const { data, error } = await supabase
-        .from('games')
-        .insert({
-          title,
-          description,
-          creator_id: creatorId,
-        })
-        .select()
-        .single();
+      const createGameOperation = async () => {
+        const { data, error } = await supabase
+          .from('games')
+          .insert({
+            title,
+            description,
+            creator_id: creatorId,
+          })
+          .select()
+          .single();
 
-      if (error) {
-        console.error('❌ Error creating game:', error);
-        
-        // Check if it's an auth error
-        if (error.code === 'PGRST301' || error.message.includes('JWT')) {
-          const authStore = useAuthStore.getState();
-          await authStore.checkSession();
-          set({ error: 'Session expired. Please try again.' });
-        } else {
-          set({ error: 'Failed to create game. Please try again.' });
-        }
-        return null;
-      }
+        if (error) throw error;
+        return data;
+      };
+
+      const data = await handleAuthError(null, 'createGame', createGameOperation);
 
       const newGame: Game = {
         id: data.id,
@@ -122,9 +143,9 @@ export const useGameStore = create<GameState>((set, get) => ({
       }));
 
       return newGame;
-    } catch (error) {
+    } catch (error: any) {
       console.error('❌ Error creating game:', error);
-      set({ error: 'Network error. Please check your connection.' });
+      set({ error: error.message || 'Failed to create game. Please try again.' });
       return null;
     }
   },
@@ -140,24 +161,16 @@ export const useGameStore = create<GameState>((set, get) => ({
         return false;
       }
       
-      const { error } = await supabase
-        .from('games')
-        .update(updates)
-        .eq('id', gameId);
+      const updateGameOperation = async () => {
+        const { error } = await supabase
+          .from('games')
+          .update(updates)
+          .eq('id', gameId);
 
-      if (error) {
-        console.error('❌ Error updating game:', error);
-        
-        // Check if it's an auth error
-        if (error.code === 'PGRST301' || error.message.includes('JWT')) {
-          const authStore = useAuthStore.getState();
-          await authStore.checkSession();
-          set({ error: 'Session expired. Please try again.' });
-        } else {
-          set({ error: 'Failed to update game. Please try again.' });
-        }
-        return false;
-      }
+        if (error) throw error;
+      };
+
+      await handleAuthError(null, 'updateGame', updateGameOperation);
 
       set(state => ({
         games: state.games.map(game =>
@@ -169,9 +182,9 @@ export const useGameStore = create<GameState>((set, get) => ({
       }));
 
       return true;
-    } catch (error) {
+    } catch (error: any) {
       console.error('❌ Error updating game:', error);
-      set({ error: 'Network error. Please check your connection.' });
+      set({ error: error.message || 'Failed to update game. Please try again.' });
       return false;
     }
   },
@@ -187,24 +200,16 @@ export const useGameStore = create<GameState>((set, get) => ({
         return false;
       }
       
-      const { error } = await supabase
-        .from('games')
-        .delete()
-        .eq('id', gameId);
+      const deleteGameOperation = async () => {
+        const { error } = await supabase
+          .from('games')
+          .delete()
+          .eq('id', gameId);
 
-      if (error) {
-        console.error('❌ Error deleting game:', error);
-        
-        // Check if it's an auth error
-        if (error.code === 'PGRST301' || error.message.includes('JWT')) {
-          const authStore = useAuthStore.getState();
-          await authStore.checkSession();
-          set({ error: 'Session expired. Please try again.' });
-        } else {
-          set({ error: 'Failed to delete game. Please try again.' });
-        }
-        return false;
-      }
+        if (error) throw error;
+      };
+
+      await handleAuthError(null, 'deleteGame', deleteGameOperation);
 
       set(state => ({
         games: state.games.filter(game => game.id !== gameId),
@@ -213,9 +218,9 @@ export const useGameStore = create<GameState>((set, get) => ({
       }));
 
       return true;
-    } catch (error) {
+    } catch (error: any) {
       console.error('❌ Error deleting game:', error);
-      set({ error: 'Network error. Please check your connection.' });
+      set({ error: error.message || 'Failed to delete game. Please try again.' });
       return false;
     }
   },
@@ -234,43 +239,24 @@ export const useGameStore = create<GameState>((set, get) => ({
         return null;
       }
 
-      // Load game with scenes and interactive objects
-      const { data: gameData, error: gameError } = await supabase
-        .from('games')
-        .select(`
-          *,
-          scenes (
+      const loadGameOperation = async () => {
+        const { data, error } = await supabase
+          .from('games')
+          .select(`
             *,
-            interactive_objects (*)
-          )
-        `)
-        .eq('id', gameId)
-        .single();
+            scenes (
+              *,
+              interactive_objects (*)
+            )
+          `)
+          .eq('id', gameId)
+          .single();
 
-      if (gameError) {
-        console.error('❌ Error loading game:', gameError);
-        
-        // Check if it's an auth error
-        if (gameError.code === 'PGRST301' || gameError.message.includes('JWT')) {
-          const authStore = useAuthStore.getState();
-          await authStore.checkSession();
-          set({ 
-            isLoading: false, 
-            error: 'Session expired. Please log in again.' 
-          });
-        } else if (gameError.code === 'PGRST116') {
-          set({ 
-            isLoading: false, 
-            error: 'Game not found.' 
-          });
-        } else {
-          set({ 
-            isLoading: false, 
-            error: 'Failed to load game. Please try again.' 
-          });
-        }
-        return null;
-      }
+        if (error) throw error;
+        return data;
+      };
+
+      const gameData = await handleAuthError(null, 'loadGame', loadGameOperation);
 
       const game: Game = {
         id: gameData.id,
@@ -312,11 +298,19 @@ export const useGameStore = create<GameState>((set, get) => ({
       });
 
       return game;
-    } catch (error) {
+    } catch (error: any) {
       console.error('❌ Error loading game:', error);
+      
+      let errorMessage = 'Failed to load game. Please try again.';
+      if (error.code === 'PGRST116') {
+        errorMessage = 'Game not found.';
+      } else if (error.message?.includes('Session expired')) {
+        errorMessage = 'Session expired. Please log in again.';
+      }
+      
       set({ 
         isLoading: false, 
-        error: 'Network error. Please check your connection.' 
+        error: errorMessage
       });
       return null;
     }
@@ -337,32 +331,25 @@ export const useGameStore = create<GameState>((set, get) => ({
         return null;
       }
       
-      const { data, error } = await supabase
-        .from('scenes')
-        .insert({
-          game_id: gameId,
-          name,
-          background_image: backgroundImage,
-          position: 0,
-          width: 800,
-          height: 600,
-        })
-        .select()
-        .single();
+      const createSceneOperation = async () => {
+        const { data, error } = await supabase
+          .from('scenes')
+          .insert({
+            game_id: gameId,
+            name,
+            background_image: backgroundImage,
+            position: 0,
+            width: 800,
+            height: 600,
+          })
+          .select()
+          .single();
 
-      if (error) {
-        console.error('❌ Error creating scene:', error);
-        
-        // Check if it's an auth error
-        if (error.code === 'PGRST301' || error.message.includes('JWT')) {
-          const authStore = useAuthStore.getState();
-          await authStore.checkSession();
-          set({ error: 'Session expired. Please try again.' });
-        } else {
-          set({ error: 'Failed to create scene. Please try again.' });
-        }
-        return null;
-      }
+        if (error) throw error;
+        return data;
+      };
+
+      const data = await handleAuthError(null, 'createScene', createSceneOperation);
 
       const newScene: Scene = {
         id: data.id,
@@ -388,9 +375,9 @@ export const useGameStore = create<GameState>((set, get) => ({
       }));
 
       return newScene;
-    } catch (error) {
+    } catch (error: any) {
       console.error('❌ Error creating scene:', error);
-      set({ error: 'Network error. Please check your connection.' });
+      set({ error: error.message || 'Failed to create scene. Please try again.' });
       return null;
     }
   },
@@ -406,24 +393,16 @@ export const useGameStore = create<GameState>((set, get) => ({
         return false;
       }
       
-      const { error } = await supabase
-        .from('scenes')
-        .update(updates)
-        .eq('id', sceneId);
+      const updateSceneOperation = async () => {
+        const { error } = await supabase
+          .from('scenes')
+          .update(updates)
+          .eq('id', sceneId);
 
-      if (error) {
-        console.error('❌ Error updating scene:', error);
-        
-        // Check if it's an auth error
-        if (error.code === 'PGRST301' || error.message.includes('JWT')) {
-          const authStore = useAuthStore.getState();
-          await authStore.checkSession();
-          set({ error: 'Session expired. Please try again.' });
-        } else {
-          set({ error: 'Failed to update scene. Please try again.' });
-        }
-        return false;
-      }
+        if (error) throw error;
+      };
+
+      await handleAuthError(null, 'updateScene', updateSceneOperation);
 
       set(state => ({
         games: state.games.map(game => ({
@@ -444,9 +423,9 @@ export const useGameStore = create<GameState>((set, get) => ({
       }));
 
       return true;
-    } catch (error) {
+    } catch (error: any) {
       console.error('❌ Error updating scene:', error);
-      set({ error: 'Network error. Please check your connection.' });
+      set({ error: error.message || 'Failed to update scene. Please try again.' });
       return false;
     }
   },
@@ -462,24 +441,16 @@ export const useGameStore = create<GameState>((set, get) => ({
         return false;
       }
       
-      const { error } = await supabase
-        .from('scenes')
-        .delete()
-        .eq('id', sceneId);
+      const deleteSceneOperation = async () => {
+        const { error } = await supabase
+          .from('scenes')
+          .delete()
+          .eq('id', sceneId);
 
-      if (error) {
-        console.error('❌ Error deleting scene:', error);
-        
-        // Check if it's an auth error
-        if (error.code === 'PGRST301' || error.message.includes('JWT')) {
-          const authStore = useAuthStore.getState();
-          await authStore.checkSession();
-          set({ error: 'Session expired. Please try again.' });
-        } else {
-          set({ error: 'Failed to delete scene. Please try again.' });
-        }
-        return false;
-      }
+        if (error) throw error;
+      };
+
+      await handleAuthError(null, 'deleteScene', deleteSceneOperation);
 
       set(state => ({
         games: state.games.map(game => ({
@@ -494,9 +465,9 @@ export const useGameStore = create<GameState>((set, get) => ({
       }));
 
       return true;
-    } catch (error) {
+    } catch (error: any) {
       console.error('❌ Error deleting scene:', error);
-      set({ error: 'Network error. Please check your connection.' });
+      set({ error: error.message || 'Failed to delete scene. Please try again.' });
       return false;
     }
   },
@@ -516,35 +487,28 @@ export const useGameStore = create<GameState>((set, get) => ({
         return false;
       }
       
-      const { data, error } = await supabase
-        .from('interactive_objects')
-        .insert({
-          scene_id: sceneId,
-          type: object.type,
-          x: object.x,
-          y: object.y,
-          width: object.width,
-          height: object.height,
-          shape: object.shape,
-          properties: object.properties,
-          conditions: object.conditions,
-        })
-        .select()
-        .single();
+      const addObjectOperation = async () => {
+        const { data, error } = await supabase
+          .from('interactive_objects')
+          .insert({
+            scene_id: sceneId,
+            type: object.type,
+            x: object.x,
+            y: object.y,
+            width: object.width,
+            height: object.height,
+            shape: object.shape,
+            properties: object.properties,
+            conditions: object.conditions,
+          })
+          .select()
+          .single();
 
-      if (error) {
-        console.error('❌ Error adding interactive object:', error);
-        
-        // Check if it's an auth error
-        if (error.code === 'PGRST301' || error.message.includes('JWT')) {
-          const authStore = useAuthStore.getState();
-          await authStore.checkSession();
-          set({ error: 'Session expired. Please try again.' });
-        } else {
-          set({ error: 'Failed to add object. Please try again.' });
-        }
-        return false;
-      }
+        if (error) throw error;
+        return data;
+      };
+
+      const data = await handleAuthError(null, 'addInteractiveObject', addObjectOperation);
 
       const newObject: InteractiveObject = {
         id: data.id,
@@ -582,9 +546,9 @@ export const useGameStore = create<GameState>((set, get) => ({
       }));
 
       return true;
-    } catch (error) {
+    } catch (error: any) {
       console.error('❌ Error adding interactive object:', error);
-      set({ error: 'Network error. Please check your connection.' });
+      set({ error: error.message || 'Failed to add object. Please try again.' });
       return false;
     }
   },
@@ -600,24 +564,16 @@ export const useGameStore = create<GameState>((set, get) => ({
         return false;
       }
       
-      const { error } = await supabase
-        .from('interactive_objects')
-        .update(updates)
-        .eq('id', objectId);
+      const updateObjectOperation = async () => {
+        const { error } = await supabase
+          .from('interactive_objects')
+          .update(updates)
+          .eq('id', objectId);
 
-      if (error) {
-        console.error('❌ Error updating interactive object:', error);
-        
-        // Check if it's an auth error
-        if (error.code === 'PGRST301' || error.message.includes('JWT')) {
-          const authStore = useAuthStore.getState();
-          await authStore.checkSession();
-          set({ error: 'Session expired. Please try again.' });
-        } else {
-          set({ error: 'Failed to update object. Please try again.' });
-        }
-        return false;
-      }
+        if (error) throw error;
+      };
+
+      await handleAuthError(null, 'updateInteractiveObject', updateObjectOperation);
 
       set(state => ({
         games: state.games.map(game => ({
@@ -647,9 +603,9 @@ export const useGameStore = create<GameState>((set, get) => ({
       }));
 
       return true;
-    } catch (error) {
+    } catch (error: any) {
       console.error('❌ Error updating interactive object:', error);
-      set({ error: 'Network error. Please check your connection.' });
+      set({ error: error.message || 'Failed to update object. Please try again.' });
       return false;
     }
   },
@@ -665,24 +621,16 @@ export const useGameStore = create<GameState>((set, get) => ({
         return false;
       }
       
-      const { error } = await supabase
-        .from('interactive_objects')
-        .delete()
-        .eq('id', objectId);
+      const deleteObjectOperation = async () => {
+        const { error } = await supabase
+          .from('interactive_objects')
+          .delete()
+          .eq('id', objectId);
 
-      if (error) {
-        console.error('❌ Error deleting interactive object:', error);
-        
-        // Check if it's an auth error
-        if (error.code === 'PGRST301' || error.message.includes('JWT')) {
-          const authStore = useAuthStore.getState();
-          await authStore.checkSession();
-          set({ error: 'Session expired. Please try again.' });
-        } else {
-          set({ error: 'Failed to delete object. Please try again.' });
-        }
-        return false;
-      }
+        if (error) throw error;
+      };
+
+      await handleAuthError(null, 'deleteInteractiveObject', deleteObjectOperation);
 
       set(state => ({
         games: state.games.map(game => ({
@@ -706,9 +654,9 @@ export const useGameStore = create<GameState>((set, get) => ({
       }));
 
       return true;
-    } catch (error) {
+    } catch (error: any) {
       console.error('❌ Error deleting interactive object:', error);
-      set({ error: 'Network error. Please check your connection.' });
+      set({ error: error.message || 'Failed to delete object. Please try again.' });
       return false;
     }
   },
@@ -727,43 +675,30 @@ export const useGameStore = create<GameState>((set, get) => ({
         return;
       }
 
-      let query = supabase
-        .from('games')
-        .select(`
-          *,
-          scenes (
+      const loadGamesOperation = async () => {
+        let query = supabase
+          .from('games')
+          .select(`
             *,
-            interactive_objects (*)
-          )
-        `);
+            scenes (
+              *,
+              interactive_objects (*)
+            )
+          `);
 
-      if (creatorId) {
-        query = query.eq('creator_id', creatorId);
-      } else {
-        query = query.eq('published', true);
-      }
-
-      const { data, error } = await query.order('created_at', { ascending: false });
-
-      if (error) {
-        console.error('❌ Error loading games:', error);
-        
-        // Check if it's an auth error
-        if (error.code === 'PGRST301' || error.message.includes('JWT')) {
-          const authStore = useAuthStore.getState();
-          await authStore.checkSession();
-          set({ 
-            isLoading: false, 
-            error: 'Session expired. Please log in again.' 
-          });
+        if (creatorId) {
+          query = query.eq('creator_id', creatorId);
         } else {
-          set({ 
-            isLoading: false, 
-            error: 'Failed to load games. Please try again.' 
-          });
+          query = query.eq('published', true);
         }
-        return;
-      }
+
+        const { data, error } = await query.order('created_at', { ascending: false });
+
+        if (error) throw error;
+        return data;
+      };
+
+      const data = await handleAuthError(null, 'loadGames', loadGamesOperation);
 
       const games: Game[] = data.map((gameData: any) => ({
         id: gameData.id,
@@ -798,11 +733,11 @@ export const useGameStore = create<GameState>((set, get) => ({
       }));
 
       set({ games, isLoading: false, error: null });
-    } catch (error) {
+    } catch (error: any) {
       console.error('❌ Error loading games:', error);
       set({ 
         isLoading: false, 
-        error: 'Network error. Please check your connection.' 
+        error: error.message || 'Failed to load games. Please try again.' 
       });
     }
   },
