@@ -45,12 +45,49 @@ export interface InteractiveObject {
     dialogText?: string;
     collectibleId?: string;
     requiredItems?: string[];
-    actionType: 'message' | 'collect' | 'scene_change' | 'dialog';
+    actionType: 'message' | 'collect' | 'scene_change' | 'dialog' | 'password' | 'conditional' | 'use_item' | 'sequence' | 'switch';
+    
+    // Password action properties
+    password?: string;
+    passwordPrompt?: string;
+    successMessage?: string;
+    failureMessage?: string;
+    
+    // Conditional action properties
+    isHidden?: boolean;
+    isDisabled?: boolean;
+    enableConditions?: {
+      requiredItems?: string[];
+      requiredClicks?: string[];
+      requiredSwitches?: string[];
+      customCondition?: string;
+    };
+    
+    // Use item action properties
+    requiredItem?: string;
+    consumeItem?: boolean;
+    useItemMessage?: string;
+    
+    // Sequence action properties
+    sequenceId?: string;
+    sequencePosition?: number;
+    sequenceResetOnError?: boolean;
+    
+    // Switch action properties
+    switchId?: string;
+    switchState?: boolean;
+    affectedObjects?: Array<{
+      sceneId: string;
+      objectId: string;
+      action: 'show' | 'hide' | 'enable' | 'disable';
+    }>;
   };
   conditions?: {
     requiredItems?: string[];
     clickOrder?: number;
     password?: string;
+    requiredClicks?: string[];
+    requiredSwitches?: string[];
   };
 }
 
@@ -59,4 +96,12 @@ export interface InventoryItem {
   name: string;
   description: string;
   icon: string;
+}
+
+export interface GameState {
+  clickedObjects: string[];
+  collectedItems: string[];
+  switchStates: Record<string, boolean>;
+  sequenceProgress: Record<string, number>;
+  customFlags: Record<string, any>;
 }

@@ -1,5 +1,5 @@
 import React, { useState, useCallback, useEffect } from 'react';
-import { ArrowLeft, Package, MessageCircle, X } from 'lucide-react';
+import { ArrowLeft, Package, MessageCircle, X, Key, Lock } from 'lucide-react';
 import { usePlayerStore } from '../../stores/playerStore';
 import { useAuthStore } from '../../stores/authStore';
 import { Game, Scene, InteractiveObject, InventoryItem } from '../../types';
@@ -11,11 +11,34 @@ interface GameEngineProps {
 }
 
 export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
-  const { inventory, addToInventory, hasItem, updateGameState, getGameState, startGame, resetGameState } = usePlayerStore();
+  const { 
+    inventory, 
+    addToInventory, 
+    removeFromInventory,
+    hasItem, 
+    addClickedObject,
+    hasClickedObject,
+    setSwitchState,
+    getSwitchState,
+    updateSequenceProgress,
+    getSequenceProgress,
+    resetSequence,
+    setCustomFlag,
+    getCustomFlag,
+    startGame, 
+    resetGameState 
+  } = usePlayerStore();
   const { profile } = useAuthStore();
   const [currentSceneId, setCurrentSceneId] = useState(game.scenes[0]?.id || '');
   const [showInventory, setShowInventory] = useState(false);
   const [dialog, setDialog] = useState<{ message: string; title: string } | null>(null);
+  const [passwordDialog, setPasswordDialog] = useState<{ 
+    object: InteractiveObject; 
+    prompt: string; 
+  } | null>(null);
+  const [useItemDialog, setUseItemDialog] = useState<{ 
+    object: InteractiveObject; 
+  } | null>(null);
   const [collectedObjects, setCollectedObjects] = useState<Set<string>>(new Set());
 
   const currentScene = game.scenes.find(s => s.id === currentSceneId);
@@ -35,46 +58,264 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
     };
   }, [resetGameState]);
 
+  const checkConditions = useCallback((obj: InteractiveObject): boolean => {
+    const { enableConditions } = obj.properties;
+    if (!enableConditions) return true;
+
+    // Check required items
+    if (enableConditions.requiredItems?.length) {
+      const hasAllItems = enableConditions.requiredItems.every(itemId => hasItem(itemId));
+      if (!hasAllItems) return false;
+    }
+
+    // Check required clicks
+    if (enableConditions.requiredClicks?.length) {
+      const hasAllClicks = enableConditions.requiredClicks.every(objectId => hasClickedObject(objectId));
+      if (!hasAllClicks) return false;
+    }
+
+    // Check required switches
+    if (enableConditions.requiredSwitches?.length) {
+      const hasAllSwitches = enableConditions.requiredSwitches.every(switchId => getSwitchState(switchId));
+      if (!hasAllSwitches) return false;
+    }
+
+    return true;
+  }, [hasItem, hasClickedObject, getSwitchState]);
+
+  const applyObjectEffects = useCallback((obj: InteractiveObject) => {
+    // Apply switch effects to other objects
+    if (obj.properties.affectedObjects?.length) {
+      obj.properties.affectedObjects.forEach(effect => {
+        const targetScene = game.scenes.find(s => s.id === effect.sceneId);
+        if (targetScene) {
+          const targetObject = targetScene.interactiveObjects.find(o => o.id === effect.objectId);
+          if (targetObject) {
+            // Store the effect in game state for persistence across scenes
+            setCustomFlag(`object_${effect.objectId}_${effect.action}`, true);
+          }
+        }
+      });
+    }
+  }, [game.scenes, setCustomFlag]);
+
+  const handlePasswordSubmit = useCallback((password: string, obj: InteractiveObject) => {
+    if (password === obj.properties.password) {
+      setDialog({
+        title: 'Succès!',
+        message: obj.properties.successMessage || 'Mot de passe correct!',
+      });
+      
+      // Execute the object's main action
+      addClickedObject(obj.id);
+      applyObjectEffects(obj);
+      
+      if (obj.properties.targetSceneId) {
+        setCurrentSceneId(obj.properties.targetSceneId);
+      }
+      
+      confetti({
+        particleCount: 50,
+        spread: 70,
+        origin: { y: 0.6 }
+      });
+    } else {
+      setDialog({
+        title: 'Échec',
+        message: obj.properties.failureMessage || 'Mot de passe incorrect.',
+      });
+    }
+    setPasswordDialog(null);
+  }, [addClickedObject, applyObjectEffects]);
+
+  const handleUseItem = useCallback((itemId: string, obj: InteractiveObject) => {
+    if (itemId === obj.properties.requiredItem) {
+      // Consume item if specified
+      if (obj.properties.consumeItem) {
+        removeFromInventory(itemId);
+      }
+      
+      setDialog({
+        title: 'Succès!',
+        message: obj.properties.useItemMessage || `Vous avez utilisé ${itemId} avec succès!`,
+      });
+      
+      addClickedObject(obj.id);
+      applyObjectEffects(obj);
+      
+      if (obj.properties.targetSceneId) {
+        setCurrentSceneId(obj.properties.targetSceneId);
+      }
+      
+      confetti({
+        particleCount: 50,
+        spread: 70,
+        origin: { y: 0.6 }
+      });
+    } else {
+      setDialog({
+        title: 'Impossible',
+        message: 'Cet objet ne peut pas être utilisé ici.',
+      });
+    }
+    setUseItemDialog(null);
+  }, [removeFromInventory, addClickedObject, applyObjectEffects]);
+
+  const handleSequenceClick = useCallback((obj: InteractiveObject) => {
+    const { sequenceId, sequencePosition, sequenceResetOnError } = obj.properties;
+    if (!sequenceId || sequencePosition === undefined) return;
+
+    const currentProgress = getSequenceProgress(sequenceId);
+    
+    if (sequencePosition === currentProgress + 1) {
+      // Correct next step
+      updateSequenceProgress(sequenceId, sequencePosition);
+      addClickedObject(obj.id);
+      
+      // Check if sequence is complete
+      const allSequenceObjects = currentScene?.interactiveObjects.filter(
+        o => o.properties.sequenceId === sequenceId
+      ) || [];
+      const maxPosition = Math.max(...allSequenceObjects.map(o => o.properties.sequencePosition || 0));
+      
+      if (sequencePosition === maxPosition) {
+        setDialog({
+          title: 'Séquence complète!',
+          message: 'Vous avez résolu l\'énigme!',
+        });
+        applyObjectEffects(obj);
+        
+        if (obj.properties.targetSceneId) {
+          setCurrentSceneId(obj.properties.targetSceneId);
+        }
+        
+        confetti({
+          particleCount: 100,
+          spread: 70,
+          origin: { y: 0.6 }
+        });
+      } else {
+        setDialog({
+          title: 'Bon!',
+          message: `Étape ${sequencePosition} complétée.`,
+        });
+      }
+    } else {
+      // Wrong step
+      if (sequenceResetOnError) {
+        resetSequence(sequenceId);
+        setDialog({
+          title: 'Erreur',
+          message: 'Séquence incorrecte. Recommencez depuis le début.',
+        });
+      } else {
+        setDialog({
+          title: 'Erreur',
+          message: 'Ce n\'est pas le bon ordre.',
+        });
+      }
+    }
+  }, [getSequenceProgress, updateSequenceProgress, addClickedObject, resetSequence, applyObjectEffects, currentScene]);
+
   const handleObjectClick = useCallback((obj: InteractiveObject) => {
     console.log('🖱️ Object clicked:', obj.id, obj.properties.name);
+    
+    // Check if object is hidden or disabled by conditions
+    if (obj.properties.isHidden && !checkConditions(obj)) {
+      return; // Object is hidden, don't respond to clicks
+    }
+    
+    if (obj.properties.isDisabled && !checkConditions(obj)) {
+      setDialog({
+        title: 'Indisponible',
+        message: 'Cet élément n\'est pas encore accessible.',
+      });
+      return;
+    }
     
     // Check if object was already collected
     if (obj.properties.actionType === 'collect' && collectedObjects.has(obj.id)) {
       console.log('⚠️ Object already collected:', obj.id);
       setDialog({ 
-        title: 'Already collected', 
-        message: `You already collected: ${obj.properties.name}` 
+        title: 'Déjà collecté', 
+        message: `Vous avez déjà collecté: ${obj.properties.name}` 
       });
       return;
     }
 
-    // Check conditions
-    if (obj.conditions?.requiredItems) {
-      const hasAllItems = obj.conditions.requiredItems.every(itemId => hasItem(itemId));
-      if (!hasAllItems) {
-        setDialog({
-          title: 'Cannot interact',
-          message: 'You need certain items to interact with this object.',
-        });
-        return;
-      }
-    }
-
     // Execute action based on type
     switch (obj.properties.actionType) {
+      case 'password':
+        setPasswordDialog({
+          object: obj,
+          prompt: obj.properties.passwordPrompt || 'Entrez le mot de passe:',
+        });
+        break;
+
+      case 'conditional':
+        if (checkConditions(obj)) {
+          // Execute the conditional action
+          addClickedObject(obj.id);
+          applyObjectEffects(obj);
+          
+          setDialog({
+            title: obj.properties.name,
+            message: obj.properties.dialogText || 'Condition remplie!',
+          });
+          
+          if (obj.properties.targetSceneId) {
+            setCurrentSceneId(obj.properties.targetSceneId);
+          }
+        } else {
+          setDialog({
+            title: 'Conditions non remplies',
+            message: 'Vous devez accomplir certaines actions avant de pouvoir utiliser cet élément.',
+          });
+        }
+        break;
+
+      case 'use_item':
+        if (obj.properties.requiredItem && hasItem(obj.properties.requiredItem)) {
+          setUseItemDialog({ object: obj });
+        } else {
+          setDialog({
+            title: 'Objet requis',
+            message: `Vous avez besoin de: ${obj.properties.requiredItem}`,
+          });
+        }
+        break;
+
+      case 'sequence':
+        handleSequenceClick(obj);
+        break;
+
+      case 'switch':
+        const { switchId } = obj.properties;
+        if (switchId) {
+          const newState = !getSwitchState(switchId);
+          setSwitchState(switchId, newState);
+          addClickedObject(obj.id);
+          applyObjectEffects(obj);
+          
+          setDialog({
+            title: obj.properties.name,
+            message: `Interrupteur ${newState ? 'activé' : 'désactivé'}.`,
+          });
+        }
+        break;
+
       case 'message':
         setDialog({
           title: obj.properties.name,
-          message: obj.properties.dialogText || 'No message set.',
+          message: obj.properties.dialogText || 'Aucun message défini.',
         });
-        updateGameState(`clicked_${obj.id}`, true);
+        addClickedObject(obj.id);
         break;
 
       case 'collect':
         const itemId = obj.properties.collectibleId || obj.id;
         const itemName = obj.properties.name;
         
-        // Check if already collected to prevent duplicates
         if (collectedObjects.has(obj.id)) {
           console.log('⚠️ Object already collected:', obj.id);
           return;
@@ -90,12 +331,11 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
         console.log('✅ Collecting item:', newItem);
         addToInventory(newItem);
         setCollectedObjects(prev => new Set([...prev, obj.id]));
-        updateGameState(`collected_${obj.id}`, true);
-        updateGameState(`clicked_${obj.id}`, true);
+        addClickedObject(obj.id);
         
         setDialog({
-          title: 'Item collected!',
-          message: `You found: ${itemName}`,
+          title: 'Objet collecté!',
+          message: `Vous avez trouvé: ${itemName}`,
         });
         
         confetti({
@@ -110,17 +350,17 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
           const targetScene = game.scenes.find(s => s.id === obj.properties.targetSceneId);
           if (targetScene) {
             setCurrentSceneId(obj.properties.targetSceneId);
-            updateGameState(`clicked_${obj.id}`, true);
+            addClickedObject(obj.id);
           } else {
             setDialog({
-              title: 'Error',
-              message: 'Target scene not found.',
+              title: 'Erreur',
+              message: 'Scène cible introuvable.',
             });
           }
         } else {
           setDialog({
-            title: 'Error',
-            message: 'No target scene specified.',
+            title: 'Erreur',
+            message: 'Aucune scène cible spécifiée.',
           });
         }
         break;
@@ -128,36 +368,68 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
       case 'dialog':
         setDialog({
           title: obj.properties.name,
-          message: obj.properties.dialogText || 'Hello! How can I help you?',
+          message: obj.properties.dialogText || 'Bonjour! Comment puis-je vous aider?',
         });
-        updateGameState(`clicked_${obj.id}`, true);
+        addClickedObject(obj.id);
         break;
 
       default:
         setDialog({
           title: obj.properties.name,
-          message: 'This object doesn\'t have a configured action.',
+          message: 'Cet objet n\'a pas d\'action configurée.',
         });
-        updateGameState(`clicked_${obj.id}`, true);
+        addClickedObject(obj.id);
         break;
     }
-  }, [collectedObjects, hasItem, addToInventory, updateGameState, game.scenes]);
+  }, [collectedObjects, checkConditions, hasItem, addToInventory, addClickedObject, applyObjectEffects, handleSequenceClick, getSwitchState, setSwitchState, game.scenes]);
 
   const handleExit = () => {
     resetGameState();
     onExit();
   };
 
+  const isObjectVisible = useCallback((obj: InteractiveObject): boolean => {
+    // Check if object is affected by switches from other scenes
+    const hideEffect = getCustomFlag(`object_${obj.id}_hide`);
+    const showEffect = getCustomFlag(`object_${obj.id}_show`);
+    
+    if (hideEffect) return false;
+    if (showEffect) return true;
+    
+    // Check if object is hidden by conditions
+    if (obj.properties.isHidden && !checkConditions(obj)) {
+      return false;
+    }
+    
+    return true;
+  }, [getCustomFlag, checkConditions]);
+
+  const isObjectEnabled = useCallback((obj: InteractiveObject): boolean => {
+    // Check if object is affected by switches from other scenes
+    const disableEffect = getCustomFlag(`object_${obj.id}_disable`);
+    const enableEffect = getCustomFlag(`object_${obj.id}_enable`);
+    
+    if (disableEffect) return false;
+    if (enableEffect) return true;
+    
+    // Check if object is disabled by conditions
+    if (obj.properties.isDisabled && !checkConditions(obj)) {
+      return false;
+    }
+    
+    return true;
+  }, [getCustomFlag, checkConditions]);
+
   if (!currentScene) {
     return (
       <div className="min-h-screen bg-gray-900 flex items-center justify-center">
         <div className="text-center">
-          <p className="text-white text-xl mb-4">Game has no scenes!</p>
+          <p className="text-white text-xl mb-4">Le jeu n'a pas de scènes!</p>
           <button
             onClick={handleExit}
             className="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors"
           >
-            Exit Game
+            Quitter le jeu
           </button>
         </div>
       </div>
@@ -173,7 +445,7 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
             <button
               onClick={handleExit}
               className="p-2 text-gray-400 hover:text-white transition-colors"
-              title="Exit Game"
+              title="Quitter le jeu"
             >
               <ArrowLeft className="h-5 w-5" />
             </button>
@@ -186,7 +458,7 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
               className="flex items-center space-x-2 px-3 py-2 bg-gray-700 text-white rounded-lg hover:bg-gray-600 transition-colors"
             >
               <Package className="h-4 w-4" />
-              <span>Inventory ({inventory.length})</span>
+              <span>Inventaire ({inventory.length})</span>
             </button>
           </div>
         </div>
@@ -209,14 +481,20 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
             {/* Interactive Objects */}
             {currentScene.interactiveObjects.map((obj) => {
               const isCollected = obj.properties.actionType === 'collect' && collectedObjects.has(obj.id);
+              const isVisible = isObjectVisible(obj);
+              const isEnabled = isObjectEnabled(obj);
+              
+              if (!isVisible) return null;
               
               return (
                 <button
                   key={obj.id}
-                  className={`absolute transition-all hover:bg-primary-500/20 ${
+                  className={`absolute transition-all ${
                     obj.shape === 'circle' ? 'rounded-full' : 'rounded'
                   } cursor-pointer ${
                     isCollected ? 'opacity-30 pointer-events-none' : ''
+                  } ${
+                    !isEnabled ? 'opacity-50' : 'hover:bg-primary-500/20'
                   }`}
                   style={{
                     left: obj.x,
@@ -225,8 +503,14 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
                     height: obj.height,
                   }}
                   onClick={() => handleObjectClick(obj)}
-                  title={isCollected ? `${obj.properties.name} (collected)` : obj.properties.name}
-                  disabled={isCollected}
+                  title={
+                    isCollected 
+                      ? `${obj.properties.name} (collecté)` 
+                      : !isEnabled 
+                        ? `${obj.properties.name} (indisponible)`
+                        : obj.properties.name
+                  }
+                  disabled={isCollected || !isEnabled}
                 />
               );
             })}
@@ -242,7 +526,7 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
         {showInventory && (
           <div className="w-80 bg-gray-800 border-l border-gray-700 p-4">
             <div className="flex items-center justify-between mb-4">
-              <h3 className="text-lg font-semibold text-white">Inventory</h3>
+              <h3 className="text-lg font-semibold text-white">Inventaire</h3>
               <button
                 onClick={() => setShowInventory(false)}
                 className="p-1 text-gray-400 hover:text-white transition-colors"
@@ -253,7 +537,7 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
             
             <div className="space-y-2">
               {inventory.length === 0 ? (
-                <p className="text-gray-400 text-center py-8">No items collected yet</p>
+                <p className="text-gray-400 text-center py-8">Aucun objet collecté</p>
               ) : (
                 inventory.map((item, index) => (
                   <div
@@ -306,6 +590,152 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
           </div>
         </div>
       )}
+
+      {/* Password Dialog */}
+      {passwordDialog && (
+        <PasswordModal
+          prompt={passwordDialog.prompt}
+          onSubmit={(password) => handlePasswordSubmit(password, passwordDialog.object)}
+          onCancel={() => setPasswordDialog(null)}
+        />
+      )}
+
+      {/* Use Item Dialog */}
+      {useItemDialog && (
+        <UseItemModal
+          object={useItemDialog.object}
+          inventory={inventory}
+          onUseItem={(itemId) => handleUseItem(itemId, useItemDialog.object)}
+          onCancel={() => setUseItemDialog(null)}
+        />
+      )}
+    </div>
+  );
+};
+
+// Password Modal Component
+interface PasswordModalProps {
+  prompt: string;
+  onSubmit: (password: string) => void;
+  onCancel: () => void;
+}
+
+const PasswordModal: React.FC<PasswordModalProps> = ({ prompt, onSubmit, onCancel }) => {
+  const [password, setPassword] = useState('');
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    onSubmit(password);
+    setPassword('');
+  };
+
+  return (
+    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+      <div className="bg-white dark:bg-gray-800 rounded-lg shadow-xl max-w-md w-full p-6 animate-bounce-in">
+        <div className="flex items-center justify-between mb-4">
+          <h3 className="text-lg font-semibold text-gray-900 dark:text-white flex items-center">
+            <Lock className="h-5 w-5 mr-2" />
+            Mot de passe requis
+          </h3>
+          <button
+            onClick={onCancel}
+            className="p-1 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 transition-colors"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+        
+        <p className="text-gray-700 dark:text-gray-300 mb-4">
+          {prompt}
+        </p>
+        
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <input
+            type="password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+            placeholder="Entrez le mot de passe..."
+            autoFocus
+          />
+          
+          <div className="flex justify-end space-x-3">
+            <button
+              type="button"
+              onClick={onCancel}
+              className="px-4 py-2 text-gray-600 dark:text-gray-300 hover:text-gray-800 dark:hover:text-white transition-colors"
+            >
+              Annuler
+            </button>
+            <button
+              type="submit"
+              className="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors"
+            >
+              Valider
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+};
+
+// Use Item Modal Component
+interface UseItemModalProps {
+  object: InteractiveObject;
+  inventory: InventoryItem[];
+  onUseItem: (itemId: string) => void;
+  onCancel: () => void;
+}
+
+const UseItemModal: React.FC<UseItemModalProps> = ({ object, inventory, onUseItem, onCancel }) => {
+  return (
+    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+      <div className="bg-white dark:bg-gray-800 rounded-lg shadow-xl max-w-md w-full p-6 animate-bounce-in">
+        <div className="flex items-center justify-between mb-4">
+          <h3 className="text-lg font-semibold text-gray-900 dark:text-white flex items-center">
+            <Key className="h-5 w-5 mr-2" />
+            Utiliser un objet
+          </h3>
+          <button
+            onClick={onCancel}
+            className="p-1 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 transition-colors"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+        
+        <p className="text-gray-700 dark:text-gray-300 mb-4">
+          Choisissez un objet à utiliser avec: {object.properties.name}
+        </p>
+        
+        <div className="space-y-2 max-h-60 overflow-y-auto">
+          {inventory.map((item) => (
+            <button
+              key={item.id}
+              onClick={() => onUseItem(item.id)}
+              className="w-full flex items-center space-x-3 p-3 bg-gray-100 dark:bg-gray-700 rounded-lg hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors text-left"
+            >
+              <span className="text-2xl">{item.icon}</span>
+              <div>
+                <p className="text-gray-900 dark:text-white font-medium">{item.name}</p>
+                {item.description && (
+                  <p className="text-gray-600 dark:text-gray-400 text-sm">{item.description}</p>
+                )}
+              </div>
+            </button>
+          ))}
+        </div>
+        
+        <div className="flex justify-end mt-4">
+          <button
+            onClick={onCancel}
+            className="px-4 py-2 text-gray-600 dark:text-gray-300 hover:text-gray-800 dark:hover:text-white transition-colors"
+          >
+            Annuler
+          </button>
+        </div>
+      </div>
     </div>
   );
 };

@@ -1,5 +1,5 @@
 import React, { useState, useRef, useCallback } from 'react';
-import { Plus, Square, Circle, MousePointer, Save, Eye, Trash2 } from 'lucide-react';
+import { Plus, Square, Circle, MousePointer, Save, Eye, Trash2, Settings } from 'lucide-react';
 import { useGameStore } from '../../stores/gameStore';
 import { InteractiveObject } from '../../types';
 
@@ -55,9 +55,9 @@ export const SceneEditor: React.FC<SceneEditorProps> = ({ sceneId }) => {
         height: Math.round(height),
         shape: selectedTool as 'rectangle' | 'circle',
         properties: {
-          name: `Object ${currentScene.interactiveObjects.length + 1}`,
+          name: `Objet ${currentScene.interactiveObjects.length + 1}`,
           actionType: 'message',
-          dialogText: 'Hello! This is an interactive object.',
+          dialogText: 'Bonjour! Ceci est un objet interactif.',
         },
         conditions: {},
       };
@@ -65,10 +65,10 @@ export const SceneEditor: React.FC<SceneEditorProps> = ({ sceneId }) => {
       try {
         const success = await addInteractiveObject(sceneId, newObject);
         if (!success) {
-          setLocalError('Failed to create object. Please try again.');
+          setLocalError('Échec de la création de l\'objet. Veuillez réessayer.');
         }
       } catch (err) {
-        setLocalError('Network error. Please check your connection.');
+        setLocalError('Erreur réseau. Veuillez vérifier votre connexion.');
       } finally {
         setIsCreatingObject(false);
       }
@@ -88,7 +88,7 @@ export const SceneEditor: React.FC<SceneEditorProps> = ({ sceneId }) => {
     return (
       <div className="flex-1 flex items-center justify-center">
         <div className="text-center">
-          <p className="text-gray-500 dark:text-gray-400">No scene selected</p>
+          <p className="text-gray-500 dark:text-gray-400">Aucune scène sélectionnée</p>
         </div>
       </div>
     );
@@ -107,7 +107,7 @@ export const SceneEditor: React.FC<SceneEditorProps> = ({ sceneId }) => {
             </h2>
             {isCreatingObject && (
               <span className="text-sm text-primary-600 dark:text-primary-400">
-                Creating object...
+                Création d'objet...
               </span>
             )}
           </div>
@@ -123,7 +123,7 @@ export const SceneEditor: React.FC<SceneEditorProps> = ({ sceneId }) => {
                     ? 'bg-primary-600 text-white'
                     : 'text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600'
                 }`}
-                title="Select"
+                title="Sélectionner"
               >
                 <MousePointer className="h-4 w-4" />
               </button>
@@ -147,7 +147,7 @@ export const SceneEditor: React.FC<SceneEditorProps> = ({ sceneId }) => {
                     ? 'bg-primary-600 text-white'
                     : 'text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600'
                 }`}
-                title="Circle"
+                title="Cercle"
               >
                 <Circle className="h-4 w-4" />
               </button>
@@ -159,14 +159,14 @@ export const SceneEditor: React.FC<SceneEditorProps> = ({ sceneId }) => {
                 className="px-3 py-1.5 text-sm bg-secondary-600 text-white rounded-lg hover:bg-secondary-700 transition-colors disabled:opacity-50"
               >
                 <Save className="h-4 w-4 inline mr-1" />
-                Save
+                Sauvegarder
               </button>
               <button 
                 disabled={isCreatingObject}
                 className="px-3 py-1.5 text-sm bg-accent-600 text-white rounded-lg hover:bg-accent-700 transition-colors disabled:opacity-50"
               >
                 <Eye className="h-4 w-4 inline mr-1" />
-                Preview
+                Aperçu
               </button>
             </div>
           </div>
@@ -217,6 +217,10 @@ export const SceneEditor: React.FC<SceneEditorProps> = ({ sceneId }) => {
               <div className="absolute -top-6 left-0 text-xs bg-primary-600 text-white px-2 py-1 rounded text-nowrap">
                 {obj.properties.name}
               </div>
+              {/* Action type indicator */}
+              <div className="absolute -bottom-6 left-0 text-xs bg-gray-600 text-white px-2 py-1 rounded text-nowrap">
+                {obj.properties.actionType}
+              </div>
             </div>
           ))}
 
@@ -226,7 +230,7 @@ export const SceneEditor: React.FC<SceneEditorProps> = ({ sceneId }) => {
               <div className="text-center">
                 <Plus className="h-12 w-12 text-gray-300 dark:text-gray-600 mx-auto mb-4" />
                 <p className="text-gray-400 dark:text-gray-500">
-                  Select a tool and click to add interactive objects
+                  Sélectionnez un outil et cliquez pour ajouter des objets interactifs
                 </p>
               </div>
             </div>
@@ -237,7 +241,7 @@ export const SceneEditor: React.FC<SceneEditorProps> = ({ sceneId }) => {
             <div className="absolute inset-0 bg-black/10 flex items-center justify-center">
               <div className="bg-white dark:bg-gray-800 p-4 rounded-lg shadow-lg">
                 <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-primary-500 mx-auto mb-2"></div>
-                <p className="text-sm text-gray-600 dark:text-gray-300">Creating object...</p>
+                <p className="text-sm text-gray-600 dark:text-gray-300">Création d'objet...</p>
               </div>
             </div>
           )}
@@ -255,7 +259,7 @@ export const SceneEditor: React.FC<SceneEditorProps> = ({ sceneId }) => {
               if (success) {
                 setSelectedObject(null);
               } else {
-                setLocalError('Failed to delete object. Please try again.');
+                setLocalError('Échec de la suppression de l\'objet. Veuillez réessayer.');
               }
             }}
           />
@@ -273,6 +277,7 @@ interface ObjectPropertiesPanelProps {
 const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({ objectId, onDelete }) => {
   const { currentScene, currentGame, updateInteractiveObject, clearError } = useGameStore();
   const [localError, setLocalError] = useState('');
+  const [showAdvanced, setShowAdvanced] = useState(false);
   const obj = currentScene?.interactiveObjects.find(o => o.id === objectId);
 
   if (!obj) return null;
@@ -286,7 +291,7 @@ const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({ objectId,
     });
     
     if (!success) {
-      setLocalError('Failed to update property. Please try again.');
+      setLocalError('Échec de la mise à jour de la propriété. Veuillez réessayer.');
     }
   };
 
@@ -297,15 +302,26 @@ const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({ objectId,
     const success = await updateInteractiveObject(objectId, { [field]: Math.round(value) });
     
     if (!success) {
-      setLocalError('Failed to update position. Please try again.');
+      setLocalError('Échec de la mise à jour de la position. Veuillez réessayer.');
+    }
+  };
+
+  const handleConditionsChange = async (conditions: any) => {
+    setLocalError('');
+    clearError();
+    
+    const success = await updateInteractiveObject(objectId, { conditions });
+    
+    if (!success) {
+      setLocalError('Échec de la mise à jour des conditions. Veuillez réessayer.');
     }
   };
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 max-h-full overflow-y-auto">
       <div className="flex items-center justify-between">
         <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
-          Object Properties
+          Propriétés de l'objet
         </h3>
         <button
           onClick={onDelete}
@@ -322,9 +338,10 @@ const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({ objectId,
       )}
 
       <div className="space-y-3">
+        {/* Basic Properties */}
         <div>
           <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-            Name
+            Nom
           </label>
           <input
             type="text"
@@ -336,78 +353,286 @@ const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({ objectId,
 
         <div>
           <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-            Action Type
+            Type d'action
           </label>
           <select
             value={obj.properties.actionType || 'message'}
             onChange={(e) => handlePropertyChange('actionType', e.target.value)}
             className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
           >
-            <option value="message">Show Message</option>
-            <option value="collect">Collect Item</option>
-            <option value="scene_change">Change Scene</option>
-            <option value="dialog">Show Dialog</option>
+            <option value="message">Afficher un message</option>
+            <option value="collect">Collecter un objet</option>
+            <option value="scene_change">Changer de scène</option>
+            <option value="dialog">Afficher un dialogue</option>
+            <option value="password">Vérifier un mot de passe</option>
+            <option value="conditional">Bouton conditionnel</option>
+            <option value="use_item">Utiliser un objet</option>
+            <option value="sequence">Séquence d'objets</option>
+            <option value="switch">Interrupteur</option>
           </select>
         </div>
 
-        {/* Message/Dialog Text */}
+        {/* Action-specific properties */}
         {(obj.properties.actionType === 'message' || obj.properties.actionType === 'dialog') && (
           <div>
             <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-              {obj.properties.actionType === 'message' ? 'Message' : 'Dialog Text'}
+              {obj.properties.actionType === 'message' ? 'Message' : 'Texte du dialogue'}
             </label>
             <textarea
               value={obj.properties.dialogText || ''}
               onChange={(e) => handlePropertyChange('dialogText', e.target.value)}
               className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
               rows={3}
-              placeholder={obj.properties.actionType === 'message' ? 'Enter message text...' : 'Enter dialog text...'}
+              placeholder="Entrez le texte..."
             />
           </div>
         )}
 
-        {/* Collectible Item Settings */}
+        {obj.properties.actionType === 'password' && (
+          <>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                Mot de passe
+              </label>
+              <input
+                type="text"
+                value={obj.properties.password || ''}
+                onChange={(e) => handlePropertyChange('password', e.target.value)}
+                className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+                placeholder="Mot de passe requis"
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                Invite de saisie
+              </label>
+              <input
+                type="text"
+                value={obj.properties.passwordPrompt || ''}
+                onChange={(e) => handlePropertyChange('passwordPrompt', e.target.value)}
+                className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+                placeholder="Entrez le mot de passe:"
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                Message de succès
+              </label>
+              <input
+                type="text"
+                value={obj.properties.successMessage || ''}
+                onChange={(e) => handlePropertyChange('successMessage', e.target.value)}
+                className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+                placeholder="Mot de passe correct!"
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                Message d'échec
+              </label>
+              <input
+                type="text"
+                value={obj.properties.failureMessage || ''}
+                onChange={(e) => handlePropertyChange('failureMessage', e.target.value)}
+                className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+                placeholder="Mot de passe incorrect."
+              />
+            </div>
+          </>
+        )}
+
+        {obj.properties.actionType === 'conditional' && (
+          <>
+            <div className="flex items-center space-x-4">
+              <label className="flex items-center">
+                <input
+                  type="checkbox"
+                  checked={obj.properties.isHidden || false}
+                  onChange={(e) => handlePropertyChange('isHidden', e.target.checked)}
+                  className="mr-2"
+                />
+                <span className="text-sm text-gray-700 dark:text-gray-300">Caché par défaut</span>
+              </label>
+              <label className="flex items-center">
+                <input
+                  type="checkbox"
+                  checked={obj.properties.isDisabled || false}
+                  onChange={(e) => handlePropertyChange('isDisabled', e.target.checked)}
+                  className="mr-2"
+                />
+                <span className="text-sm text-gray-700 dark:text-gray-300">Désactivé par défaut</span>
+              </label>
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                Objets requis (IDs séparés par des virgules)
+              </label>
+              <input
+                type="text"
+                value={obj.properties.enableConditions?.requiredItems?.join(', ') || ''}
+                onChange={(e) => handlePropertyChange('enableConditions', {
+                  ...obj.properties.enableConditions,
+                  requiredItems: e.target.value.split(',').map(s => s.trim()).filter(Boolean)
+                })}
+                className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+                placeholder="item1, item2, item3"
+              />
+            </div>
+          </>
+        )}
+
+        {obj.properties.actionType === 'use_item' && (
+          <>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                Objet requis (ID)
+              </label>
+              <input
+                type="text"
+                value={obj.properties.requiredItem || ''}
+                onChange={(e) => handlePropertyChange('requiredItem', e.target.value)}
+                className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+                placeholder="ID de l'objet requis"
+              />
+            </div>
+            <div className="flex items-center">
+              <input
+                type="checkbox"
+                checked={obj.properties.consumeItem || false}
+                onChange={(e) => handlePropertyChange('consumeItem', e.target.checked)}
+                className="mr-2"
+              />
+              <span className="text-sm text-gray-700 dark:text-gray-300">Consommer l'objet après utilisation</span>
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                Message d'utilisation
+              </label>
+              <input
+                type="text"
+                value={obj.properties.useItemMessage || ''}
+                onChange={(e) => handlePropertyChange('useItemMessage', e.target.value)}
+                className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+                placeholder="Objet utilisé avec succès!"
+              />
+            </div>
+          </>
+        )}
+
+        {obj.properties.actionType === 'sequence' && (
+          <>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                ID de séquence
+              </label>
+              <input
+                type="text"
+                value={obj.properties.sequenceId || ''}
+                onChange={(e) => handlePropertyChange('sequenceId', e.target.value)}
+                className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+                placeholder="sequence1"
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                Position dans la séquence
+              </label>
+              <input
+                type="number"
+                min="1"
+                value={obj.properties.sequencePosition || 1}
+                onChange={(e) => handlePropertyChange('sequencePosition', parseInt(e.target.value))}
+                className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+              />
+            </div>
+            <div className="flex items-center">
+              <input
+                type="checkbox"
+                checked={obj.properties.sequenceResetOnError || false}
+                onChange={(e) => handlePropertyChange('sequenceResetOnError', e.target.checked)}
+                className="mr-2"
+              />
+              <span className="text-sm text-gray-700 dark:text-gray-300">Réinitialiser en cas d'erreur</span>
+            </div>
+          </>
+        )}
+
+        {obj.properties.actionType === 'switch' && (
+          <>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                ID de l'interrupteur
+              </label>
+              <input
+                type="text"
+                value={obj.properties.switchId || ''}
+                onChange={(e) => handlePropertyChange('switchId', e.target.value)}
+                className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+                placeholder="switch1"
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                Objets affectés (JSON)
+              </label>
+              <textarea
+                value={JSON.stringify(obj.properties.affectedObjects || [], null, 2)}
+                onChange={(e) => {
+                  try {
+                    const parsed = JSON.parse(e.target.value);
+                    handlePropertyChange('affectedObjects', parsed);
+                  } catch (err) {
+                    // Invalid JSON, don't update
+                  }
+                }}
+                className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent font-mono text-sm"
+                rows={4}
+                placeholder='[{"sceneId": "scene1", "objectId": "obj1", "action": "show"}]'
+              />
+            </div>
+          </>
+        )}
+
         {obj.properties.actionType === 'collect' && (
           <>
             <div>
               <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                Item ID (optional)
+                ID de l'objet (optionnel)
               </label>
               <input
                 type="text"
                 value={obj.properties.collectibleId || ''}
                 onChange={(e) => handlePropertyChange('collectibleId', e.target.value)}
                 className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
-                placeholder="Leave empty to use object name"
+                placeholder="Laisser vide pour utiliser le nom de l'objet"
               />
             </div>
             <div>
               <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                Item Description
+                Description de l'objet
               </label>
               <textarea
                 value={obj.properties.description || ''}
                 onChange={(e) => handlePropertyChange('description', e.target.value)}
                 className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
                 rows={2}
-                placeholder="Describe the item..."
+                placeholder="Décrivez l'objet..."
               />
             </div>
           </>
         )}
 
-        {/* Scene Change Settings */}
         {obj.properties.actionType === 'scene_change' && (
           <div>
             <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-              Target Scene
+              Scène cible
             </label>
             <select
               value={obj.properties.targetSceneId || ''}
               onChange={(e) => handlePropertyChange('targetSceneId', e.target.value)}
               className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
             >
-              <option value="">Select a scene...</option>
+              <option value="">Sélectionnez une scène...</option>
               {currentGame?.scenes.map((scene) => (
                 <option key={scene.id} value={scene.id}>
                   {scene.name}
@@ -417,54 +642,69 @@ const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({ objectId,
           </div>
         )}
 
-        <div className="grid grid-cols-2 gap-3">
-          <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-              X Position
-            </label>
-            <input
-              type="number"
-              value={obj.x}
-              onChange={(e) => handlePositionChange('x', Number(e.target.value))}
-              className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
-            />
-          </div>
-          <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-              Y Position
-            </label>
-            <input
-              type="number"
-              value={obj.y}
-              onChange={(e) => handlePositionChange('y', Number(e.target.value))}
-              className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
-            />
-          </div>
-        </div>
+        {/* Advanced Settings */}
+        <div className="border-t border-gray-200 dark:border-gray-700 pt-4">
+          <button
+            onClick={() => setShowAdvanced(!showAdvanced)}
+            className="flex items-center space-x-2 text-sm text-gray-600 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200 transition-colors"
+          >
+            <Settings className="h-4 w-4" />
+            <span>Paramètres avancés</span>
+          </button>
+          
+          {showAdvanced && (
+            <div className="mt-3 space-y-3">
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                    Position X
+                  </label>
+                  <input
+                    type="number"
+                    value={obj.x}
+                    onChange={(e) => handlePositionChange('x', Number(e.target.value))}
+                    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                    Position Y
+                  </label>
+                  <input
+                    type="number"
+                    value={obj.y}
+                    onChange={(e) => handlePositionChange('y', Number(e.target.value))}
+                    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+                  />
+                </div>
+              </div>
 
-        <div className="grid grid-cols-2 gap-3">
-          <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-              Width
-            </label>
-            <input
-              type="number"
-              value={obj.width}
-              onChange={(e) => handlePositionChange('width', Number(e.target.value))}
-              className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
-            />
-          </div>
-          <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-              Height
-            </label>
-            <input
-              type="number"
-              value={obj.height}
-              onChange={(e) => handlePositionChange('height', Number(e.target.value))}
-              className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
-            />
-          </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                    Largeur
+                  </label>
+                  <input
+                    type="number"
+                    value={obj.width}
+                    onChange={(e) => handlePositionChange('width', Number(e.target.value))}
+                    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                    Hauteur
+                  </label>
+                  <input
+                    type="number"
+                    value={obj.height}
+                    onChange={(e) => handlePositionChange('height', Number(e.target.value))}
+                    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+                  />
+                </div>
+              </div>
+            </div>
+          )}
         </div>
       </div>
     </div>
