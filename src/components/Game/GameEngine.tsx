@@ -11,84 +11,81 @@ interface GameEngineProps {
 }
 
 export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
-  const { 
-    inventory, addToInventory, hasItem, 
-    updateGameState, getGameState, saveProgress, startGame 
-  } = usePlayerStore();
   const { profile } = useAuthStore();
 
+  // Local state for the game session - no auto-save conflicts
+  const [inventory, setInventory] = useState<InventoryItem[]>([]);
+  const [gameState, setGameState] = useState<Record<string, any>>({});
   const [currentSceneId, setCurrentSceneId] = useState(game.scenes[0]?.id || '');
   const [showInventory, setShowInventory] = useState(false);
   const [dialog, setDialog] = useState<{ message: string; title: string } | null>(null);
   const [collectedObjects, setCollectedObjects] = useState<Set<string>>(new Set());
   const [gameInitialized, setGameInitialized] = useState(false);
-  const [saveTimeout, setSaveTimeout] = useState<NodeJS.Timeout | null>(null);
-  const [isCollecting, setIsCollecting] = useState(false);
 
   // Initialize game once when component mounts
   useEffect(() => {
-    const initializeGame = async () => {
-      if (game.id && profile && !gameInitialized) {
-        console.log('Initializing game:', game.id);
-        
-        // Start the game with empty inventory
-        const savedSceneId = await startGame(game.id, profile.id);
-        
-        // Set the starting scene (either saved scene or first scene)
-        const startingSceneId = savedSceneId || game.scenes[0]?.id || '';
-        if (startingSceneId) {
-          setCurrentSceneId(startingSceneId);
-        }
-        
-        setGameInitialized(true);
-        console.log('Game initialized with empty inventory');
+    if (game.id && !gameInitialized) {
+      console.log('Initializing game with empty inventory:', game.id);
+      
+      // Always start with empty inventory for a fresh game experience
+      setInventory([]);
+      setGameState({});
+      setCollectedObjects(new Set());
+      
+      // Set the starting scene
+      const startingSceneId = game.scenes[0]?.id || '';
+      if (startingSceneId) {
+        setCurrentSceneId(startingSceneId);
       }
-    };
-
-    initializeGame();
-  }, [game.id, profile?.id, gameInitialized, startGame]);
+      
+      setGameInitialized(true);
+      console.log('Game initialized with empty state');
+    }
+  }, [game.id, gameInitialized]);
 
   const currentScene = game.scenes.find(s => s.id === currentSceneId);
 
-  // Debounced save function - only save when not actively collecting items
-  const debouncedSave = useCallback(() => {
-    if (!gameInitialized || !profile || !currentSceneId || isCollecting) return;
-
-    // Clear existing timeout
-    if (saveTimeout) {
-      clearTimeout(saveTimeout);
+  // Local inventory management functions
+  const addToInventory = useCallback((item: InventoryItem) => {
+    if (!item || !item.id || !item.name) {
+      console.warn('Invalid item passed to addToInventory:', item);
+      return;
     }
 
-    // Set new timeout with longer delay to prevent conflicts
-    const newTimeout = setTimeout(() => {
-      console.log('Auto-saving progress...');
-      saveProgress(currentSceneId, inventory, { 
-        collectedObjects: Array.from(collectedObjects),
-        ...getGameState() 
-      });
-    }, 3000); // Increased to 3 seconds
-
-    setSaveTimeout(newTimeout);
-  }, [currentSceneId, inventory, collectedObjects, profile?.id, gameInitialized, saveProgress, getGameState, saveTimeout, isCollecting]);
-
-  // Auto-save when game state changes, but not during item collection
-  useEffect(() => {
-    if (gameInitialized && !isCollecting) {
-      debouncedSave();
-    }
-
-    // Cleanup timeout on unmount
-    return () => {
-      if (saveTimeout) {
-        clearTimeout(saveTimeout);
+    setInventory(currentInventory => {
+      // Check if item already exists
+      const exists = currentInventory.some(existingItem => 
+        existingItem && existingItem.id === item.id
+      );
+      
+      if (!exists) {
+        const newItem = {
+          id: item.id,
+          name: item.name,
+          description: item.description || '',
+          icon: item.icon || '📦'
+        };
+        
+        console.log('Adding item to inventory:', newItem);
+        return [...currentInventory, newItem];
       }
-    };
-  }, [inventory.length, collectedObjects.size, currentSceneId, gameInitialized, debouncedSave, isCollecting]);
+      
+      console.log('Item already exists in inventory:', item.id);
+      return currentInventory; // No change if item already exists
+    });
+  }, []);
+
+  const hasItem = useCallback((itemId: string) => {
+    if (!itemId) return false;
+    return inventory.some(item => item && item.id === itemId);
+  }, [inventory]);
+
+  const updateGameState = useCallback((key: string, value: any) => {
+    if (!key) return;
+    setGameState(current => ({ ...current, [key]: value }));
+  }, []);
 
   const handleObjectClick = useCallback((obj: InteractiveObject) => {
-    // Prevent multiple rapid clicks
-    if (isCollecting) return;
-
     // Check if object was already collected
     if (obj.properties.actionType === 'collect' && collectedObjects.has(obj.id)) {
       setDialog({ 
@@ -120,9 +117,6 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
         break;
 
       case 'collect':
-        // Set collecting flag to prevent auto-save conflicts
-        setIsCollecting(true);
-        
         const itemId = obj.properties.collectibleId || obj.id;
         const itemName = obj.properties.name;
         
@@ -132,7 +126,6 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
             title: 'Already collected', 
             message: `You already have: ${itemName}` 
           });
-          setIsCollecting(false);
           return;
         }
         
@@ -157,11 +150,6 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
           spread: 70,
           origin: { y: 0.6 }
         });
-
-        // Clear collecting flag after a short delay
-        setTimeout(() => {
-          setIsCollecting(false);
-        }, 1000);
         break;
 
       case 'scene_change':
@@ -200,7 +188,7 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
 
     // Update game state
     updateGameState(`clicked_${obj.id}`, true);
-  }, [hasItem, addToInventory, updateGameState, collectedObjects, game.scenes, isCollecting]);
+  }, [hasItem, addToInventory, updateGameState, collectedObjects, game.scenes]);
 
   if (!currentScene) {
     return (
@@ -274,8 +262,6 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
                     obj.shape === 'circle' ? 'rounded-full' : 'rounded'
                   } cursor-pointer ${
                     isCollected ? 'opacity-30 pointer-events-none' : ''
-                  } ${
-                    isCollecting ? 'pointer-events-none' : ''
                   }`}
                   style={{
                     left: obj.x,
@@ -285,7 +271,7 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
                   }}
                   onClick={() => handleObjectClick(obj)}
                   title={isCollected ? `${obj.properties.name} (collected)` : obj.properties.name}
-                  disabled={isCollected || isCollecting}
+                  disabled={isCollected}
                 />
               );
             })}
@@ -294,13 +280,6 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
             <div className="absolute top-4 left-4 bg-black/50 text-white px-3 py-1 rounded-lg">
               {currentScene.name}
             </div>
-
-            {/* Collecting indicator */}
-            {isCollecting && (
-              <div className="absolute top-4 right-4 bg-primary-600/80 text-white px-3 py-1 rounded-lg">
-                Collecting item...
-              </div>
-            )}
           </div>
         </div>
 
