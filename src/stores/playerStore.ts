@@ -34,6 +34,12 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
     try {
       set({ isLoading: true, currentGameId: gameId });
 
+      // Reset inventory and game state when starting a new game
+      set({
+        inventory: [],
+        gameState: {},
+      });
+
       // Use upsert to ensure a progress record exists
       const { error: upsertError } = await supabase
         .from('user_progress')
@@ -94,7 +100,7 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
           user_id: user.id,
           game_id: currentGameId,
           current_scene_id: sceneId,
-          inventory: inventory.map(item => item.id),
+          inventory: inventory, // Save complete InventoryItem objects instead of just IDs
           game_state: state,
           last_played: new Date().toISOString(),
         }, { 
