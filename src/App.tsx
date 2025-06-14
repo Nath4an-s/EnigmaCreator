@@ -12,7 +12,7 @@ import { useAuthStore } from './stores/authStore';
 import { useTheme } from './hooks/useTheme';
 
 function App() {
-  const { isAuthenticated, user } = useAuthStore();
+  const { isAuthenticated, profile, isLoading } = useAuthStore();
   const { isDark } = useTheme();
 
   useEffect(() => {
@@ -23,6 +23,17 @@ function App() {
       document.documentElement.classList.remove('dark');
     }
   }, [isDark]);
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen bg-gray-50 dark:bg-gray-900 flex items-center justify-center">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-500 mx-auto mb-4"></div>
+          <p className="text-gray-600 dark:text-gray-300">Loading...</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <Router>
@@ -41,7 +52,7 @@ function App() {
                   <Route
                     path="/dashboard"
                     element={
-                      isAuthenticated && user?.role === 'creator' ? (
+                      isAuthenticated && profile?.role === 'creator' ? (
                         <Dashboard />
                       ) : (
                         <Navigate to="/login" />
@@ -51,7 +62,7 @@ function App() {
                   <Route
                     path="/editor/:gameId"
                     element={
-                      isAuthenticated && user?.role === 'creator' ? (
+                      isAuthenticated && profile?.role === 'creator' ? (
                         <Editor />
                       ) : (
                         <Navigate to="/login" />

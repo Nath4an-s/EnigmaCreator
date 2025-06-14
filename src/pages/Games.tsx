@@ -1,17 +1,45 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Play, User, Calendar, Star } from 'lucide-react';
+import { Play, User, Calendar, Star, AlertCircle, RefreshCw } from 'lucide-react';
 import { useGameStore } from '../stores/gameStore';
+import { useAuthStore } from '../stores/authStore';
 
 export const Games: React.FC = () => {
-  const { games, loadGames } = useGameStore();
+  const { games, loadPublishedGames, isLoading, error, clearError } = useGameStore();
+  const { refreshSession } = useAuthStore();
   const navigate = useNavigate();
+  const [localError, setLocalError] = useState('');
 
   useEffect(() => {
-    loadGames(); // Load all published games
-  }, [loadGames]);
+    const loadData = async () => {
+      clearError();
+      setLocalError('');
+      await loadPublishedGames();
+    };
+    
+    loadData();
+  }, [loadPublishedGames, clearError]);
+
+  const handleRetry = async () => {
+    setLocalError('');
+    clearError();
+    await refreshSession();
+    await loadPublishedGames();
+  };
 
   const publishedGames = games.filter(game => game.published);
+  const displayError = error || localError;
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen bg-gray-50 dark:bg-gray-900 flex items-center justify-center">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-500 mx-auto mb-4"></div>
+          <p className="text-gray-600 dark:text-gray-300">Loading games...</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-900 py-8">
@@ -26,8 +54,24 @@ export const Games: React.FC = () => {
           </p>
         </div>
 
+        {displayError && (
+          <div className="mb-8 flex items-center justify-between bg-red-50 dark:bg-red-900/20 p-4 rounded-lg max-w-2xl mx-auto">
+            <div className="flex items-center space-x-2 text-red-600 dark:text-red-400">
+              <AlertCircle className="h-5 w-5" />
+              <span>{displayError}</span>
+            </div>
+            <button
+              onClick={handleRetry}
+              className="flex items-center space-x-1 px-3 py-1 bg-red-100 dark:bg-red-800/30 text-red-700 dark:text-red-300 rounded-lg hover:bg-red-200 dark:hover:bg-red-800/50 transition-colors"
+            >
+              <RefreshCw className="h-4 w-4" />
+              <span>Retry</span>
+            </button>
+          </div>
+        )}
+
         {/* Games Grid */}
-        {publishedGames.length === 0 ? (
+        {publishedGames.length === 0 && !displayError ? (
           <div className="text-center py-16">
             <div className="bg-gray-100 dark:bg-gray-800 w-24 h-24 rounded-full flex items-center justify-center mx-auto mb-6">
               <Play className="h-12 w-12 text-gray-400" />

@@ -8,15 +8,17 @@ interface SceneEditorProps {
 }
 
 export const SceneEditor: React.FC<SceneEditorProps> = ({ sceneId }) => {
-  const { currentScene, currentGame, addInteractiveObject, updateInteractiveObject, deleteInteractiveObject } = useGameStore();
+  const { currentScene, currentGame, addInteractiveObject, updateInteractiveObject, deleteInteractiveObject, error, clearError } = useGameStore();
   const [selectedTool, setSelectedTool] = useState<'select' | 'rectangle' | 'circle'>('select');
   const [selectedObject, setSelectedObject] = useState<string | null>(null);
   const [isDrawing, setIsDrawing] = useState(false);
   const [startPos, setStartPos] = useState({ x: 0, y: 0 });
+  const [localError, setLocalError] = useState('');
+  const [isCreatingObject, setIsCreatingObject] = useState(false);
   const canvasRef = useRef<HTMLDivElement>(null);
 
   const handleCanvasMouseDown = useCallback((e: React.MouseEvent) => {
-    if (!currentScene || selectedTool === 'select') return;
+    if (!currentScene || selectedTool === 'select' || isCreatingObject) return;
 
     const rect = canvasRef.current?.getBoundingClientRect();
     if (!rect) return;
@@ -26,10 +28,10 @@ export const SceneEditor: React.FC<SceneEditorProps> = ({ sceneId }) => {
 
     setStartPos({ x, y });
     setIsDrawing(true);
-  }, [currentScene, selectedTool]);
+  }, [currentScene, selectedTool, isCreatingObject]);
 
-  const handleCanvasMouseUp = useCallback((e: React.MouseEvent) => {
-    if (!isDrawing || !currentScene || selectedTool === 'select') return;
+  const handleCanvasMouseUp = useCallback(async (e: React.MouseEvent) => {
+    if (!isDrawing || !currentScene || selectedTool === 'select' || isCreatingObject) return;
 
     const rect = canvasRef.current?.getBoundingClientRect();
     if (!rect) return;
@@ -41,28 +43,45 @@ export const SceneEditor: React.FC<SceneEditorProps> = ({ sceneId }) => {
     const height = Math.abs(endY - startPos.y);
 
     if (width > 10 && height > 10) {
+      setLocalError('');
+      clearError();
+      setIsCreatingObject(true);
+      
       const newObject: Omit<InteractiveObject, 'id' | 'sceneId'> = {
         type: 'clickable',
-        x: Math.min(startPos.x, endX),
-        y: Math.min(startPos.y, endY),
-        width,
-        height,
+        x: Math.round(Math.min(startPos.x, endX)),
+        y: Math.round(Math.min(startPos.y, endY)),
+        width: Math.round(width),
+        height: Math.round(height),
         shape: selectedTool as 'rectangle' | 'circle',
         properties: {
           name: `Object ${currentScene.interactiveObjects.length + 1}`,
           actionType: 'message',
+          dialogText: 'Hello! This is an interactive object.',
         },
+        conditions: {},
       };
 
-      addInteractiveObject(sceneId, newObject);
+      try {
+        const success = await addInteractiveObject(sceneId, newObject);
+        if (!success) {
+          setLocalError('Failed to create object. Please try again.');
+        }
+      } catch (err) {
+        setLocalError('Network error. Please check your connection.');
+      } finally {
+        setIsCreatingObject(false);
+      }
     }
 
     setIsDrawing(false);
     setSelectedTool('select');
-  }, [isDrawing, currentScene, selectedTool, startPos, sceneId, addInteractiveObject]);
+  }, [isDrawing, currentScene, selectedTool, startPos, sceneId, addInteractiveObject, clearError, isCreatingObject]);
 
   const handleObjectClick = (objectId: string) => {
-    setSelectedObject(selectedObject === objectId ? null : objectId);
+    if (selectedTool === 'select') {
+      setSelectedObject(selectedObject === objectId ? null : objectId);
+    }
   };
 
   if (!currentScene) {
@@ -75,6 +94,8 @@ export const SceneEditor: React.FC<SceneEditorProps> = ({ sceneId }) => {
     );
   }
 
+  const displayError = error || localError;
+
   return (
     <div className="flex-1 flex flex-col">
       {/* Toolbar */}
@@ -84,6 +105,11 @@ export const SceneEditor: React.FC<SceneEditorProps> = ({ sceneId }) => {
             <h2 className="text-lg font-semibold text-gray-900 dark:text-white">
               {currentScene.name}
             </h2>
+            {isCreatingObject && (
+              <span className="text-sm text-primary-600 dark:text-primary-400">
+                Creating object...
+              </span>
+            )}
           </div>
           
           <div className="flex items-center space-x-2">
@@ -91,7 +117,8 @@ export const SceneEditor: React.FC<SceneEditorProps> = ({ sceneId }) => {
             <div className="flex items-center space-x-1 bg-gray-100 dark:bg-gray-700 rounded-lg p-1">
               <button
                 onClick={() => setSelectedTool('select')}
-                className={`p-2 rounded transition-colors ${
+                disabled={isCreatingObject}
+                className={`p-2 rounded transition-colors disabled:opacity-50 ${
                   selectedTool === 'select'
                     ? 'bg-primary-600 text-white'
                     : 'text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600'
@@ -102,7 +129,8 @@ export const SceneEditor: React.FC<SceneEditorProps> = ({ sceneId }) => {
               </button>
               <button
                 onClick={() => setSelectedTool('rectangle')}
-                className={`p-2 rounded transition-colors ${
+                disabled={isCreatingObject}
+                className={`p-2 rounded transition-colors disabled:opacity-50 ${
                   selectedTool === 'rectangle'
                     ? 'bg-primary-600 text-white'
                     : 'text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600'
@@ -113,7 +141,8 @@ export const SceneEditor: React.FC<SceneEditorProps> = ({ sceneId }) => {
               </button>
               <button
                 onClick={() => setSelectedTool('circle')}
-                className={`p-2 rounded transition-colors ${
+                disabled={isCreatingObject}
+                className={`p-2 rounded transition-colors disabled:opacity-50 ${
                   selectedTool === 'circle'
                     ? 'bg-primary-600 text-white'
                     : 'text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600'
@@ -125,17 +154,29 @@ export const SceneEditor: React.FC<SceneEditorProps> = ({ sceneId }) => {
             </div>
 
             <div className="flex items-center space-x-2">
-              <button className="px-3 py-1.5 text-sm bg-secondary-600 text-white rounded-lg hover:bg-secondary-700 transition-colors">
+              <button 
+                disabled={isCreatingObject}
+                className="px-3 py-1.5 text-sm bg-secondary-600 text-white rounded-lg hover:bg-secondary-700 transition-colors disabled:opacity-50"
+              >
                 <Save className="h-4 w-4 inline mr-1" />
                 Save
               </button>
-              <button className="px-3 py-1.5 text-sm bg-accent-600 text-white rounded-lg hover:bg-accent-700 transition-colors">
+              <button 
+                disabled={isCreatingObject}
+                className="px-3 py-1.5 text-sm bg-accent-600 text-white rounded-lg hover:bg-accent-700 transition-colors disabled:opacity-50"
+              >
                 <Eye className="h-4 w-4 inline mr-1" />
                 Preview
               </button>
             </div>
           </div>
         </div>
+
+        {displayError && (
+          <div className="mt-3 text-red-600 dark:text-red-400 text-sm bg-red-50 dark:bg-red-900/20 p-2 rounded">
+            {displayError}
+          </div>
+        )}
       </div>
 
       {/* Canvas */}
@@ -149,7 +190,7 @@ export const SceneEditor: React.FC<SceneEditorProps> = ({ sceneId }) => {
             backgroundImage: currentScene.backgroundImage ? `url(${currentScene.backgroundImage})` : undefined,
             backgroundSize: 'cover',
             backgroundPosition: 'center',
-            cursor: selectedTool === 'select' ? 'default' : 'crosshair',
+            cursor: selectedTool === 'select' ? 'default' : isCreatingObject ? 'wait' : 'crosshair',
           }}
           onMouseDown={handleCanvasMouseDown}
           onMouseUp={handleCanvasMouseUp}
@@ -164,13 +205,12 @@ export const SceneEditor: React.FC<SceneEditorProps> = ({ sceneId }) => {
                   : 'border-primary-300 bg-primary-50/30 hover:border-primary-400'
               } ${
                 obj.shape === 'circle' ? 'rounded-full' : 'rounded'
-              }`}
+              } ${selectedTool === 'select' ? 'cursor-pointer' : 'pointer-events-none'}`}
               style={{
                 left: obj.x,
                 top: obj.y,
                 width: obj.width,
                 height: obj.height,
-                cursor: 'pointer',
               }}
               onClick={() => handleObjectClick(obj.id)}
             >
@@ -181,13 +221,23 @@ export const SceneEditor: React.FC<SceneEditorProps> = ({ sceneId }) => {
           ))}
 
           {/* Empty state */}
-          {currentScene.interactiveObjects.length === 0 && (
+          {currentScene.interactiveObjects.length === 0 && !isCreatingObject && (
             <div className="absolute inset-0 flex items-center justify-center">
               <div className="text-center">
                 <Plus className="h-12 w-12 text-gray-300 dark:text-gray-600 mx-auto mb-4" />
                 <p className="text-gray-400 dark:text-gray-500">
                   Select a tool and click to add interactive objects
                 </p>
+              </div>
+            </div>
+          )}
+
+          {/* Creating indicator */}
+          {isCreatingObject && (
+            <div className="absolute inset-0 bg-black/10 flex items-center justify-center">
+              <div className="bg-white dark:bg-gray-800 p-4 rounded-lg shadow-lg">
+                <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-primary-500 mx-auto mb-2"></div>
+                <p className="text-sm text-gray-600 dark:text-gray-300">Creating object...</p>
               </div>
             </div>
           )}
@@ -199,9 +249,14 @@ export const SceneEditor: React.FC<SceneEditorProps> = ({ sceneId }) => {
         <div className="w-80 bg-white dark:bg-gray-800 border-l border-gray-200 dark:border-gray-700 p-4">
           <ObjectPropertiesPanel
             objectId={selectedObject}
-            onDelete={() => {
-              deleteInteractiveObject(selectedObject);
-              setSelectedObject(null);
+            onDelete={async () => {
+              clearError();
+              const success = await deleteInteractiveObject(selectedObject);
+              if (success) {
+                setSelectedObject(null);
+              } else {
+                setLocalError('Failed to delete object. Please try again.');
+              }
             }}
           />
         </div>
@@ -212,19 +267,38 @@ export const SceneEditor: React.FC<SceneEditorProps> = ({ sceneId }) => {
 
 interface ObjectPropertiesPanelProps {
   objectId: string;
-  onDelete: () => void;
+  onDelete: () => Promise<void>;
 }
 
 const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({ objectId, onDelete }) => {
-  const { currentScene, currentGame, updateInteractiveObject } = useGameStore();
+  const { currentScene, currentGame, updateInteractiveObject, clearError } = useGameStore();
+  const [localError, setLocalError] = useState('');
   const obj = currentScene?.interactiveObjects.find(o => o.id === objectId);
 
   if (!obj) return null;
 
-  const handlePropertyChange = (property: string, value: any) => {
-    updateInteractiveObject(objectId, {
+  const handlePropertyChange = async (property: string, value: any) => {
+    setLocalError('');
+    clearError();
+    
+    const success = await updateInteractiveObject(objectId, {
       properties: { ...obj.properties, [property]: value },
     });
+    
+    if (!success) {
+      setLocalError('Failed to update property. Please try again.');
+    }
+  };
+
+  const handlePositionChange = async (field: 'x' | 'y' | 'width' | 'height', value: number) => {
+    setLocalError('');
+    clearError();
+    
+    const success = await updateInteractiveObject(objectId, { [field]: Math.round(value) });
+    
+    if (!success) {
+      setLocalError('Failed to update position. Please try again.');
+    }
   };
 
   return (
@@ -241,6 +315,12 @@ const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({ objectId,
         </button>
       </div>
 
+      {localError && (
+        <div className="text-red-600 dark:text-red-400 text-sm bg-red-50 dark:bg-red-900/20 p-2 rounded">
+          {localError}
+        </div>
+      )}
+
       <div className="space-y-3">
         <div>
           <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
@@ -248,7 +328,7 @@ const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({ objectId,
           </label>
           <input
             type="text"
-            value={obj.properties.name}
+            value={obj.properties.name || ''}
             onChange={(e) => handlePropertyChange('name', e.target.value)}
             className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
           />
@@ -259,7 +339,7 @@ const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({ objectId,
             Action Type
           </label>
           <select
-            value={obj.properties.actionType}
+            value={obj.properties.actionType || 'message'}
             onChange={(e) => handlePropertyChange('actionType', e.target.value)}
             className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
           >
@@ -345,7 +425,7 @@ const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({ objectId,
             <input
               type="number"
               value={obj.x}
-              onChange={(e) => updateInteractiveObject(objectId, { x: Number(e.target.value) })}
+              onChange={(e) => handlePositionChange('x', Number(e.target.value))}
               className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
             />
           </div>
@@ -356,7 +436,7 @@ const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({ objectId,
             <input
               type="number"
               value={obj.y}
-              onChange={(e) => updateInteractiveObject(objectId, { y: Number(e.target.value) })}
+              onChange={(e) => handlePositionChange('y', Number(e.target.value))}
               className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
             />
           </div>
@@ -370,7 +450,7 @@ const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({ objectId,
             <input
               type="number"
               value={obj.width}
-              onChange={(e) => updateInteractiveObject(objectId, { width: Number(e.target.value) })}
+              onChange={(e) => handlePositionChange('width', Number(e.target.value))}
               className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
             />
           </div>
@@ -381,7 +461,7 @@ const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({ objectId,
             <input
               type="number"
               value={obj.height}
-              onChange={(e) => updateInteractiveObject(objectId, { height: Number(e.target.value) })}
+              onChange={(e) => handlePositionChange('height', Number(e.target.value))}
               className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
             />
           </div>

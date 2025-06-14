@@ -4,58 +4,72 @@ import { useGameStore } from '../stores/gameStore';
 import { usePlayerStore } from '../stores/playerStore';
 import { useAuthStore } from '../stores/authStore';
 import { GameEngine } from '../components/Game/GameEngine';
+import { AlertCircle, RefreshCw } from 'lucide-react';
 
 export const PlayGame: React.FC = () => {
   const { gameId } = useParams<{ gameId: string }>();
   const navigate = useNavigate();
-  const { games } = useGameStore();
+  const { loadGame, clearError } = useGameStore();
   const { startGame } = usePlayerStore();
-  const { user } = useAuthStore();
+  const { profile } = useAuthStore();
   const [game, setGame] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
 
   useEffect(() => {
-    const loadGame = async () => {
+    const loadGameData = async () => {
       if (!gameId) {
         navigate('/games');
         return;
       }
 
-      // Find the specific game
-      const foundGame = games.find(g => g.id === gameId);
-      if (!foundGame) {
-        // If not found in current games, try loading from localStorage
-        const savedGames = localStorage.getItem('enigma_games');
-        if (savedGames) {
-          const allGames = JSON.parse(savedGames);
-          const gameFromStorage = allGames.find(g => g.id === gameId);
-          if (gameFromStorage) {
-            setGame(gameFromStorage);
-          } else {
-            navigate('/games');
-            return;
-          }
-        } else {
-          navigate('/games');
+      try {
+        setLoading(true);
+        setError('');
+        clearError();
+        
+        const foundGame = await loadGame(gameId);
+        
+        if (!foundGame) {
+          setError('Game not found or failed to load');
+          setLoading(false);
           return;
         }
-      } else {
+
+        // Check if game is published or user is the creator
+        if (!foundGame.published && foundGame.creatorId !== profile?.id) {
+          setError('This game is not published yet');
+          setLoading(false);
+          return;
+        }
+
         setGame(foundGame);
-      }
 
-      // Initialize player state
-      if (user) {
-        startGame(gameId, user.id);
+        // Initialize player state
+        if (profile) {
+          await startGame(gameId, profile.id);
+        }
+        
+        setLoading(false);
+      } catch (error) {
+        console.error('Error loading game:', error);
+        setError('Failed to load game. Please try again.');
+        setLoading(false);
       }
-
-      setLoading(false);
     };
 
-    loadGame();
-  }, [gameId, games, navigate, startGame, user]);
+    loadGameData();
+  }, [gameId, loadGame, navigate, startGame, profile, clearError]);
 
   const handleExit = () => {
     navigate('/games');
+  };
+
+  const handleRetry = () => {
+    setError('');
+    setLoading(true);
+    // Trigger reload by changing a dependency
+    window.location.reload();
   };
 
   if (loading) {
@@ -64,6 +78,34 @@ export const PlayGame: React.FC = () => {
         <div className="text-center">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-500 mx-auto mb-4"></div>
           <p className="text-white">Loading game...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="min-h-screen bg-gray-900 flex items-center justify-center">
+        <div className="text-center max-w-md">
+          <div className="bg-red-900/20 p-6 rounded-lg mb-6">
+            <AlertCircle className="h-12 w-12 text-red-400 mx-auto mb-4" />
+            <p className="text-red-400 text-lg mb-4">{error}</p>
+            <div className="flex space-x-3 justify-center">
+              <button
+                onClick={handleRetry}
+                className="flex items-center space-x-2 px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors"
+              >
+                <RefreshCw className="h-4 w-4" />
+                <span>Retry</span>
+              </button>
+              <button
+                onClick={() => navigate('/games')}
+                className="px-4 py-2 bg-gray-600 text-white rounded-lg hover:bg-gray-700 transition-colors"
+              >
+                Back to Games
+              </button>
+            </div>
+          </div>
         </div>
       </div>
     );
