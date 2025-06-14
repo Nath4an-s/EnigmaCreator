@@ -23,18 +23,16 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
   try {
     set({ currentGameId: gameId });
 
-    // Don't save inventory - only save game state and scene
+    // Don't save collected objects or inventory
     const cleanState = {
-      ...state,
-      collectedObjects: Array.isArray(state.collectedObjects) 
-        ? [...new Set(state.collectedObjects)] // Remove duplicates
-        : []
+      ...state
     };
+    // Remove collectedObjects from state
+    delete cleanState.collectedObjects;
 
     console.log('💾 Saving progress:', {
       gameId,
-      sceneId,
-      collectedObjectsCount: cleanState.collectedObjects.length
+      sceneId
     });
 
     const { error } = await supabase
@@ -44,7 +42,7 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
         game_id: gameId,
         current_scene_id: sceneId,
         inventory: [], // Always save empty inventory
-        game_state: cleanState,
+        game_state: cleanState, // Save state without collectedObjects
         last_played: new Date().toISOString(),
       }, { 
         onConflict: 'user_id,game_id' 
@@ -59,6 +57,48 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
   } catch (error) {
     console.error('Error saving progress:', error);
     return false;
+  }
+},
+
+loadProgress: async (gameId, userId) => {
+  try {
+    set({ isLoading: true });
+
+    const { data, error } = await supabase
+      .from('user_progress')
+      .select('*')
+      .eq('user_id', userId)
+      .eq('game_id', gameId)
+      .maybeSingle();
+
+    set({ isLoading: false });
+
+    if (error) {
+      console.error('Error loading progress:', error);
+      return null;
+    }
+
+    // If no data found, return null (first time playing)
+    if (!data) {
+      console.log('📂 No saved progress found');
+      return null;
+    }
+
+    const gameState = data.game_state || {};
+
+    console.log('📁 Loaded progress:', {
+      currentScene: data.current_scene_id
+    });
+
+    return {
+      inventory: [], // Always return empty inventory
+      gameState: gameState, // Return state without collectedObjects
+      currentSceneId: data.current_scene_id
+    };
+  } catch (error) {
+    console.error('Error loading progress:', error);
+    set({ isLoading: false });
+    return null;
   }
 },
 
