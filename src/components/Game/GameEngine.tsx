@@ -14,7 +14,7 @@ interface GameEngineProps {
 export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
   const { inventory, addToInventory, hasItem, updateGameState, getGameState, saveProgress } = usePlayerStore();
   const { profile } = useAuthStore();
-  const [currentSceneId, setCurrentSceneId] = useState(game.scenes[0]?.id || '');
+  const [currentSceneId, setCurrentSceneId] = useState(initialSceneId);
   const [showInventory, setShowInventory] = useState(false);
   const [dialog, setDialog] = useState<{ message: string; title: string } | null>(null);
   const [collectedObjects, setCollectedObjects] = useState<Set<string>>(new Set());
