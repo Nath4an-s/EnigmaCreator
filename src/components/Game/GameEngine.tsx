@@ -7,6 +7,7 @@ import confetti from 'canvas-confetti';
 
 interface GameEngineProps {
   game: Game;
+  initialSceneId: string;
   onExit: () => void;
 }
 
