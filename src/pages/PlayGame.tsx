@@ -13,7 +13,7 @@ export const PlayGame: React.FC = () => {
   const { loadGame, clearError } = useGameStore();
   const { startGame } = usePlayerStore();
   const { profile } = useAuthStore();
-  const [game, setGame] = useState(null);
+  const [game, setGame] = useState<Game | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
