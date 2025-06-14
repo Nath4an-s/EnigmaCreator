@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import { supabase } from '../lib/supabase';
+import { supabase, withRetry } from '../lib/supabase';
 import type { User } from '@supabase/supabase-js';
 
 interface Profile {
@@ -44,7 +44,11 @@ export const useAuthStore = create<AuthState>()(
         try {
           console.log('🔍 Checking session validity...');
           
-          const { data: { session }, error } = await supabase.auth.getSession();
+          const { data: { session }, error } = await withRetry(
+            () => supabase.auth.getSession(),
+            2,
+            500
+          );
           
           if (error) {
             console.error('❌ Session check error:', error);
@@ -81,7 +85,11 @@ export const useAuthStore = create<AuthState>()(
           
           if (timeUntilExpiry < 300) { // Less than 5 minutes
             console.log('🔄 Session expiring soon, refreshing...');
-            const { data: refreshData, error: refreshError } = await supabase.auth.refreshSession();
+            const { data: refreshData, error: refreshError } = await withRetry(
+              () => supabase.auth.refreshSession(),
+              2,
+              500
+            );
             
             if (refreshError) {
               console.error('❌ Session refresh failed:', refreshError);
@@ -101,23 +109,41 @@ export const useAuthStore = create<AuthState>()(
             }
           }
 
-          // Verify profile still exists and is accessible
-          const { data: profile, error: profileError } = await supabase
-            .from('profiles')
-            .select('*')
-            .eq('id', session.user.id)
-            .single();
+          // Verify profile still exists and is accessible with retry logic
+          const { data: profile, error: profileError } = await withRetry(
+            () => supabase
+              .from('profiles')
+              .select('*')
+              .eq('id', session.user.id)
+              .single(),
+            3,
+            1000
+          );
 
           if (profileError) {
             console.error('❌ Profile fetch error during session check:', profileError);
-            set({ 
-              user: null, 
-              profile: null, 
-              isAuthenticated: false, 
-              error: 'Failed to load profile. Please log in again.',
-              sessionChecked: true,
-              isLoading: false
-            });
+            
+            // Handle specific error cases
+            if (profileError.message?.includes('NetworkError') || 
+                profileError.message?.includes('Failed to fetch')) {
+              set({ 
+                user: null, 
+                profile: null, 
+                isAuthenticated: false, 
+                error: 'Network connection error. Please check your internet connection and try again.',
+                sessionChecked: true,
+                isLoading: false
+              });
+            } else {
+              set({ 
+                user: null, 
+                profile: null, 
+                isAuthenticated: false, 
+                error: 'Failed to load profile. Please log in again.',
+                sessionChecked: true,
+                isLoading: false
+              });
+            }
             return false;
           }
 
@@ -132,13 +158,19 @@ export const useAuthStore = create<AuthState>()(
           });
           
           return true;
-        } catch (error) {
+        } catch (error: any) {
           console.error('❌ Session check failed:', error);
+          
+          let errorMessage = 'Connection error. Please check your internet connection.';
+          if (error.message?.includes('NetworkError') || error.message?.includes('Failed to fetch')) {
+            errorMessage = 'Network connection error. Please check your internet connection and try refreshing the page.';
+          }
+          
           set({ 
             user: null, 
             profile: null, 
             isAuthenticated: false, 
-            error: 'Connection error. Please check your internet connection.',
+            error: errorMessage,
             sessionChecked: true,
             isLoading: false
           });
@@ -150,7 +182,11 @@ export const useAuthStore = create<AuthState>()(
         try {
           console.log('🔄 Manually refreshing session...');
           
-          const { data: { session }, error } = await supabase.auth.refreshSession();
+          const { data: { session }, error } = await withRetry(
+            () => supabase.auth.refreshSession(),
+            3,
+            1000
+          );
           
           if (error) {
             console.error('❌ Manual session refresh error:', error);
@@ -165,12 +201,16 @@ export const useAuthStore = create<AuthState>()(
           }
 
           if (session?.user) {
-            // Refresh profile data
-            const { data: profile, error: profileError } = await supabase
-              .from('profiles')
-              .select('*')
-              .eq('id', session.user.id)
-              .single();
+            // Refresh profile data with retry logic
+            const { data: profile, error: profileError } = await withRetry(
+              () => supabase
+                .from('profiles')
+                .select('*')
+                .eq('id', session.user.id)
+                .single(),
+              3,
+              1000
+            );
 
             if (profileError) {
               console.error('❌ Profile fetch error during refresh:', profileError);
@@ -190,13 +230,19 @@ export const useAuthStore = create<AuthState>()(
               isLoading: false
             });
           }
-        } catch (error) {
+        } catch (error: any) {
           console.error('❌ Manual refresh session error:', error);
+          
+          let errorMessage = 'Connection error. Please check your internet connection.';
+          if (error.message?.includes('NetworkError') || error.message?.includes('Failed to fetch')) {
+            errorMessage = 'Network connection error. Please check your internet connection and try again.';
+          }
+          
           set({ 
             user: null, 
             profile: null, 
             isAuthenticated: false, 
-            error: 'Connection error. Please check your internet connection.',
+            error: errorMessage,
             isLoading: false
           });
         }
@@ -207,8 +253,12 @@ export const useAuthStore = create<AuthState>()(
           console.log('🚀 Initializing authentication...');
           set({ isLoading: true, error: null });
           
-          // First, check if we have a valid session
-          const { data: { session }, error: sessionError } = await supabase.auth.getSession();
+          // First, check if we have a valid session with retry logic
+          const { data: { session }, error: sessionError } = await withRetry(
+            () => supabase.auth.getSession(),
+            3,
+            1000
+          );
           
           if (sessionError) {
             console.error('❌ Session initialization error:', sessionError);
@@ -244,26 +294,35 @@ export const useAuthStore = create<AuthState>()(
               return;
             }
 
-            // Fetch profile with retry logic
+            // Fetch profile with enhanced retry logic
             let retries = 3;
             let profile = null;
             
             while (retries > 0 && !profile) {
-              const { data, error: profileError } = await supabase
-                .from('profiles')
-                .select('*')
-                .eq('id', session.user.id)
-                .single();
+              try {
+                const { data, error: profileError } = await supabase
+                  .from('profiles')
+                  .select('*')
+                  .eq('id', session.user.id)
+                  .single();
 
-              if (profileError) {
-                console.error('❌ Profile fetch error:', profileError);
+                if (profileError) {
+                  console.error('❌ Profile fetch error:', profileError);
+                  retries--;
+                  if (retries > 0) {
+                    console.log(`🔄 Retrying profile fetch... (${retries} attempts left)`);
+                    await new Promise(resolve => setTimeout(resolve, 2000));
+                  }
+                } else {
+                  profile = data;
+                }
+              } catch (error: any) {
+                console.error('❌ Profile fetch exception:', error);
                 retries--;
                 if (retries > 0) {
-                  console.log(`🔄 Retrying profile fetch... (${retries} attempts left)`);
-                  await new Promise(resolve => setTimeout(resolve, 1000));
+                  console.log(`🔄 Retrying profile fetch after exception... (${retries} attempts left)`);
+                  await new Promise(resolve => setTimeout(resolve, 2000));
                 }
-              } else {
-                profile = data;
               }
             }
 
@@ -271,7 +330,7 @@ export const useAuthStore = create<AuthState>()(
               console.error('❌ Failed to load profile after retries');
               set({ 
                 isLoading: false, 
-                error: 'Failed to load profile. Please try refreshing the page.',
+                error: 'Network connection error. Please check your internet connection and try refreshing the page.',
                 sessionChecked: true,
                 user: null,
                 isAuthenticated: false
@@ -306,11 +365,15 @@ export const useAuthStore = create<AuthState>()(
             
             if (event === 'SIGNED_IN' && session?.user) {
               try {
-                const { data: profile, error: profileError } = await supabase
-                  .from('profiles')
-                  .select('*')
-                  .eq('id', session.user.id)
-                  .single();
+                const { data: profile, error: profileError } = await withRetry(
+                  () => supabase
+                    .from('profiles')
+                    .select('*')
+                    .eq('id', session.user.id)
+                    .single(),
+                  3,
+                  1000
+                );
 
                 if (profileError) {
                   console.error('❌ Profile fetch error on sign in:', profileError);
@@ -403,11 +466,17 @@ export const useAuthStore = create<AuthState>()(
             clearInterval(intervalId);
           };
 
-        } catch (error) {
+        } catch (error: any) {
           console.error('❌ Auth initialization error:', error);
+          
+          let errorMessage = 'Failed to initialize authentication';
+          if (error.message?.includes('NetworkError') || error.message?.includes('Failed to fetch')) {
+            errorMessage = 'Network connection error. Please check your internet connection and try refreshing the page.';
+          }
+          
           set({ 
             isLoading: false, 
-            error: 'Failed to initialize authentication',
+            error: errorMessage,
             sessionChecked: true,
             user: null,
             profile: null,
@@ -420,10 +489,14 @@ export const useAuthStore = create<AuthState>()(
         try {
           set({ error: null, isLoading: true });
           
-          const { data, error } = await supabase.auth.signInWithPassword({
-            email,
-            password,
-          });
+          const { data, error } = await withRetry(
+            () => supabase.auth.signInWithPassword({
+              email,
+              password,
+            }),
+            3,
+            1000
+          );
 
           if (error) {
             set({ error: error.message, isLoading: false });
@@ -431,11 +504,15 @@ export const useAuthStore = create<AuthState>()(
           }
 
           if (data.user) {
-            const { data: profile, error: profileError } = await supabase
-              .from('profiles')
-              .select('*')
-              .eq('id', data.user.id)
-              .single();
+            const { data: profile, error: profileError } = await withRetry(
+              () => supabase
+                .from('profiles')
+                .select('*')
+                .eq('id', data.user.id)
+                .single(),
+              3,
+              1000
+            );
 
             if (profileError) {
               console.error('❌ Profile fetch error:', profileError);
@@ -454,8 +531,12 @@ export const useAuthStore = create<AuthState>()(
           }
 
           return { success: true };
-        } catch (error) {
-          const errorMessage = 'An unexpected error occurred';
+        } catch (error: any) {
+          let errorMessage = 'An unexpected error occurred';
+          if (error.message?.includes('NetworkError') || error.message?.includes('Failed to fetch')) {
+            errorMessage = 'Network connection error. Please check your internet connection and try again.';
+          }
+          
           set({ error: errorMessage, isLoading: false });
           return { success: false, error: errorMessage };
         }
@@ -465,16 +546,20 @@ export const useAuthStore = create<AuthState>()(
         try {
           set({ error: null, isLoading: true });
           
-          const { data, error } = await supabase.auth.signUp({
-            email,
-            password,
-            options: {
-              data: {
-                username,
-                role,
+          const { data, error } = await withRetry(
+            () => supabase.auth.signUp({
+              email,
+              password,
+              options: {
+                data: {
+                  username,
+                  role,
+                },
               },
-            },
-          });
+            }),
+            3,
+            1000
+          );
 
           if (error) {
             set({ error: error.message, isLoading: false });
@@ -485,12 +570,16 @@ export const useAuthStore = create<AuthState>()(
             // Wait a bit for the trigger to create the profile
             await new Promise(resolve => setTimeout(resolve, 1000));
             
-            // Try to fetch the profile
-            const { data: profile, error: profileError } = await supabase
-              .from('profiles')
-              .select('*')
-              .eq('id', data.user.id)
-              .single();
+            // Try to fetch the profile with retry logic
+            const { data: profile, error: profileError } = await withRetry(
+              () => supabase
+                .from('profiles')
+                .select('*')
+                .eq('id', data.user.id)
+                .single(),
+              3,
+              1000
+            );
 
             if (profileError) {
               console.error('❌ Profile fetch error after registration:', profileError);
@@ -523,8 +612,12 @@ export const useAuthStore = create<AuthState>()(
           }
 
           return { success: true };
-        } catch (error) {
-          const errorMessage = 'An unexpected error occurred during registration';
+        } catch (error: any) {
+          let errorMessage = 'An unexpected error occurred during registration';
+          if (error.message?.includes('NetworkError') || error.message?.includes('Failed to fetch')) {
+            errorMessage = 'Network connection error. Please check your internet connection and try again.';
+          }
+          
           set({ error: errorMessage, isLoading: false });
           return { success: false, error: errorMessage };
         }
@@ -559,9 +652,13 @@ export const useAuthStore = create<AuthState>()(
         try {
           set({ error: null });
           
-          const { error } = await supabase.auth.resetPasswordForEmail(email, {
-            redirectTo: `${window.location.origin}/reset-password`,
-          });
+          const { error } = await withRetry(
+            () => supabase.auth.resetPasswordForEmail(email, {
+              redirectTo: `${window.location.origin}/reset-password`,
+            }),
+            3,
+            1000
+          );
 
           if (error) {
             set({ error: error.message });
@@ -569,8 +666,12 @@ export const useAuthStore = create<AuthState>()(
           }
 
           return { success: true };
-        } catch (error) {
-          const errorMessage = 'An unexpected error occurred';
+        } catch (error: any) {
+          let errorMessage = 'An unexpected error occurred';
+          if (error.message?.includes('NetworkError') || error.message?.includes('Failed to fetch')) {
+            errorMessage = 'Network connection error. Please check your internet connection and try again.';
+          }
+          
           set({ error: errorMessage });
           return { success: false, error: errorMessage };
         }
@@ -585,10 +686,14 @@ export const useAuthStore = create<AuthState>()(
             return { success: false, error: 'No profile found' };
           }
 
-          const { error } = await supabase
-            .from('profiles')
-            .update(updates)
-            .eq('id', currentProfile.id);
+          const { error } = await withRetry(
+            () => supabase
+              .from('profiles')
+              .update(updates)
+              .eq('id', currentProfile.id),
+            3,
+            1000
+          );
 
           if (error) {
             set({ error: error.message });
@@ -600,8 +705,12 @@ export const useAuthStore = create<AuthState>()(
           });
 
           return { success: true };
-        } catch (error) {
-          const errorMessage = 'An unexpected error occurred';
+        } catch (error: any) {
+          let errorMessage = 'An unexpected error occurred';
+          if (error.message?.includes('NetworkError') || error.message?.includes('Failed to fetch')) {
+            errorMessage = 'Network connection error. Please check your internet connection and try again.';
+          }
+          
           set({ error: errorMessage });
           return { success: false, error: errorMessage };
         }

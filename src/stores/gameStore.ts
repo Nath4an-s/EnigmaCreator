@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { supabase } from '../lib/supabase';
+import { supabase, withRetry } from '../lib/supabase';
 import { useAuthStore } from './authStore';
 import type { Game, Scene, InteractiveObject } from '../types';
 
@@ -54,6 +54,13 @@ const checkSessionBeforeOperation = async (): Promise<boolean> => {
 // Helper function to handle auth errors with retry
 const handleAuthError = async (error: any, operation: string, retryFn: () => Promise<any>): Promise<any> => {
   console.error(`❌ Error in ${operation}:`, error);
+  
+  // Check if it's a network-related error
+  if (error.message?.includes('NetworkError') || 
+      error.message?.includes('Failed to fetch') ||
+      error.message?.includes('AbortError')) {
+    throw new Error('Network connection error. Please check your internet connection and try again.');
+  }
   
   // Check if it's an auth-related error
   if (error.code === 'PGRST301' || 
@@ -121,7 +128,7 @@ export const useGameStore = create<GameState>((set, get) => ({
         return data;
       };
 
-      const data = await createGameOperation();
+      const data = await withRetry(createGameOperation, 3, 1000);
 
       const newGame: Game = {
         id: data.id,
@@ -174,7 +181,7 @@ export const useGameStore = create<GameState>((set, get) => ({
         if (error) throw error;
       };
 
-      await updateGameOperation();
+      await withRetry(updateGameOperation, 3, 1000);
 
       set(state => ({
         games: state.games.map(game =>
@@ -217,7 +224,7 @@ export const useGameStore = create<GameState>((set, get) => ({
         if (error) throw error;
       };
 
-      await deleteGameOperation();
+      await withRetry(deleteGameOperation, 3, 1000);
 
       set(state => ({
         games: state.games.filter(game => game.id !== gameId),
@@ -268,7 +275,7 @@ export const useGameStore = create<GameState>((set, get) => ({
         return data;
       };
 
-      const gameData = await loadGameOperation();
+      const gameData = await withRetry(loadGameOperation, 3, 1000);
 
       const game: Game = {
         id: gameData.id,
@@ -321,6 +328,8 @@ export const useGameStore = create<GameState>((set, get) => ({
           errorMessage = 'Game not found.';
         } else if (finalError.message?.includes('Session expired')) {
           errorMessage = 'Session expired. Please log in again.';
+        } else if (finalError.message?.includes('Network connection error')) {
+          errorMessage = finalError.message;
         }
         
         set({ 
@@ -365,7 +374,7 @@ export const useGameStore = create<GameState>((set, get) => ({
         return data;
       };
 
-      const data = await createSceneOperation();
+      const data = await withRetry(createSceneOperation, 3, 1000);
 
       const newScene: Scene = {
         id: data.id,
@@ -422,7 +431,7 @@ export const useGameStore = create<GameState>((set, get) => ({
         if (error) throw error;
       };
 
-      await updateSceneOperation();
+      await withRetry(updateSceneOperation, 3, 1000);
 
       set(state => ({
         games: state.games.map(game => ({
@@ -474,7 +483,7 @@ export const useGameStore = create<GameState>((set, get) => ({
         if (error) throw error;
       };
 
-      await deleteSceneOperation();
+      await withRetry(deleteSceneOperation, 3, 1000);
 
       set(state => ({
         games: state.games.map(game => ({
@@ -536,7 +545,7 @@ export const useGameStore = create<GameState>((set, get) => ({
         return data;
       };
 
-      const data = await addObjectOperation();
+      const data = await withRetry(addObjectOperation, 3, 1000);
 
       const newObject: InteractiveObject = {
         id: data.id,
@@ -605,7 +614,7 @@ export const useGameStore = create<GameState>((set, get) => ({
         if (error) throw error;
       };
 
-      await updateObjectOperation();
+      await withRetry(updateObjectOperation, 3, 1000);
 
       set(state => ({
         games: state.games.map(game => ({
@@ -666,7 +675,7 @@ export const useGameStore = create<GameState>((set, get) => ({
         if (error) throw error;
       };
 
-      await deleteObjectOperation();
+      await withRetry(deleteObjectOperation, 3, 1000);
 
       set(state => ({
         games: state.games.map(game => ({
@@ -738,7 +747,7 @@ export const useGameStore = create<GameState>((set, get) => ({
         return data;
       };
 
-      const data = await loadGamesOperation();
+      const data = await withRetry(loadGamesOperation, 3, 1000);
 
       const games: Game[] = data.map((gameData: any) => ({
         id: gameData.id,
