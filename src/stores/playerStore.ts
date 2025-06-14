@@ -20,71 +20,47 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
   isLoading: false,
 
   saveProgress: async (gameId, userId, sceneId, inventory, state) => {
-    try {
-      set({ currentGameId: gameId });
+  try {
+    set({ currentGameId: gameId });
 
-      // Ensure inventory items are valid and serialize properly
-      const validInventory = inventory.filter(item => 
-        item && 
-        typeof item === 'object' && 
-        item.id && 
-        item.name &&
-        typeof item.id === 'string' &&
-        typeof item.name === 'string'
-      );
+    // Don't save inventory - only save game state and scene
+    const cleanState = {
+      ...state,
+      collectedObjects: Array.isArray(state.collectedObjects) 
+        ? [...new Set(state.collectedObjects)] // Remove duplicates
+        : []
+    };
 
-      // Remove duplicates by ID
-      const uniqueInventory = validInventory.filter((item, index, arr) => 
-        arr.findIndex(i => i.id === item.id) === index
-      );
+    console.log('💾 Saving progress:', {
+      gameId,
+      sceneId,
+      collectedObjectsCount: cleanState.collectedObjects.length
+    });
 
-      // Create a clean inventory array for database storage
-      const inventoryForDB = uniqueInventory.map(item => ({
-        id: item.id,
-        name: item.name,
-        description: item.description || '',
-        icon: item.icon || '📦'
-      }));
-
-      // Ensure collectedObjects is properly serialized
-      const cleanState = {
-        ...state,
-        collectedObjects: Array.isArray(state.collectedObjects) 
-          ? [...new Set(state.collectedObjects)] // Remove duplicates
-          : []
-      };
-
-      console.log('💾 Saving progress:', {
-        gameId,
-        sceneId,
-        inventoryCount: inventoryForDB.length,
-        collectedObjectsCount: cleanState.collectedObjects.length
+    const { error } = await supabase
+      .from('user_progress')
+      .upsert({
+        user_id: userId,
+        game_id: gameId,
+        current_scene_id: sceneId,
+        inventory: [], // Always save empty inventory
+        game_state: cleanState,
+        last_played: new Date().toISOString(),
+      }, { 
+        onConflict: 'user_id,game_id' 
       });
 
-      const { error } = await supabase
-        .from('user_progress')
-        .upsert({
-          user_id: userId,
-          game_id: gameId,
-          current_scene_id: sceneId,
-          inventory: inventoryForDB,
-          game_state: cleanState,
-          last_played: new Date().toISOString(),
-        }, { 
-          onConflict: 'user_id,game_id' 
-        });
-
-      if (error) {
-        console.error('Error saving progress:', error);
-        return false;
-      }
-
-      return true;
-    } catch (error) {
+    if (error) {
       console.error('Error saving progress:', error);
       return false;
     }
-  },
+
+    return true;
+  } catch (error) {
+    console.error('Error saving progress:', error);
+    return false;
+  }
+},
 
   loadProgress: async (gameId, userId) => {
     try {
