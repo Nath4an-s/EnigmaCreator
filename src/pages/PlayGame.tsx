@@ -65,7 +65,7 @@ export const PlayGame: React.FC = () => {
     };
 
     loadGameData();
-  }, [gameId, profile?.id, loadGame, navigate, startGame, clearError]);
+  }, [gameId, profile?.id]);
 
   const handleExit = () => {
     navigate('/games');
