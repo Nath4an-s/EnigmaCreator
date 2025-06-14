@@ -31,28 +31,39 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
   const saveTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const lastSavedStateRef = useRef<string>(''); // Track last saved state to prevent unnecessary saves
 
-// Initialize game session ONCE - load saved progress if available
-useEffect(() => {
-  if (!initRef.current && game.id && profile) {
-    console.log('🎮 Initializing game session for:', game.title);
-    
-    const initializeGame = async () => {
-      try {
-        // Try to load existing progress
-        const savedProgress = await loadProgress(game.id, profile.id);
-        
-        if (savedProgress) {
-          console.log('📁 Loading saved progress:', savedProgress);
+  // Initialize game session ONCE - load saved progress if available
+  useEffect(() => {
+    if (!initRef.current && game.id && profile) {
+      console.log('🎮 Initializing game session for:', game.title);
+      
+      const initializeGame = async () => {
+        try {
+          // Try to load existing progress
+          const savedProgress = await loadProgress(game.id, profile.id);
           
-          setGameSession({
-            inventory: [], // Always start with empty inventory
-            gameState: savedProgress.gameState || {},
-            collectedObjects: new Set(), // Always start with empty collected objects
-            currentSceneId: savedProgress.currentSceneId || game.scenes[0]?.id || '',
-            initialized: true
-          });
-        } else {
-          console.log('🆕 Starting fresh game session');
+          if (savedProgress) {
+            console.log('📁 Loading saved progress:', savedProgress);
+            
+            setGameSession({
+              inventory: [], // Always start with empty inventory
+              gameState: savedProgress.gameState || {},
+              collectedObjects: new Set(), // Always start with empty collected objects
+              currentSceneId: savedProgress.currentSceneId || game.scenes[0]?.id || '',
+              initialized: true
+            });
+          } else {
+            console.log('🆕 Starting fresh game session');
+            setGameSession({
+              inventory: [],
+              gameState: {},
+              collectedObjects: new Set(),
+              currentSceneId: game.scenes[0]?.id || '',
+              initialized: true
+            });
+          }
+        } catch (error) {
+          console.error('❌ Error loading progress:', error);
+          // Fallback to fresh session
           setGameSession({
             inventory: [],
             gameState: {},
@@ -61,23 +72,12 @@ useEffect(() => {
             initialized: true
           });
         }
-      } catch (error) {
-        console.error('❌ Error loading progress:', error);
-        // Fallback to fresh session
-        setGameSession({
-          inventory: [],
-          gameState: {},
-          collectedObjects: new Set(),
-          currentSceneId: game.scenes[0]?.id || '',
-          initialized: true
-        });
-      }
-    };
-    
-    initializeGame();
-    initRef.current = true;
-  }
-}, [game.id, game.title, game.scenes, profile, loadProgress]);
+      };
+      
+      initializeGame();
+      initRef.current = true;
+    }
+  }, [game.id, game.title, game.scenes, profile, loadProgress]);
 
   // Memoize current scene
   const currentScene = useMemo(() => {
