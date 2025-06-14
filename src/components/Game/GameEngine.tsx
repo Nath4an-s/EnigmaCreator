@@ -275,20 +275,18 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
         break;
 
       case 'switch':
-        const { switchId } = obj.properties;
-        if (switchId) {
-          const newState = !getSwitchState(switchId);
-          setSwitchState(switchId, newState);
-          addClickedObject(obj.id);
-          applyObjectEffects(obj);
-          
-          console.log(`🔌 Switch ${switchId} set to: ${newState}`);
-          
-          setDialog({
-            title: obj.properties.name,
-            message: `Interrupteur ${newState ? 'activé' : 'désactivé'}.`,
-          });
-        }
+        // FIXED: Use object ID directly as switch ID instead of separate switchId property
+        const newState = !getSwitchState(obj.id);
+        setSwitchState(obj.id, newState);
+        addClickedObject(obj.id);
+        applyObjectEffects(obj);
+        
+        console.log(`🔌 Switch ${obj.id} set to: ${newState}`);
+        
+        setDialog({
+          title: obj.properties.name,
+          message: `Interrupteur ${newState ? 'activé' : 'désactivé'}.`,
+        });
         break;
 
       case 'message':

@@ -45,7 +45,7 @@ export interface InteractiveObject {
     dialogText?: string;
     collectibleId?: string;
     requiredItems?: string[];
-    actionType: 'message' | 'collect' | 'scene_change' | 'dialog' | 'password' | 'conditional' | 'use_item' | 'sequence' | 'switch';
+    actionType: 'message' | 'collect' | 'scene_change' | 'dialog' | 'password' | 'use_item' | 'sequence' | 'switch';
     
     // Password action properties
     password?: string;
@@ -55,7 +55,6 @@ export interface InteractiveObject {
     
     // Conditional action properties
     isHidden?: boolean;
-    isDisabled?: boolean;
     enableConditions?: {
       requiredItems?: string[];
       requiredClicks?: string[];
@@ -73,9 +72,7 @@ export interface InteractiveObject {
     sequencePosition?: number;
     sequenceResetOnError?: boolean;
     
-    // Switch action properties
-    switchId?: string;
-    switchState?: boolean;
+    // Switch action properties - REMOVED switchId, now uses object ID directly
     affectedObjects?: Array<{
       sceneId: string;
       objectId: string;

@@ -597,17 +597,14 @@ const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({ objectId,
 
         {obj.properties.actionType === 'switch' && (
           <>
-            <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                ID de l'interrupteur
-              </label>
-              <input
-                type="text"
-                value={obj.properties.switchId || ''}
-                onChange={(e) => handlePropertyChange('switchId', e.target.value)}
-                className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
-                placeholder="switch1"
-              />
+            <div className="bg-green-50 dark:bg-green-900/20 p-3 rounded-lg">
+              <h4 className="text-sm font-medium text-green-700 dark:text-green-300 mb-2">
+                🔌 Configuration de l'interrupteur
+              </h4>
+              <p className="text-xs text-green-600 dark:text-green-400 mb-3">
+                Cet objet utilise automatiquement son ID ({obj.id.slice(-8)}...) comme identifiant d'interrupteur.
+                Utilisez cet ID dans les conditions d'autres objets.
+              </p>
             </div>
             <div>
               <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
