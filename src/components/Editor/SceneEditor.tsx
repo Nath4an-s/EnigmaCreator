@@ -1,5 +1,5 @@
 import React, { useState, useRef, useCallback } from 'react';
-import { Plus, Square, Circle, MousePointer, Save, Eye, Trash2, Settings } from 'lucide-react';
+import { Plus, Square, Circle, MousePointer, Save, Eye, Trash2, Settings, Copy, Check } from 'lucide-react';
 import { useGameStore } from '../../stores/gameStore';
 import { InteractiveObject } from '../../types';
 
@@ -15,6 +15,7 @@ export const SceneEditor: React.FC<SceneEditorProps> = ({ sceneId }) => {
   const [startPos, setStartPos] = useState({ x: 0, y: 0 });
   const [localError, setLocalError] = useState('');
   const [isCreatingObject, setIsCreatingObject] = useState(false);
+  const [showObjectIds, setShowObjectIds] = useState(false);
   const canvasRef = useRef<HTMLDivElement>(null);
 
   const handleCanvasMouseDown = useCallback((e: React.MouseEvent) => {
@@ -153,6 +154,19 @@ export const SceneEditor: React.FC<SceneEditorProps> = ({ sceneId }) => {
               </button>
             </div>
 
+            {/* Show IDs Toggle */}
+            <button
+              onClick={() => setShowObjectIds(!showObjectIds)}
+              className={`px-3 py-1.5 text-sm rounded-lg transition-colors ${
+                showObjectIds
+                  ? 'bg-purple-600 text-white'
+                  : 'bg-gray-200 dark:bg-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-300 dark:hover:bg-gray-500'
+              }`}
+              title="Afficher/Masquer les IDs des objets"
+            >
+              IDs
+            </button>
+
             <div className="flex items-center space-x-2">
               <button 
                 disabled={isCreatingObject}
@@ -221,6 +235,12 @@ export const SceneEditor: React.FC<SceneEditorProps> = ({ sceneId }) => {
               <div className="absolute -bottom-6 left-0 text-xs bg-gray-600 text-white px-2 py-1 rounded text-nowrap">
                 {obj.properties.actionType}
               </div>
+              {/* Object ID display */}
+              {showObjectIds && (
+                <div className="absolute -right-2 -top-2 text-xs bg-purple-600 text-white px-2 py-1 rounded text-nowrap font-mono">
+                  {obj.id.slice(-8)}
+                </div>
+              )}
             </div>
           ))}
 
@@ -278,6 +298,7 @@ const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({ objectId,
   const { currentScene, currentGame, updateInteractiveObject, clearError } = useGameStore();
   const [localError, setLocalError] = useState('');
   const [showAdvanced, setShowAdvanced] = useState(false);
+  const [copiedId, setCopiedId] = useState<string | null>(null);
   const obj = currentScene?.interactiveObjects.find(o => o.id === objectId);
 
   if (!obj) return null;
@@ -317,6 +338,16 @@ const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({ objectId,
     }
   };
 
+  const copyToClipboard = async (text: string, type: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedId(type);
+      setTimeout(() => setCopiedId(null), 2000);
+    } catch (err) {
+      console.error('Failed to copy to clipboard:', err);
+    }
+  };
+
   return (
     <div className="space-y-4 max-h-full overflow-y-auto">
       <div className="flex items-center justify-between">
@@ -330,6 +361,54 @@ const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({ objectId,
           <Trash2 className="h-4 w-4" />
         </button>
       </div>
+
+      {/* Object ID Section */}
+      <div className="bg-purple-50 dark:bg-purple-900/20 p-3 rounded-lg">
+        <div className="flex items-center justify-between mb-2">
+          <label className="text-sm font-medium text-purple-700 dark:text-purple-300">
+            ID de l'objet
+          </label>
+          <button
+            onClick={() => copyToClipboard(obj.id, 'full')}
+            className="flex items-center space-x-1 px-2 py-1 text-xs bg-purple-600 text-white rounded hover:bg-purple-700 transition-colors"
+          >
+            {copiedId === 'full' ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
+            <span>{copiedId === 'full' ? 'Copié!' : 'Copier'}</span>
+          </button>
+        </div>
+        <div className="font-mono text-sm text-purple-800 dark:text-purple-200 bg-white dark:bg-gray-800 p-2 rounded border break-all">
+          {obj.id}
+        </div>
+        <p className="text-xs text-purple-600 dark:text-purple-400 mt-1">
+          Utilisez cet ID pour référencer cet objet dans les conditions ou actions
+        </p>
+      </div>
+
+      {/* Available Objects List */}
+      {(obj.properties.actionType === 'conditional' || obj.properties.actionType === 'use_item' || obj.properties.actionType === 'sequence') && (
+        <div className="bg-blue-50 dark:bg-blue-900/20 p-3 rounded-lg">
+          <h4 className="text-sm font-medium text-blue-700 dark:text-blue-300 mb-2">
+            Objets disponibles dans cette scène
+          </h4>
+          <div className="space-y-1 max-h-32 overflow-y-auto">
+            {currentScene?.interactiveObjects
+              .filter(o => o.id !== obj.id)
+              .map((otherObj) => (
+                <div key={otherObj.id} className="flex items-center justify-between text-xs bg-white dark:bg-gray-800 p-2 rounded">
+                  <span className="text-gray-700 dark:text-gray-300 truncate">
+                    {otherObj.properties.name}
+                  </span>
+                  <button
+                    onClick={() => copyToClipboard(otherObj.id, otherObj.id)}
+                    className="flex items-center space-x-1 px-1 py-0.5 text-blue-600 hover:bg-blue-100 dark:hover:bg-blue-800/30 rounded transition-colors"
+                  >
+                    {copiedId === otherObj.id ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
+                  </button>
+                </div>
+              ))}
+          </div>
+        </div>
+      )}
 
       {localError && (
         <div className="text-red-600 dark:text-red-400 text-sm bg-red-50 dark:bg-red-900/20 p-2 rounded">
