@@ -1,6 +1,6 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { ArrowLeft, Plus, Save, Eye, Layers, Settings, Image, AlertCircle, X } from 'lucide-react';
+import { ArrowLeft, Plus, Save, Eye, Layers, Settings, Image, AlertCircle, X, Pencil } from 'lucide-react';
 import { useGameStore } from '../stores/gameStore';
 import { useAuthStore } from '../stores/authStore';
 import { SceneEditor } from '../components/Editor/SceneEditor';
@@ -16,6 +16,7 @@ export const Editor: React.FC = () => {
     createScene,
     setCurrentScene,
     updateGame,
+    updateScene,
     publishGame,
     deleteScene,
     isLoading,
@@ -25,6 +26,8 @@ export const Editor: React.FC = () => {
   } = useGameStore();
 
   const [showCreateSceneModal, setShowCreateSceneModal] = useState(false);
+  const [showEditSceneModal, setShowEditSceneModal] = useState(false);
+  const [editingScene, setEditingScene] = useState<{ id: string; name: string } | null>(null);
   const [newSceneData, setNewSceneData] = useState({ name: '', backgroundImage: '' });
   const [localError, setLocalError] = useState('');
   const [isCreatingScene, setIsCreatingScene] = useState(false);
@@ -91,6 +94,26 @@ export const Editor: React.FC = () => {
       setLocalError('Network error. Please check your connection.');
     } finally {
       setIsCreatingScene(false);
+    }
+  };
+
+  const handleEditScene = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingScene || !editingScene.name.trim()) return;
+
+    setLocalError('');
+
+    try {
+      const success = await updateScene(editingScene.id, { name: editingScene.name.trim() });
+
+      if (success) {
+        setEditingScene(null);
+        setShowEditSceneModal(false);
+      } else {
+        setLocalError('Failed to update scene. Please try again.');
+      }
+    } catch (err) {
+      setLocalError('Network error. Please check your connection.');
     }
   };
 
@@ -299,16 +322,29 @@ export const Editor: React.FC = () => {
                         {scene.interactiveObjects.length} objects
                       </div>
                     </button>
-                    <button
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        handleDeleteScene(scene.id);
-                      }}
-                      className="text-red-600 hover:text-red-800 ml-2"
-                      title="Delete scene"
-                    >
-                      <X className="h-4 w-4" />
-                    </button>
+                    <div className="flex space-x-2">
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setEditingScene({ id: scene.id, name: scene.name });
+                          setShowEditSceneModal(true);
+                        }}
+                        className="text-blue-600 hover:text-blue-800"
+                        title="Edit scene"
+                      >
+                        <Pencil className="h-4 w-4" />
+                      </button>
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleDeleteScene(scene.id);
+                        }}
+                        className="text-red-600 hover:text-red-800"
+                        title="Delete scene"
+                      >
+                        <X className="h-4 w-4" />
+                      </button>
+                    </div>
                   </div>
                 ))
               )}
@@ -501,6 +537,57 @@ export const Editor: React.FC = () => {
                   }}
                   disabled={isCreatingScene}
                   className="px-4 py-2 text-gray-600 dark:text-gray-300 hover:text-gray-800 dark:hover:text-white transition-colors disabled:opacity-50"
+                >
+                  Cancel
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {showEditSceneModal && editingScene && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white dark:bg-gray-800 rounded-xl shadow-xl max-w-md w-full p-6 animate-bounce-in">
+            <h3 className="text-xl font-semibold text-gray-900 dark:text-white mb-4">
+              Edit Scene
+            </h3>
+            <form onSubmit={handleEditScene} className="space-y-4">
+              <div>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                  Scene Name *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={editingScene.name}
+                  onChange={(e) => setEditingScene({ ...editingScene, name: e.target.value })}
+                  className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+                  placeholder="Enter scene name..."
+                />
+              </div>
+
+              {localError && (
+                <div className="text-red-600 dark:text-red-400 text-sm bg-red-50 dark:bg-red-900/20 p-2 rounded">
+                  {localError}
+                </div>
+              )}
+
+              <div className="flex items-center space-x-3 pt-4">
+                <button
+                  type="submit"
+                  className="flex-1 px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors"
+                >
+                  Update Scene
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowEditSceneModal(false);
+                    setLocalError('');
+                    setEditingScene(null);
+                  }}
+                  className="px-4 py-2 text-gray-600 dark:text-gray-300 hover:text-gray-800 dark:hover:text-white transition-colors"
                 >
                   Cancel
                 </button>
