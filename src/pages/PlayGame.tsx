@@ -5,6 +5,7 @@ import { usePlayerStore } from '../stores/playerStore';
 import { useAuthStore } from '../stores/authStore';
 import { GameEngine } from '../components/Game/GameEngine';
 import { AlertCircle, RefreshCw } from 'lucide-react';
+import type { Game } from '../types';
 
 export const PlayGame: React.FC = () => {
   const { gameId } = useParams<{ gameId: string }>();
