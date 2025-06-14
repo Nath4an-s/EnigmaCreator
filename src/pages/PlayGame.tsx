@@ -44,17 +44,22 @@ export const PlayGame: React.FC = () => {
           return;
         }
 
-        setGame(foundGame);
-
-        // Initialize player state
-        if (profile) {
-          await startGame(gameId, profile.id);
-        }
+        // On démarre le jeu et on récupère la scène de départ
+        const startingSceneId = await startGame(gameId, profile.id);
         
-        setLoading(false);
+        // Initialiser le jeu avec la bonne scène
+        const gameWithStartingScene = {
+          ...foundGame,
+          // Si une scène est sauvegardée, on l'utilise, sinon on prend la première
+          initialSceneId: startingSceneId || foundGame.scenes[0]?.id || ''
+        };
+
+        setGame(gameWithStartingScene as any); // Le "as any" est pour gérer l'ajout de initialSceneId
+        
       } catch (error) {
         console.error('Error loading game:', error);
         setError('Failed to load game. Please try again.');
+      } finally {
         setLoading(false);
       }
     };
