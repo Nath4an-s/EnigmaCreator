@@ -1,4 +1,4 @@
-import React, { useState, useCallback, useEffect } from 'react';
+import React, { useState, useCallback, useEffect, useMemo, useRef } from 'react';
 import { ArrowLeft, Package, MessageCircle, X } from 'lucide-react';
 import { usePlayerStore } from '../../stores/playerStore';
 import { useAuthStore } from '../../stores/authStore';
@@ -12,82 +12,117 @@ interface GameEngineProps {
 
 export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
   const { profile } = useAuthStore();
-
-  // Local state for the game session - no auto-save conflicts
+  
+  // Use refs to prevent unnecessary re-renders and state conflicts
+  const gameInitializedRef = useRef(false);
+  const inventoryRef = useRef<InventoryItem[]>([]);
+  const collectedObjectsRef = useRef<Set<string>>(new Set());
+  
+  // Local state for the game session - completely isolated from store
   const [inventory, setInventory] = useState<InventoryItem[]>([]);
   const [gameState, setGameState] = useState<Record<string, any>>({});
-  const [currentSceneId, setCurrentSceneId] = useState(game.scenes[0]?.id || '');
+  const [currentSceneId, setCurrentSceneId] = useState('');
   const [showInventory, setShowInventory] = useState(false);
   const [dialog, setDialog] = useState<{ message: string; title: string } | null>(null);
   const [collectedObjects, setCollectedObjects] = useState<Set<string>>(new Set());
-  const [gameInitialized, setGameInitialized] = useState(false);
 
-  // Initialize game once when component mounts
+  // Initialize game state ONCE when component mounts
   useEffect(() => {
-    if (game.id && !gameInitialized) {
-      console.log('Initializing game with empty inventory:', game.id);
+    if (game.id && !gameInitializedRef.current) {
+      console.log('🎮 Initializing fresh game session:', game.id);
       
-      // Always start with empty inventory for a fresh game experience
-      setInventory([]);
-      setGameState({});
-      setCollectedObjects(new Set());
-      
-      // Set the starting scene
+      // Reset all state to initial values
+      const initialInventory: InventoryItem[] = [];
+      const initialCollectedObjects = new Set<string>();
+      const initialGameState = {};
       const startingSceneId = game.scenes[0]?.id || '';
-      if (startingSceneId) {
-        setCurrentSceneId(startingSceneId);
-      }
       
-      setGameInitialized(true);
-      console.log('Game initialized with empty state');
+      // Update refs first to prevent race conditions
+      inventoryRef.current = initialInventory;
+      collectedObjectsRef.current = initialCollectedObjects;
+      gameInitializedRef.current = true;
+      
+      // Then update state
+      setInventory(initialInventory);
+      setGameState(initialGameState);
+      setCollectedObjects(initialCollectedObjects);
+      setCurrentSceneId(startingSceneId);
+      
+      console.log('✅ Game initialized with empty state');
     }
-  }, [game.id, gameInitialized]);
+  }, [game.id]); // Only depend on game.id
 
-  const currentScene = game.scenes.find(s => s.id === currentSceneId);
+  // Memoize current scene to prevent unnecessary recalculations
+  const currentScene = useMemo(() => {
+    return game.scenes.find(s => s.id === currentSceneId) || null;
+  }, [game.scenes, currentSceneId]);
 
-  // Local inventory management functions
+  // Stable inventory management functions using useCallback with proper dependencies
   const addToInventory = useCallback((item: InventoryItem) => {
-    if (!item || !item.id || !item.name) {
-      console.warn('Invalid item passed to addToInventory:', item);
+    if (!item?.id || !item?.name) {
+      console.warn('❌ Invalid item passed to addToInventory:', item);
       return;
     }
 
+    console.log('🎒 Attempting to add item:', item.id, item.name);
+
     setInventory(currentInventory => {
-      // Check if item already exists
-      const exists = currentInventory.some(existingItem => 
-        existingItem && existingItem.id === item.id
+      // Check if item already exists using ref for most current state
+      const existsInCurrent = currentInventory.some(existingItem => 
+        existingItem?.id === item.id
       );
       
-      if (!exists) {
-        const newItem = {
-          id: item.id,
-          name: item.name,
-          description: item.description || '',
-          icon: item.icon || '📦'
-        };
-        
-        console.log('Adding item to inventory:', newItem);
-        return [...currentInventory, newItem];
+      const existsInRef = inventoryRef.current.some(existingItem => 
+        existingItem?.id === item.id
+      );
+      
+      if (existsInCurrent || existsInRef) {
+        console.log('⚠️ Item already exists, skipping:', item.id);
+        return currentInventory;
       }
       
-      console.log('Item already exists in inventory:', item.id);
-      return currentInventory; // No change if item already exists
+      const newItem: InventoryItem = {
+        id: item.id,
+        name: item.name,
+        description: item.description || '',
+        icon: item.icon || '📦'
+      };
+      
+      const newInventory = [...currentInventory, newItem];
+      
+      // Update ref immediately to prevent race conditions
+      inventoryRef.current = newInventory;
+      
+      console.log('✅ Item added successfully:', newItem.id);
+      return newInventory;
     });
-  }, []);
+  }, []); // No dependencies needed since we use functional updates
 
-  const hasItem = useCallback((itemId: string) => {
+  const hasItem = useCallback((itemId: string): boolean => {
     if (!itemId) return false;
-    return inventory.some(item => item && item.id === itemId);
-  }, [inventory]);
+    
+    // Check both current state and ref for most accurate result
+    const inState = inventory.some(item => item?.id === itemId);
+    const inRef = inventoryRef.current.some(item => item?.id === itemId);
+    
+    return inState || inRef;
+  }, [inventory]); // Only depend on inventory state
 
   const updateGameState = useCallback((key: string, value: any) => {
     if (!key) return;
     setGameState(current => ({ ...current, [key]: value }));
-  }, []);
+  }, []); // No dependencies needed
 
+  // Stable object click handler
   const handleObjectClick = useCallback((obj: InteractiveObject) => {
-    // Check if object was already collected
-    if (obj.properties.actionType === 'collect' && collectedObjects.has(obj.id)) {
+    console.log('🖱️ Object clicked:', obj.id, obj.properties.name);
+    
+    // Check if object was already collected using both state and ref
+    const isCollectedInState = collectedObjects.has(obj.id);
+    const isCollectedInRef = collectedObjectsRef.current.has(obj.id);
+    
+    if (obj.properties.actionType === 'collect' && (isCollectedInState || isCollectedInRef)) {
+      console.log('⚠️ Object already collected:', obj.id);
       setDialog({ 
         title: 'Already collected', 
         message: `You already collected: ${obj.properties.name}` 
@@ -107,7 +142,7 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
       }
     }
 
-    // Execute action
+    // Execute action based on type
     switch (obj.properties.actionType) {
       case 'message':
         setDialog({
@@ -120,14 +155,17 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
         const itemId = obj.properties.collectibleId || obj.id;
         const itemName = obj.properties.name;
         
-        // Double check if item is already in inventory
-        if (hasItem(itemId)) {
+        // Triple check if item is already collected or in inventory
+        if (hasItem(itemId) || collectedObjects.has(obj.id) || collectedObjectsRef.current.has(obj.id)) {
+          console.log('⚠️ Item already collected/in inventory:', itemId);
           setDialog({ 
             title: 'Already collected', 
             message: `You already have: ${itemName}` 
           });
           return;
         }
+        
+        console.log('🎁 Collecting item:', itemId, itemName);
         
         const item: InventoryItem = {
           id: itemId,
@@ -136,9 +174,16 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
           icon: '📦',
         };
         
-        // Add to inventory and mark as collected
+        // Mark as collected FIRST to prevent double collection
+        const newCollectedObjects = new Set([...collectedObjects, obj.id]);
+        collectedObjectsRef.current = newCollectedObjects;
+        setCollectedObjects(newCollectedObjects);
+        
+        // Then add to inventory
         addToInventory(item);
-        setCollectedObjects(prev => new Set([...prev, obj.id]));
+        
+        // Update game state
+        updateGameState(`collected_${obj.id}`, true);
         
         setDialog({
           title: 'Item collected!',
@@ -185,10 +230,12 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
         });
         break;
     }
+  }, [collectedObjects, hasItem, addToInventory, updateGameState, game.scenes]);
 
-    // Update game state
-    updateGameState(`clicked_${obj.id}`, true);
-  }, [hasItem, addToInventory, updateGameState, collectedObjects, game.scenes]);
+  // Memoize valid inventory to prevent recalculation on every render
+  const validInventory = useMemo(() => {
+    return inventory.filter(item => item && item.id && item.name);
+  }, [inventory]);
 
   if (!currentScene) {
     return (
@@ -205,9 +252,6 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
       </div>
     );
   }
-
-  // Filter out any null/invalid items from inventory
-  const validInventory = inventory.filter(item => item && item.id && item.name);
 
   return (
     <div className="min-h-screen bg-gray-900 flex flex-col">
