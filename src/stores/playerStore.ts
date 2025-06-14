@@ -9,7 +9,7 @@ interface PlayerState {
   isLoading: boolean;
   
   // Game playing
-  startGame: (gameId: string) => void;
+  startGame: (gameId: string, userId: string) => Promise<string | null>;
   saveProgress: (sceneId: string, inventory: InventoryItem[], state: Record<string, any>) => Promise<boolean>;
   loadProgress: (gameId: string, userId: string) => Promise<void>;
   
@@ -30,13 +30,54 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
   currentGameId: null,
   isLoading: false,
 
-  startGame: (gameId) => {
-    set({
-      inventory: [],
-      gameState: {},
-      currentGameId: gameId,
-      isLoading: false,
-    });
+  startGame: async (gameId, userId) => {
+    try {
+      set({ isLoading: true });
+
+      // Always start with empty inventory and game state
+      set({
+        inventory: [],
+        gameState: {},
+        currentGameId: gameId,
+      });
+
+      // Check if there's existing progress
+      const { data: progress, error } = await supabase
+        .from('user_progress')
+        .select('*')
+        .eq('user_id', userId)
+        .eq('game_id', gameId)
+        .single();
+
+      let currentSceneId = null;
+
+      if (error && error.code === 'PGRST116') {
+        // No existing progress, create new record with empty state
+        const { error: insertError } = await supabase
+          .from('user_progress')
+          .insert({
+            user_id: userId,
+            game_id: gameId,
+            inventory: [],
+            game_state: {},
+          });
+
+        if (insertError) {
+          console.error('Error creating progress:', insertError);
+        }
+      } else if (!error && progress) {
+        // Existing progress found, but we still start with empty inventory
+        // Only restore the current scene
+        currentSceneId = progress.current_scene_id;
+      }
+
+      set({ isLoading: false });
+      return currentSceneId;
+    } catch (error) {
+      console.error('Error starting game:', error);
+      set({ isLoading: false });
+      return null;
+    }
   },
 
   saveProgress: async (sceneId, inventory, state) => {
@@ -82,12 +123,6 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
         console.error('Error saving progress:', error);
         return false;
       }
-
-      // Only update local state if save was successful
-      set({
-        inventory: validInventory,
-        gameState: state || {},
-      });
 
       return true;
     } catch (error) {

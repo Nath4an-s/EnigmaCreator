@@ -22,30 +22,66 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
   const [dialog, setDialog] = useState<{ message: string; title: string } | null>(null);
   const [collectedObjects, setCollectedObjects] = useState<Set<string>>(new Set());
   const [gameInitialized, setGameInitialized] = useState(false);
+  const [saveTimeout, setSaveTimeout] = useState<NodeJS.Timeout | null>(null);
 
   // Initialize game once when component mounts
   useEffect(() => {
-    if (game.id && !gameInitialized) {
-      startGame(game.id);
-      setGameInitialized(true);
-    }
-  }, [game.id, gameInitialized, startGame]);
+    const initializeGame = async () => {
+      if (game.id && profile && !gameInitialized) {
+        console.log('Initializing game:', game.id);
+        
+        // Start the game with empty inventory
+        const savedSceneId = await startGame(game.id, profile.id);
+        
+        // Set the starting scene (either saved scene or first scene)
+        const startingSceneId = savedSceneId || game.scenes[0]?.id || '';
+        if (startingSceneId) {
+          setCurrentSceneId(startingSceneId);
+        }
+        
+        setGameInitialized(true);
+        console.log('Game initialized with empty inventory');
+      }
+    };
+
+    initializeGame();
+  }, [game.id, profile?.id, gameInitialized, startGame]);
 
   const currentScene = game.scenes.find(s => s.id === currentSceneId);
 
-  // Auto-save progress with debouncing to prevent excessive saves
-  useEffect(() => {
+  // Debounced save function
+  const debouncedSave = useCallback(() => {
     if (!gameInitialized || !profile || !currentSceneId) return;
 
-    const timeoutId = setTimeout(() => {
+    // Clear existing timeout
+    if (saveTimeout) {
+      clearTimeout(saveTimeout);
+    }
+
+    // Set new timeout
+    const newTimeout = setTimeout(() => {
       saveProgress(currentSceneId, inventory, { 
         collectedObjects: Array.from(collectedObjects),
         ...getGameState() 
       });
-    }, 1000); // Debounce saves by 1 second
+    }, 2000); // Save after 2 seconds of inactivity
 
-    return () => clearTimeout(timeoutId);
-  }, [currentSceneId, inventory.length, collectedObjects.size, profile?.id, gameInitialized]);
+    setSaveTimeout(newTimeout);
+  }, [currentSceneId, inventory, collectedObjects, profile?.id, gameInitialized, saveProgress, getGameState, saveTimeout]);
+
+  // Auto-save when game state changes
+  useEffect(() => {
+    if (gameInitialized) {
+      debouncedSave();
+    }
+
+    // Cleanup timeout on unmount
+    return () => {
+      if (saveTimeout) {
+        clearTimeout(saveTimeout);
+      }
+    };
+  }, [inventory.length, collectedObjects.size, currentSceneId, gameInitialized, debouncedSave]);
 
   const handleObjectClick = useCallback((obj: InteractiveObject) => {
     // Check if object was already collected
@@ -98,7 +134,7 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
           icon: '📦',
         };
         
-        // Add to inventory and mark as collected in one atomic operation
+        // Add to inventory and mark as collected
         addToInventory(item);
         setCollectedObjects(prev => new Set([...prev, obj.id]));
         

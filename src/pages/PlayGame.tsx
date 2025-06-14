@@ -11,7 +11,7 @@ export const PlayGame: React.FC = () => {
   const { gameId } = useParams<{ gameId: string }>();
   const navigate = useNavigate();
   const { loadGame, clearError } = useGameStore();
-  const { startGame } = usePlayerStore();
+  const { resetGameState } = usePlayerStore();
   const { profile } = useAuthStore();
   const [game, setGame] = useState<Game | null>(null);
   const [loading, setLoading] = useState(true);
@@ -29,6 +29,9 @@ export const PlayGame: React.FC = () => {
         setError('');
         clearError();
         
+        // Reset any previous game state
+        resetGameState();
+        
         const foundGame = await loadGame(gameId);
         
         if (!foundGame) {
@@ -44,31 +47,23 @@ export const PlayGame: React.FC = () => {
           return;
         }
 
-        // On démarre le jeu et on récupère la scène de départ
-        const startingSceneId = await startGame(gameId, profile.id);
-        
-        // Initialiser le jeu avec la bonne scène
-        const gameWithStartingScene = {
-          ...foundGame,
-          // Si une scène est sauvegardée, on l'utilise, sinon on prend la première
-          initialSceneId: startingSceneId || foundGame.scenes[0]?.id || ''
-        };
-
-        setGame(gameWithStartingScene as any); // Le "as any" est pour gérer l'ajout de initialSceneId
+        setGame(foundGame);
+        setLoading(false);
         
       } catch (error) {
         console.error('Error loading game:', error);
         setError('Failed to load game. Please try again.');
-      } finally {
         setLoading(false);
       }
     };
 
     loadGameData();
-  }, [gameId, profile?.id]);
+  }, [gameId, profile?.id, loadGame, clearError, resetGameState, navigate]);
 
   const handleExit = () => {
-    window.location.reload();
+    // Reset game state when exiting
+    resetGameState();
+    navigate('/games');
   };
 
   const handleRetry = () => {
@@ -133,5 +128,5 @@ export const PlayGame: React.FC = () => {
     );
   }
 
-  return <GameEngine game={game} initialSceneId={game.initialSceneId} onExit={handleExit} />;
+  return <GameEngine game={game} onExit={handleExit} />;
 };
