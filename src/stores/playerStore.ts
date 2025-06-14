@@ -9,7 +9,7 @@ interface PlayerState {
   isLoading: boolean;
   
   // Game playing
-  startGame: (gameId: string, userId: string) => Promise<void>;
+  startGame: (gameId: string, userId: string) => Promise<string | null>;
   saveProgress: (sceneId: string, inventory: InventoryItem[], state: Record<string, any>) => Promise<boolean>;
   loadProgress: (gameId: string, userId: string) => Promise<void>;
   
@@ -32,7 +32,7 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
 
   startGame: async (gameId, userId) => {
     try {
-      set({ isLoading: true, currentGameId: gameId });
+      set({ isLoading: true, currentGameId: gameId, inventory: [], gamestate: {} });
 
       // Always reset inventory and game state when starting a game
       set({
