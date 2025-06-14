@@ -106,7 +106,7 @@ export const useGameStore = create<GameState>((set, get) => ({
         return null;
       }
       
-      const { data, error } = await supabase
+      let { data, error } = await supabase
         .from('games')
         .insert({
           title,
@@ -284,7 +284,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       }
 
       // Load game with scenes and interactive objects
-      const { data: gameData, error: gameError } = await supabase
+      let { data: gameData, error: gameError } = await supabase
         .from('games')
         .select(`
           *,
@@ -408,7 +408,7 @@ export const useGameStore = create<GameState>((set, get) => ({
         return null;
       }
       
-      const { data, error } = await supabase
+      let { data, error } = await supabase
         .from('scenes')
         .insert({
           game_id: gameId,
@@ -611,7 +611,7 @@ export const useGameStore = create<GameState>((set, get) => ({
         return false;
       }
       
-      const { data, error } = await supabase
+      let { data, error } = await supabase
         .from('interactive_objects')
         .insert({
           scene_id: sceneId,
@@ -865,7 +865,7 @@ export const useGameStore = create<GameState>((set, get) => ({
         query = query.eq('published', true);
       }
 
-      const { data, error } = await query.order('created_at', { ascending: false });
+      let { data, error } = await query.order('created_at', { ascending: false });
 
       if (error) {
         const canRetry = await handleAuthError(error, 'loadGames');
