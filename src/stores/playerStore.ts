@@ -63,78 +63,54 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
 },
 
   loadProgress: async (gameId, userId) => {
-    try {
-      set({ isLoading: true });
+  try {
+    set({ isLoading: true });
 
-      const { data, error } = await supabase
-        .from('user_progress')
-        .select('*')
-        .eq('user_id', userId)
-        .eq('game_id', gameId)
-        .maybeSingle();
+    const { data, error } = await supabase
+      .from('user_progress')
+      .select('*')
+      .eq('user_id', userId)
+      .eq('game_id', gameId)
+      .maybeSingle();
 
-      set({ isLoading: false });
+    set({ isLoading: false });
 
-      if (error) {
-        console.error('Error loading progress:', error);
-        return null;
-      }
-
-      // If no data found, return null (first time playing)
-      if (!data) {
-        console.log('📂 No saved progress found');
-        return null;
-      }
-
-      // Validate and clean inventory data from database
-      const rawInventory = Array.isArray(data.inventory) ? data.inventory : [];
-      const validInventory = rawInventory.filter(item => 
-        item && 
-        typeof item === 'object' && 
-        item.id && 
-        item.name &&
-        typeof item.id === 'string' &&
-        typeof item.name === 'string'
-      );
-
-      // Remove duplicates by ID
-      const uniqueInventory = validInventory.filter((item, index, arr) => 
-        arr.findIndex(i => i.id === item.id) === index
-      );
-
-      const cleanInventory = uniqueInventory.map(item => ({
-        id: item.id,
-        name: item.name,
-        description: item.description || '',
-        icon: item.icon || '📦'
-      }));
-
-      // Ensure collectedObjects is properly loaded
-      const gameState = data.game_state || {};
-      const collectedObjects = Array.isArray(gameState.collectedObjects) 
-        ? [...new Set(gameState.collectedObjects)] // Remove duplicates
-        : [];
-
-      console.log('📁 Loaded progress:', {
-        inventoryCount: cleanInventory.length,
-        collectedObjectsCount: collectedObjects.length,
-        currentScene: data.current_scene_id
-      });
-
-      return {
-        inventory: cleanInventory,
-        gameState: {
-          ...gameState,
-          collectedObjects
-        },
-        currentSceneId: data.current_scene_id
-      };
-    } catch (error) {
+    if (error) {
       console.error('Error loading progress:', error);
-      set({ isLoading: false });
       return null;
     }
-  },
+
+    // If no data found, return null (first time playing)
+    if (!data) {
+      console.log('📂 No saved progress found');
+      return null;
+    }
+
+    // Ensure collectedObjects is properly loaded
+    const gameState = data.game_state || {};
+    const collectedObjects = Array.isArray(gameState.collectedObjects) 
+      ? [...new Set(gameState.collectedObjects)] // Remove duplicates
+      : [];
+
+    console.log('📁 Loaded progress:', {
+      collectedObjectsCount: collectedObjects.length,
+      currentScene: data.current_scene_id
+    });
+
+    return {
+      inventory: [], // Always return empty inventory
+      gameState: {
+        ...gameState,
+        collectedObjects
+      },
+      currentSceneId: data.current_scene_id
+    };
+  } catch (error) {
+    console.error('Error loading progress:', error);
+    set({ isLoading: false });
+    return null;
+  }
+},
 
   resetGameState: () => {
     set({
