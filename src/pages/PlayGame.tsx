@@ -133,5 +133,5 @@ export const PlayGame: React.FC = () => {
     );
   }
 
-  return <GameEngine game={game} onExit={handleExit} />;
+  return <GameEngine game={game} initialSceneId={game.initialSceneId} onExit={handleExit} />;
 };
