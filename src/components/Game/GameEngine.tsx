@@ -23,6 +23,7 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
   const [collectedObjects, setCollectedObjects] = useState<Set<string>>(new Set());
   const [gameInitialized, setGameInitialized] = useState(false);
   const [saveTimeout, setSaveTimeout] = useState<NodeJS.Timeout | null>(null);
+  const [isCollecting, setIsCollecting] = useState(false);
 
   // Initialize game once when component mounts
   useEffect(() => {
@@ -49,29 +50,30 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
 
   const currentScene = game.scenes.find(s => s.id === currentSceneId);
 
-  // Debounced save function
+  // Debounced save function - only save when not actively collecting items
   const debouncedSave = useCallback(() => {
-    if (!gameInitialized || !profile || !currentSceneId) return;
+    if (!gameInitialized || !profile || !currentSceneId || isCollecting) return;
 
     // Clear existing timeout
     if (saveTimeout) {
       clearTimeout(saveTimeout);
     }
 
-    // Set new timeout
+    // Set new timeout with longer delay to prevent conflicts
     const newTimeout = setTimeout(() => {
+      console.log('Auto-saving progress...');
       saveProgress(currentSceneId, inventory, { 
         collectedObjects: Array.from(collectedObjects),
         ...getGameState() 
       });
-    }, 2000); // Save after 2 seconds of inactivity
+    }, 3000); // Increased to 3 seconds
 
     setSaveTimeout(newTimeout);
-  }, [currentSceneId, inventory, collectedObjects, profile?.id, gameInitialized, saveProgress, getGameState, saveTimeout]);
+  }, [currentSceneId, inventory, collectedObjects, profile?.id, gameInitialized, saveProgress, getGameState, saveTimeout, isCollecting]);
 
-  // Auto-save when game state changes
+  // Auto-save when game state changes, but not during item collection
   useEffect(() => {
-    if (gameInitialized) {
+    if (gameInitialized && !isCollecting) {
       debouncedSave();
     }
 
@@ -81,9 +83,12 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
         clearTimeout(saveTimeout);
       }
     };
-  }, [inventory.length, collectedObjects.size, currentSceneId, gameInitialized, debouncedSave]);
+  }, [inventory.length, collectedObjects.size, currentSceneId, gameInitialized, debouncedSave, isCollecting]);
 
   const handleObjectClick = useCallback((obj: InteractiveObject) => {
+    // Prevent multiple rapid clicks
+    if (isCollecting) return;
+
     // Check if object was already collected
     if (obj.properties.actionType === 'collect' && collectedObjects.has(obj.id)) {
       setDialog({ 
@@ -115,6 +120,9 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
         break;
 
       case 'collect':
+        // Set collecting flag to prevent auto-save conflicts
+        setIsCollecting(true);
+        
         const itemId = obj.properties.collectibleId || obj.id;
         const itemName = obj.properties.name;
         
@@ -124,6 +132,7 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
             title: 'Already collected', 
             message: `You already have: ${itemName}` 
           });
+          setIsCollecting(false);
           return;
         }
         
@@ -148,6 +157,11 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
           spread: 70,
           origin: { y: 0.6 }
         });
+
+        // Clear collecting flag after a short delay
+        setTimeout(() => {
+          setIsCollecting(false);
+        }, 1000);
         break;
 
       case 'scene_change':
@@ -186,7 +200,7 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
 
     // Update game state
     updateGameState(`clicked_${obj.id}`, true);
-  }, [hasItem, addToInventory, updateGameState, collectedObjects, game.scenes]);
+  }, [hasItem, addToInventory, updateGameState, collectedObjects, game.scenes, isCollecting]);
 
   if (!currentScene) {
     return (
@@ -260,6 +274,8 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
                     obj.shape === 'circle' ? 'rounded-full' : 'rounded'
                   } cursor-pointer ${
                     isCollected ? 'opacity-30 pointer-events-none' : ''
+                  } ${
+                    isCollecting ? 'pointer-events-none' : ''
                   }`}
                   style={{
                     left: obj.x,
@@ -269,7 +285,7 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
                   }}
                   onClick={() => handleObjectClick(obj)}
                   title={isCollected ? `${obj.properties.name} (collected)` : obj.properties.name}
-                  disabled={isCollected}
+                  disabled={isCollected || isCollecting}
                 />
               );
             })}
@@ -278,6 +294,13 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
             <div className="absolute top-4 left-4 bg-black/50 text-white px-3 py-1 rounded-lg">
               {currentScene.name}
             </div>
+
+            {/* Collecting indicator */}
+            {isCollecting && (
+              <div className="absolute top-4 right-4 bg-primary-600/80 text-white px-3 py-1 rounded-lg">
+                Collecting item...
+              </div>
+            )}
           </div>
         </div>
 
