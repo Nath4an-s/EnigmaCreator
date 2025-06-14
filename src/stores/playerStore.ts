@@ -1,3 +1,5 @@
+// src/stores/playerStore.ts
+
 import { create } from 'zustand';
 import { supabase } from '../lib/supabase';
 import type { InventoryItem } from '../types';
@@ -9,7 +11,7 @@ interface PlayerState {
   isLoading: boolean;
   
   // Game playing
-  startGame: (gameId: string, userId: string) => Promise<string | null>;
+  startGame: (gameId: string) => void;
   saveProgress: (sceneId: string, inventory: InventoryItem[], state: Record<string, any>) => Promise<boolean>;
   loadProgress: (gameId: string, userId: string) => Promise<void>;
   
@@ -30,51 +32,14 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
   currentGameId: null,
   isLoading: false,
 
-  startGame: async (gameId, userId) => {
-    try {
-      set({ isLoading: true, currentGameId: gameId, inventory: [], gamestate: {} });
-
-      // 1. Tenter de charger une progression existante
-      const { data: progress, error: loadError } = await supabase
-        .from('user_progress')
-        .select('*')
-        .eq('user_id', userId)
-        .eq('game_id', gameId)
-        .single();
-
-      if (loadError && loadError.code !== 'PGRST116') { // PGRST116 = no rows found, ce qui est normal s'il n'y a pas de sauvegarde
-        console.error('Error loading progress on start:', loadError);
-        // On continue avec un état vide
-      }
-
-      // Si une progression existe, on l'utilise
-      if (progress) {
-        const validInventory = (progress.inventory || []).filter(
-          (item: any) => item && item.id && item.name
-        );
-        set({
-          inventory: validInventory,
-          gameState: progress.game_state || {},
-          isLoading: false,
-        });
-        // Renvoie l'ID de la dernière scène sauvegardée
-        return progress.current_scene_id;
-      }
-
-      // 2. Si aucune progression n'existe, on initialise
-      set({
-        inventory: [],
-        gameState: {},
-        isLoading: false,
-      });
-
-      // Renvoie null car c'est une nouvelle partie
-      return null;
-    } catch (error) {
-      console.error('Error starting game:', error);
-      set({ isLoading: false });
-      return null;
-    }
+  // Fonction simplifiée pour démarrer/réinitialiser une partie
+  startGame: (gameId) => {
+    set({
+      inventory: [],
+      gameState: {},
+      currentGameId: gameId,
+      isLoading: false,
+    });
   },
 
   saveProgress: async (sceneId, inventory, state) => {
@@ -85,13 +50,8 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) return false;
 
-      // Filter out null/undefined items and ensure all items have required properties
       const validInventory = inventory.filter(item => 
-        item && 
-        item !== null && 
-        item !== undefined && 
-        item.id && 
-        item.name
+        item && item.id && item.name
       );
 
       const { error } = await supabase
@@ -100,7 +60,7 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
           user_id: user.id,
           game_id: currentGameId,
           current_scene_id: sceneId,
-          inventory: validInventory, // Save the full InventoryItem objects
+          inventory: validInventory,
           game_state: state,
           last_played: new Date().toISOString(),
         }, { 
@@ -136,19 +96,15 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
         .single();
 
       if (error) {
-        console.error('Error loading progress:', error);
+        if (error.code !== 'PGRST116') { // Ignore "no rows found" error
+          console.error('Error loading progress:', error);
+        }
         set({ isLoading: false });
         return;
       }
 
-      // Filter and validate inventory items
       const validInventory = (data.inventory || []).filter(item => 
-        item && 
-        item !== null && 
-        item !== undefined && 
-        typeof item === 'object' &&
-        item.id && 
-        item.name
+        item && typeof item === 'object' && item.id && item.name
       );
 
       set({
@@ -164,17 +120,13 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
   },
 
   addToInventory: (item) => {
-    // Only add valid items to inventory and prevent duplicates
-    if (item && item !== null && item !== undefined && item.id && item.name) {
+    if (item && item.id && item.name) {
       set(state => {
-        // Check if item already exists
         const exists = state.inventory.some(existingItem => existingItem.id === item.id);
         if (!exists) {
-          return {
-            inventory: [...state.inventory, item],
-          };
+          return { inventory: [...state.inventory, item] };
         }
-        return state; // Don't add if already exists
+        return state;
       });
     }
   },
