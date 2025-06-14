@@ -16,6 +16,7 @@ interface AuthState {
   isAuthenticated: boolean;
   isLoading: boolean;
   error: string | null;
+  sessionChecked: boolean;
   login: (email: string, password: string) => Promise<{ success: boolean; error?: string }>;
   register: (username: string, email: string, password: string, role: 'creator' | 'player') => Promise<{ success: boolean; error?: string }>;
   logout: () => Promise<void>;
@@ -24,6 +25,7 @@ interface AuthState {
   initialize: () => Promise<void>;
   clearError: () => void;
   refreshSession: () => Promise<void>;
+  checkSession: () => Promise<boolean>;
 }
 
 export const useAuthStore = create<AuthState>()(
@@ -34,15 +36,117 @@ export const useAuthStore = create<AuthState>()(
       isAuthenticated: false,
       isLoading: true,
       error: null,
+      sessionChecked: false,
 
       clearError: () => set({ error: null }),
 
-      refreshSession: async () => {
+      checkSession: async () => {
         try {
+          console.log('🔍 Checking session validity...');
+          
           const { data: { session }, error } = await supabase.auth.getSession();
           
           if (error) {
-            console.error('Session refresh error:', error);
+            console.error('❌ Session check error:', error);
+            set({ 
+              user: null, 
+              profile: null, 
+              isAuthenticated: false, 
+              error: 'Session expired. Please log in again.',
+              sessionChecked: true
+            });
+            return false;
+          }
+
+          if (!session?.user) {
+            console.log('❌ No valid session found');
+            set({ 
+              user: null, 
+              profile: null, 
+              isAuthenticated: false,
+              sessionChecked: true
+            });
+            return false;
+          }
+
+          // Check if token is close to expiring (within 5 minutes)
+          const expiresAt = session.expires_at;
+          const now = Math.floor(Date.now() / 1000);
+          const timeUntilExpiry = expiresAt ? expiresAt - now : 0;
+          
+          console.log(`⏰ Session expires in ${timeUntilExpiry} seconds`);
+          
+          if (timeUntilExpiry < 300) { // Less than 5 minutes
+            console.log('🔄 Session expiring soon, refreshing...');
+            const { data: refreshData, error: refreshError } = await supabase.auth.refreshSession();
+            
+            if (refreshError) {
+              console.error('❌ Session refresh failed:', refreshError);
+              set({ 
+                user: null, 
+                profile: null, 
+                isAuthenticated: false, 
+                error: 'Session expired. Please log in again.',
+                sessionChecked: true
+              });
+              return false;
+            }
+            
+            if (refreshData.session) {
+              console.log('✅ Session refreshed successfully');
+            }
+          }
+
+          // Verify profile still exists and is accessible
+          const { data: profile, error: profileError } = await supabase
+            .from('profiles')
+            .select('*')
+            .eq('id', session.user.id)
+            .single();
+
+          if (profileError) {
+            console.error('❌ Profile fetch error during session check:', profileError);
+            set({ 
+              user: null, 
+              profile: null, 
+              isAuthenticated: false, 
+              error: 'Failed to load profile. Please log in again.',
+              sessionChecked: true
+            });
+            return false;
+          }
+
+          console.log('✅ Session is valid');
+          set({
+            user: session.user,
+            profile,
+            isAuthenticated: true,
+            error: null,
+            sessionChecked: true
+          });
+          
+          return true;
+        } catch (error) {
+          console.error('❌ Session check failed:', error);
+          set({ 
+            user: null, 
+            profile: null, 
+            isAuthenticated: false, 
+            error: 'Connection error. Please check your internet connection.',
+            sessionChecked: true
+          });
+          return false;
+        }
+      },
+
+      refreshSession: async () => {
+        try {
+          console.log('🔄 Manually refreshing session...');
+          
+          const { data: { session }, error } = await supabase.auth.refreshSession();
+          
+          if (error) {
+            console.error('❌ Manual session refresh error:', error);
             set({ 
               user: null, 
               profile: null, 
@@ -61,11 +165,12 @@ export const useAuthStore = create<AuthState>()(
               .single();
 
             if (profileError) {
-              console.error('Profile fetch error:', profileError);
+              console.error('❌ Profile fetch error during refresh:', profileError);
               set({ error: 'Failed to load profile data' });
               return;
             }
 
+            console.log('✅ Session refreshed manually');
             set({
               user: session.user,
               profile,
@@ -74,7 +179,7 @@ export const useAuthStore = create<AuthState>()(
             });
           }
         } catch (error) {
-          console.error('Refresh session error:', error);
+          console.error('❌ Manual refresh session error:', error);
           set({ 
             user: null, 
             profile: null, 
@@ -91,15 +196,31 @@ export const useAuthStore = create<AuthState>()(
           const { data: { session }, error: sessionError } = await supabase.auth.getSession();
           
           if (sessionError) {
-            console.error('Session error:', sessionError);
+            console.error('❌ Session initialization error:', sessionError);
             set({ 
               isLoading: false, 
-              error: 'Failed to initialize session' 
+              error: 'Failed to initialize session',
+              sessionChecked: true
             });
             return;
           }
           
           if (session?.user) {
+            // Check token expiry
+            const expiresAt = session.expires_at;
+            const now = Math.floor(Date.now() / 1000);
+            const timeUntilExpiry = expiresAt ? expiresAt - now : 0;
+            
+            if (timeUntilExpiry <= 0) {
+              console.log('❌ Session already expired');
+              set({ 
+                isLoading: false,
+                error: 'Session expired. Please log in again.',
+                sessionChecked: true
+              });
+              return;
+            }
+
             // Fetch profile with retry logic
             let retries = 3;
             let profile = null;
@@ -112,7 +233,7 @@ export const useAuthStore = create<AuthState>()(
                 .single();
 
               if (profileError) {
-                console.error('Profile fetch error:', profileError);
+                console.error('❌ Profile fetch error:', profileError);
                 retries--;
                 if (retries > 0) {
                   await new Promise(resolve => setTimeout(resolve, 1000));
@@ -125,7 +246,8 @@ export const useAuthStore = create<AuthState>()(
             if (!profile) {
               set({ 
                 isLoading: false, 
-                error: 'Failed to load profile. Please try refreshing the page.' 
+                error: 'Failed to load profile. Please try refreshing the page.',
+                sessionChecked: true
               });
               return;
             }
@@ -136,17 +258,19 @@ export const useAuthStore = create<AuthState>()(
               isAuthenticated: true,
               isLoading: false,
               error: null,
+              sessionChecked: true
             });
           } else {
             set({ 
               isLoading: false,
               error: null,
+              sessionChecked: true
             });
           }
 
           // Listen for auth changes with better error handling
           supabase.auth.onAuthStateChange(async (event, session) => {
-            console.log('Auth state change:', event);
+            console.log('🔄 Auth state change:', event);
             
             if (event === 'SIGNED_IN' && session?.user) {
               try {
@@ -157,7 +281,7 @@ export const useAuthStore = create<AuthState>()(
                   .single();
 
                 if (profileError) {
-                  console.error('Profile fetch error on sign in:', profileError);
+                  console.error('❌ Profile fetch error on sign in:', profileError);
                   set({ error: 'Failed to load profile data' });
                   return;
                 }
@@ -167,9 +291,10 @@ export const useAuthStore = create<AuthState>()(
                   profile,
                   isAuthenticated: true,
                   error: null,
+                  sessionChecked: true
                 });
               } catch (error) {
-                console.error('Error handling sign in:', error);
+                console.error('❌ Error handling sign in:', error);
                 set({ error: 'Failed to complete sign in' });
               }
             } else if (event === 'SIGNED_OUT') {
@@ -178,19 +303,39 @@ export const useAuthStore = create<AuthState>()(
                 profile: null,
                 isAuthenticated: false,
                 error: null,
+                sessionChecked: true
               });
             } else if (event === 'TOKEN_REFRESHED') {
+              console.log('✅ Token refreshed automatically');
               // Session was refreshed, update if needed
               if (session?.user && !get().user) {
                 get().refreshSession();
               }
             }
           });
+
+          // Set up visibility change listener to check session when tab becomes active
+          document.addEventListener('visibilitychange', () => {
+            if (!document.hidden && get().isAuthenticated) {
+              console.log('👁️ Tab became visible, checking session...');
+              get().checkSession();
+            }
+          });
+
+          // Set up periodic session check (every 5 minutes)
+          setInterval(() => {
+            if (get().isAuthenticated) {
+              console.log('⏰ Periodic session check...');
+              get().checkSession();
+            }
+          }, 5 * 60 * 1000); // 5 minutes
+
         } catch (error) {
-          console.error('Auth initialization error:', error);
+          console.error('❌ Auth initialization error:', error);
           set({ 
             isLoading: false, 
-            error: 'Failed to initialize authentication' 
+            error: 'Failed to initialize authentication',
+            sessionChecked: true
           });
         }
       },
@@ -217,7 +362,7 @@ export const useAuthStore = create<AuthState>()(
               .single();
 
             if (profileError) {
-              console.error('Profile fetch error:', profileError);
+              console.error('❌ Profile fetch error:', profileError);
               set({ error: 'Failed to load profile data' });
               return { success: false, error: 'Failed to load profile data' };
             }
@@ -227,6 +372,7 @@ export const useAuthStore = create<AuthState>()(
               profile,
               isAuthenticated: true,
               error: null,
+              sessionChecked: true
             });
           }
 
@@ -270,7 +416,7 @@ export const useAuthStore = create<AuthState>()(
               .single();
 
             if (profileError) {
-              console.error('Profile fetch error after registration:', profileError);
+              console.error('❌ Profile fetch error after registration:', profileError);
               // Profile might not be created yet, create a temporary one
               const tempProfile: Profile = {
                 id: data.user.id,
@@ -284,6 +430,7 @@ export const useAuthStore = create<AuthState>()(
                 profile: tempProfile,
                 isAuthenticated: true,
                 error: null,
+                sessionChecked: true
               });
             } else {
               set({
@@ -291,6 +438,7 @@ export const useAuthStore = create<AuthState>()(
                 profile,
                 isAuthenticated: true,
                 error: null,
+                sessionChecked: true
               });
             }
           }
@@ -311,15 +459,17 @@ export const useAuthStore = create<AuthState>()(
             profile: null,
             isAuthenticated: false,
             error: null,
+            sessionChecked: true
           });
         } catch (error) {
-          console.error('Logout error:', error);
+          console.error('❌ Logout error:', error);
           // Force logout even if there's an error
           set({
             user: null,
             profile: null,
             isAuthenticated: false,
             error: null,
+            sessionChecked: true
           });
         }
       },
@@ -381,6 +531,7 @@ export const useAuthStore = create<AuthState>()(
       partialize: (state) => ({
         // Don't persist sensitive data, only basic state
         isAuthenticated: state.isAuthenticated,
+        sessionChecked: state.sessionChecked,
       }),
     }
   )
