@@ -17,6 +17,7 @@ interface AuthState {
   isLoading: boolean;
   error: string | null;
   sessionChecked: boolean;
+  isCheckingSession: boolean; // Add flag to prevent multiple checks
   login: (email: string, password: string) => Promise<{ success: boolean; error?: string }>;
   register: (username: string, email: string, password: string, role: 'creator' | 'player') => Promise<{ success: boolean; error?: string }>;
   logout: () => Promise<void>;
@@ -37,12 +38,22 @@ export const useAuthStore = create<AuthState>()(
       isLoading: true,
       error: null,
       sessionChecked: false,
+      isCheckingSession: false,
 
       clearError: () => set({ error: null }),
 
       checkSession: async () => {
+        const state = get();
+        
+        // Prevent multiple simultaneous checks
+        if (state.isCheckingSession) {
+          console.log('🔄 Session check already in progress, skipping...');
+          return state.isAuthenticated;
+        }
+
         try {
           console.log('🔍 Checking session validity...');
+          set({ isCheckingSession: true });
           
           const { data: { session }, error } = await supabase.auth.getSession();
           
@@ -54,7 +65,8 @@ export const useAuthStore = create<AuthState>()(
               isAuthenticated: false, 
               error: 'Session expired. Please log in again.',
               sessionChecked: true,
-              isLoading: false
+              isLoading: false,
+              isCheckingSession: false
             });
             return false;
           }
@@ -67,7 +79,8 @@ export const useAuthStore = create<AuthState>()(
               isAuthenticated: false,
               sessionChecked: true,
               isLoading: false,
-              error: null
+              error: null,
+              isCheckingSession: false
             });
             return false;
           }
@@ -91,13 +104,16 @@ export const useAuthStore = create<AuthState>()(
                 isAuthenticated: false, 
                 error: 'Session expired. Please log in again.',
                 sessionChecked: true,
-                isLoading: false
+                isLoading: false,
+                isCheckingSession: false
               });
               return false;
             }
             
             if (refreshData.session) {
               console.log('✅ Session refreshed successfully');
+              // Update session reference
+              session = refreshData.session;
             }
           }
 
@@ -116,7 +132,8 @@ export const useAuthStore = create<AuthState>()(
               isAuthenticated: false, 
               error: 'Failed to load profile. Please log in again.',
               sessionChecked: true,
-              isLoading: false
+              isLoading: false,
+              isCheckingSession: false
             });
             return false;
           }
@@ -128,7 +145,8 @@ export const useAuthStore = create<AuthState>()(
             isAuthenticated: true,
             error: null,
             sessionChecked: true,
-            isLoading: false
+            isLoading: false,
+            isCheckingSession: false
           });
           
           return true;
@@ -140,15 +158,25 @@ export const useAuthStore = create<AuthState>()(
             isAuthenticated: false, 
             error: 'Connection error. Please check your internet connection.',
             sessionChecked: true,
-            isLoading: false
+            isLoading: false,
+            isCheckingSession: false
           });
           return false;
         }
       },
 
       refreshSession: async () => {
+        const state = get();
+        
+        // Prevent multiple simultaneous refreshes
+        if (state.isCheckingSession) {
+          console.log('🔄 Session operation already in progress, skipping refresh...');
+          return;
+        }
+
         try {
           console.log('🔄 Manually refreshing session...');
+          set({ isCheckingSession: true });
           
           const { data: { session }, error } = await supabase.auth.refreshSession();
           
@@ -159,7 +187,8 @@ export const useAuthStore = create<AuthState>()(
               profile: null, 
               isAuthenticated: false, 
               error: 'Session expired. Please log in again.',
-              isLoading: false
+              isLoading: false,
+              isCheckingSession: false
             });
             return;
           }
@@ -174,7 +203,10 @@ export const useAuthStore = create<AuthState>()(
 
             if (profileError) {
               console.error('❌ Profile fetch error during refresh:', profileError);
-              set({ error: 'Failed to load profile data' });
+              set({ 
+                error: 'Failed to load profile data',
+                isCheckingSession: false
+              });
               return;
             }
 
@@ -184,6 +216,8 @@ export const useAuthStore = create<AuthState>()(
               profile,
               isAuthenticated: true,
               error: null,
+              isLoading: false,
+              isCheckingSession: false
             });
           }
         } catch (error) {
@@ -192,7 +226,9 @@ export const useAuthStore = create<AuthState>()(
             user: null, 
             profile: null, 
             isAuthenticated: false, 
-            error: 'Connection error. Please check your internet connection.'
+            error: 'Connection error. Please check your internet connection.',
+            isLoading: false,
+            isCheckingSession: false
           });
         }
       },
@@ -200,7 +236,7 @@ export const useAuthStore = create<AuthState>()(
       initialize: async () => {
         try {
           console.log('🚀 Initializing authentication...');
-          set({ isLoading: true, error: null });
+          set({ isLoading: true, error: null, isCheckingSession: false });
           
           const { data: { session }, error: sessionError } = await supabase.auth.getSession();
           
@@ -332,7 +368,8 @@ export const useAuthStore = create<AuthState>()(
                 isAuthenticated: false,
                 error: null,
                 sessionChecked: true,
-                isLoading: false
+                isLoading: false,
+                isCheckingSession: false
               });
             } else if (event === 'TOKEN_REFRESHED') {
               console.log('✅ Token refreshed automatically');
@@ -343,28 +380,42 @@ export const useAuthStore = create<AuthState>()(
             }
           });
 
-          // Set up visibility change listener to check session when tab becomes active
+          // Set up visibility change listener with debouncing
+          let visibilityTimeout: NodeJS.Timeout | null = null;
+          
           const handleVisibilityChange = () => {
-            if (!document.hidden && get().isAuthenticated) {
-              console.log('👁️ Tab became visible, checking session...');
-              get().checkSession();
+            if (!document.hidden && get().isAuthenticated && !get().isCheckingSession) {
+              // Clear any existing timeout
+              if (visibilityTimeout) {
+                clearTimeout(visibilityTimeout);
+              }
+              
+              // Debounce the session check
+              visibilityTimeout = setTimeout(() => {
+                console.log('👁️ Tab became visible, checking session...');
+                get().checkSession();
+              }, 500); // Wait 500ms before checking
             }
           };
           
           document.addEventListener('visibilitychange', handleVisibilityChange);
 
-          // Set up periodic session check (every 5 minutes)
+          // Set up periodic session check (every 10 minutes instead of 5)
           const intervalId = setInterval(() => {
-            if (get().isAuthenticated) {
+            const state = get();
+            if (state.isAuthenticated && !state.isCheckingSession) {
               console.log('⏰ Periodic session check...');
               get().checkSession();
             }
-          }, 5 * 60 * 1000); // 5 minutes
+          }, 10 * 60 * 1000); // 10 minutes
 
           // Cleanup function (though it won't be called in this context)
           return () => {
             subscription?.unsubscribe();
             document.removeEventListener('visibilitychange', handleVisibilityChange);
+            if (visibilityTimeout) {
+              clearTimeout(visibilityTimeout);
+            }
             clearInterval(intervalId);
           };
 
@@ -376,7 +427,8 @@ export const useAuthStore = create<AuthState>()(
             sessionChecked: true,
             user: null,
             profile: null,
-            isAuthenticated: false
+            isAuthenticated: false,
+            isCheckingSession: false
           });
         }
       },
@@ -504,7 +556,8 @@ export const useAuthStore = create<AuthState>()(
             isAuthenticated: false,
             error: null,
             sessionChecked: true,
-            isLoading: false
+            isLoading: false,
+            isCheckingSession: false
           });
         } catch (error) {
           console.error('❌ Logout error:', error);
@@ -515,7 +568,8 @@ export const useAuthStore = create<AuthState>()(
             isAuthenticated: false,
             error: null,
             sessionChecked: true,
-            isLoading: false
+            isLoading: false,
+            isCheckingSession: false
           });
         }
       },
