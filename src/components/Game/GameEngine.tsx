@@ -12,72 +12,36 @@ interface GameEngineProps {
 
 export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
   const { profile } = useAuthStore();
-  const { saveProgress, loadProgress } = usePlayerStore();
+  const { saveProgress } = usePlayerStore();
   
-  // Single source of truth for game session - completely isolated
+  // Single source of truth for game session - always start fresh
   const [gameSession, setGameSession] = useState(() => ({
     inventory: [] as InventoryItem[],
     gameState: {} as Record<string, any>,
     collectedObjects: new Set<string>(),
     currentSceneId: game.scenes[0]?.id || '',
-    initialized: false
+    initialized: true // Always start initialized
   }));
   
   const [showInventory, setShowInventory] = useState(false);
   const [dialog, setDialog] = useState<{ message: string; title: string } | null>(null);
   
-  // Use ref to prevent double initialization and track save state
-  const initRef = useRef(false);
+  // Use ref to track save state
   const saveTimeoutRef = useRef<NodeJS.Timeout | null>(null);
-  const lastSavedStateRef = useRef<string>(''); // Track last saved state to prevent unnecessary saves
+  const lastSavedStateRef = useRef<string>('');
 
-  // Initialize game session ONCE - load saved progress if available
+  // Initialize game session - always start fresh, no loading
   useEffect(() => {
-    if (!initRef.current && game.id && profile) {
-      console.log('🎮 Initializing game session for:', game.title);
-      
-      const initializeGame = async () => {
-        try {
-          // Try to load existing progress
-          const savedProgress = await loadProgress(game.id, profile.id);
-          
-          if (savedProgress) {
-            console.log('📁 Loading saved progress:', savedProgress);
-            
-            setGameSession({
-              inventory: [], // Always start with empty inventory
-              gameState: savedProgress.gameState || {},
-              collectedObjects: new Set(), // Always start with empty collected objects
-              currentSceneId: savedProgress.currentSceneId || game.scenes[0]?.id || '',
-              initialized: true
-            });
-          } else {
-            console.log('🆕 Starting fresh game session');
-            setGameSession({
-              inventory: [],
-              gameState: {},
-              collectedObjects: new Set(),
-              currentSceneId: game.scenes[0]?.id || '',
-              initialized: true
-            });
-          }
-        } catch (error) {
-          console.error('❌ Error loading progress:', error);
-          // Fallback to fresh session
-          setGameSession({
-            inventory: [],
-            gameState: {},
-            collectedObjects: new Set(),
-            currentSceneId: game.scenes[0]?.id || '',
-            initialized: true
-          });
-        }
-      };
-      
-      initializeGame();
-      initRef.current = true;
-    }
-  }, [game.id, game.title, game.scenes, profile, loadProgress]);
+    console.log('🎮 Starting fresh game session for:', game.title);
+    
+    setGameSession({
+      inventory: [],
+      gameState: {},
+      collectedObjects: new Set(),
+      currentSceneId: game.scenes[0]?.id || '',
+      initialized: true
+    });
+  }, [game.id, game.title, game.scenes]);
 
   // Memoize current scene
   const currentScene = useMemo(() => {
@@ -130,7 +94,7 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
       } catch (error) {
         console.error('❌ Error saving progress:', error);
       }
-    }, 2000); // Increased delay to 2 seconds to prevent rapid saves
+    }, 2000);
   }, [gameSession, profile, game.id, saveProgress, createStateHash]);
 
   // Trigger save when game state changes - but with better control
@@ -194,6 +158,7 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
           title: obj.properties.name,
           message: obj.properties.dialogText || 'No message set.',
         });
+        updateGameState(`clicked_${obj.id}`, true);
         break;
 
       case 'collect':
@@ -269,6 +234,7 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
             message: 'No target scene specified.',
           });
         }
+        updateGameState(`clicked_${obj.id}`, true);
         break;
 
       case 'dialog':
@@ -398,7 +364,7 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
               ) : (
                 gameSession.inventory.map((item, index) => (
                   <div
-                    key={`${item.id}-${index}`} // Use index as additional key to prevent React key conflicts
+                    key={`${item.id}-${index}`}
                     className="flex items-center space-x-3 p-3 bg-gray-700 rounded-lg hover:bg-gray-600 transition-colors"
                   >
                     <span className="text-2xl">{item.icon}</span>
