@@ -31,7 +31,7 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
   const saveTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const lastSavedStateRef = useRef<string>(''); // Track last saved state to prevent unnecessary saves
 
-  // Initialize game session ONCE - load saved progress if available
+// Initialize game session ONCE - load saved progress if available
 useEffect(() => {
   if (!initRef.current && game.id && profile) {
     console.log('🎮 Initializing game session for:', game.title);
@@ -43,17 +43,11 @@ useEffect(() => {
         
         if (savedProgress) {
           console.log('📁 Loading saved progress:', savedProgress);
-          // Ensure Set is properly reconstructed
-          const collectedObjectsSet = new Set(
-            Array.isArray(savedProgress.gameState?.collectedObjects) 
-              ? savedProgress.gameState.collectedObjects 
-              : []
-          );
           
           setGameSession({
             inventory: [], // Always start with empty inventory
             gameState: savedProgress.gameState || {},
-            collectedObjects: collectedObjectsSet,
+            collectedObjects: new Set(), // Always start with empty collected objects
             currentSceneId: savedProgress.currentSceneId || game.scenes[0]?.id || '',
             initialized: true
           });
