@@ -1,6 +1,5 @@
 import { create } from 'zustand';
-import { supabase, withRetry } from '../lib/supabase';
-import { useAuthStore } from './authStore';
+import { supabase } from '../lib/supabase';
 import type { Game, Scene, InteractiveObject } from '../types';
 
 interface GameState {
@@ -35,56 +34,6 @@ interface GameState {
   resetStore: () => void;
 }
 
-// Helper function to check session before operations
-const checkSessionBeforeOperation = async (): Promise<boolean> => {
-  const authStore = useAuthStore.getState();
-  
-  // Always check session validity before operations
-  console.log('🔍 Checking session before operation...');
-  const isValid = await authStore.checkSession();
-  
-  if (!isValid) {
-    console.log('❌ Session validation failed');
-    return false;
-  }
-  
-  return true;
-};
-
-// Helper function to handle auth errors with retry
-const handleAuthError = async (error: any, operation: string, retryFn: () => Promise<any>): Promise<any> => {
-  console.error(`❌ Error in ${operation}:`, error);
-  
-  // Check if it's a network-related error
-  if (error.message?.includes('NetworkError') || 
-      error.message?.includes('Failed to fetch') ||
-      error.message?.includes('AbortError')) {
-    throw new Error('Network connection error. Please check your internet connection and try again.');
-  }
-  
-  // Check if it's an auth-related error
-  if (error.code === 'PGRST301' || 
-      error.message?.includes('JWT') || 
-      error.message?.includes('expired') ||
-      error.message?.includes('invalid') ||
-      error.status === 401) {
-    
-    console.log('🔄 Auth error detected, attempting session refresh...');
-    const authStore = useAuthStore.getState();
-    const sessionValid = await authStore.checkSession();
-    
-    if (!sessionValid) {
-      console.log('❌ Session refresh failed');
-      throw new Error('Session expired. Please log in again.');
-    }
-    
-    console.log('✅ Session refreshed, retrying operation...');
-    return await retryFn();
-  }
-  
-  throw error;
-};
-
 export const useGameStore = create<GameState>((set, get) => ({
   games: [],
   currentGame: null,
@@ -106,29 +55,21 @@ export const useGameStore = create<GameState>((set, get) => ({
     try {
       set({ error: null });
       
-      // Check session before operation
-      const sessionValid = await checkSessionBeforeOperation();
-      if (!sessionValid) {
-        set({ error: 'Session expired. Please log in again.' });
+      const { data, error } = await supabase
+        .from('games')
+        .insert({
+          title,
+          description,
+          creator_id: creatorId,
+        })
+        .select()
+        .single();
+
+      if (error) {
+        console.error('Error creating game:', error);
+        set({ error: 'Failed to create game. Please try again.' });
         return null;
       }
-      
-      const createGameOperation = async () => {
-        const { data, error } = await supabase
-          .from('games')
-          .insert({
-            title,
-            description,
-            creator_id: creatorId,
-          })
-          .select()
-          .single();
-
-        if (error) throw error;
-        return data;
-      };
-
-      const data = await withRetry(createGameOperation, 3, 1000);
 
       const newGame: Game = {
         id: data.id,
@@ -150,14 +91,10 @@ export const useGameStore = create<GameState>((set, get) => ({
       }));
 
       return newGame;
-    } catch (error: any) {
-      try {
-        return await handleAuthError(error, 'createGame', () => get().createGame(title, description, creatorId));
-      } catch (finalError: any) {
-        console.error('❌ Error creating game:', finalError);
-        set({ error: finalError.message || 'Failed to create game. Please try again.' });
-        return null;
-      }
+    } catch (error) {
+      console.error('Error creating game:', error);
+      set({ error: 'Network error. Please check your connection.' });
+      return null;
     }
   },
 
@@ -165,23 +102,16 @@ export const useGameStore = create<GameState>((set, get) => ({
     try {
       set({ error: null });
       
-      // Check session before operation
-      const sessionValid = await checkSessionBeforeOperation();
-      if (!sessionValid) {
-        set({ error: 'Session expired. Please log in again.' });
+      const { error } = await supabase
+        .from('games')
+        .update(updates)
+        .eq('id', gameId);
+
+      if (error) {
+        console.error('Error updating game:', error);
+        set({ error: 'Failed to update game. Please try again.' });
         return false;
       }
-      
-      const updateGameOperation = async () => {
-        const { error } = await supabase
-          .from('games')
-          .update(updates)
-          .eq('id', gameId);
-
-        if (error) throw error;
-      };
-
-      await withRetry(updateGameOperation, 3, 1000);
 
       set(state => ({
         games: state.games.map(game =>
@@ -193,14 +123,10 @@ export const useGameStore = create<GameState>((set, get) => ({
       }));
 
       return true;
-    } catch (error: any) {
-      try {
-        return await handleAuthError(error, 'updateGame', () => get().updateGame(gameId, updates));
-      } catch (finalError: any) {
-        console.error('❌ Error updating game:', finalError);
-        set({ error: finalError.message || 'Failed to update game. Please try again.' });
-        return false;
-      }
+    } catch (error) {
+      console.error('Error updating game:', error);
+      set({ error: 'Network error. Please check your connection.' });
+      return false;
     }
   },
 
@@ -208,23 +134,16 @@ export const useGameStore = create<GameState>((set, get) => ({
     try {
       set({ error: null });
       
-      // Check session before operation
-      const sessionValid = await checkSessionBeforeOperation();
-      if (!sessionValid) {
-        set({ error: 'Session expired. Please log in again.' });
+      const { error } = await supabase
+        .from('games')
+        .delete()
+        .eq('id', gameId);
+
+      if (error) {
+        console.error('Error deleting game:', error);
+        set({ error: 'Failed to delete game. Please try again.' });
         return false;
       }
-      
-      const deleteGameOperation = async () => {
-        const { error } = await supabase
-          .from('games')
-          .delete()
-          .eq('id', gameId);
-
-        if (error) throw error;
-      };
-
-      await withRetry(deleteGameOperation, 3, 1000);
 
       set(state => ({
         games: state.games.filter(game => game.id !== gameId),
@@ -233,14 +152,10 @@ export const useGameStore = create<GameState>((set, get) => ({
       }));
 
       return true;
-    } catch (error: any) {
-      try {
-        return await handleAuthError(error, 'deleteGame', () => get().deleteGame(gameId));
-      } catch (finalError: any) {
-        console.error('❌ Error deleting game:', finalError);
-        set({ error: finalError.message || 'Failed to delete game. Please try again.' });
-        return false;
-      }
+    } catch (error) {
+      console.error('Error deleting game:', error);
+      set({ error: 'Network error. Please check your connection.' });
+      return false;
     }
   },
 
@@ -248,34 +163,36 @@ export const useGameStore = create<GameState>((set, get) => ({
     try {
       set({ isLoading: true, error: null });
 
-      // Check session before operation
-      const sessionValid = await checkSessionBeforeOperation();
-      if (!sessionValid) {
-        set({ 
-          isLoading: false, 
-          error: 'Session expired. Please log in again.' 
-        });
+      // Load game with scenes and interactive objects
+      const { data: gameData, error: gameError } = await supabase
+        .from('games')
+        .select(`
+          *,
+          scenes (
+            *,
+            interactive_objects (*)
+          )
+        `)
+        .eq('id', gameId)
+        .single();
+
+      if (gameError) {
+        console.error('Error loading game:', gameError);
+        
+        // Check if the error is specifically about no rows found (game not found)
+        if (gameError.code === 'PGRST116') {
+          set({ 
+            isLoading: false, 
+            error: 'Game not found.' 
+          });
+        } else {
+          set({ 
+            isLoading: false, 
+            error: 'Failed to load game. Please try again.' 
+          });
+        }
         return null;
       }
-
-      const loadGameOperation = async () => {
-        const { data, error } = await supabase
-          .from('games')
-          .select(`
-            *,
-            scenes (
-              *,
-              interactive_objects (*)
-            )
-          `)
-          .eq('id', gameId)
-          .single();
-
-        if (error) throw error;
-        return data;
-      };
-
-      const gameData = await withRetry(loadGameOperation, 3, 1000);
 
       const game: Game = {
         id: gameData.id,
@@ -317,27 +234,13 @@ export const useGameStore = create<GameState>((set, get) => ({
       });
 
       return game;
-    } catch (error: any) {
-      try {
-        return await handleAuthError(error, 'loadGame', () => get().loadGame(gameId));
-      } catch (finalError: any) {
-        console.error('❌ Error loading game:', finalError);
-        
-        let errorMessage = 'Failed to load game. Please try again.';
-        if (finalError.code === 'PGRST116') {
-          errorMessage = 'Game not found.';
-        } else if (finalError.message?.includes('Session expired')) {
-          errorMessage = 'Session expired. Please log in again.';
-        } else if (finalError.message?.includes('Network connection error')) {
-          errorMessage = finalError.message;
-        }
-        
-        set({ 
-          isLoading: false, 
-          error: errorMessage
-        });
-        return null;
-      }
+    } catch (error) {
+      console.error('Error loading game:', error);
+      set({ 
+        isLoading: false, 
+        error: 'Network error. Please check your connection.' 
+      });
+      return null;
     }
   },
 
@@ -349,32 +252,24 @@ export const useGameStore = create<GameState>((set, get) => ({
     try {
       set({ error: null });
       
-      // Check session before operation
-      const sessionValid = await checkSessionBeforeOperation();
-      if (!sessionValid) {
-        set({ error: 'Session expired. Please log in again.' });
+      const { data, error } = await supabase
+        .from('scenes')
+        .insert({
+          game_id: gameId,
+          name,
+          background_image: backgroundImage,
+          position: 0,
+          width: 800,
+          height: 600,
+        })
+        .select()
+        .single();
+
+      if (error) {
+        console.error('Error creating scene:', error);
+        set({ error: 'Failed to create scene. Please try again.' });
         return null;
       }
-      
-      const createSceneOperation = async () => {
-        const { data, error } = await supabase
-          .from('scenes')
-          .insert({
-            game_id: gameId,
-            name,
-            background_image: backgroundImage,
-            position: 0,
-            width: 800,
-            height: 600,
-          })
-          .select()
-          .single();
-
-        if (error) throw error;
-        return data;
-      };
-
-      const data = await withRetry(createSceneOperation, 3, 1000);
 
       const newScene: Scene = {
         id: data.id,
@@ -400,14 +295,10 @@ export const useGameStore = create<GameState>((set, get) => ({
       }));
 
       return newScene;
-    } catch (error: any) {
-      try {
-        return await handleAuthError(error, 'createScene', () => get().createScene(gameId, name, backgroundImage));
-      } catch (finalError: any) {
-        console.error('❌ Error creating scene:', finalError);
-        set({ error: finalError.message || 'Failed to create scene. Please try again.' });
-        return null;
-      }
+    } catch (error) {
+      console.error('Error creating scene:', error);
+      set({ error: 'Network error. Please check your connection.' });
+      return null;
     }
   },
 
@@ -415,23 +306,16 @@ export const useGameStore = create<GameState>((set, get) => ({
     try {
       set({ error: null });
       
-      // Check session before operation
-      const sessionValid = await checkSessionBeforeOperation();
-      if (!sessionValid) {
-        set({ error: 'Session expired. Please log in again.' });
+      const { error } = await supabase
+        .from('scenes')
+        .update(updates)
+        .eq('id', sceneId);
+
+      if (error) {
+        console.error('Error updating scene:', error);
+        set({ error: 'Failed to update scene. Please try again.' });
         return false;
       }
-      
-      const updateSceneOperation = async () => {
-        const { error } = await supabase
-          .from('scenes')
-          .update(updates)
-          .eq('id', sceneId);
-
-        if (error) throw error;
-      };
-
-      await withRetry(updateSceneOperation, 3, 1000);
 
       set(state => ({
         games: state.games.map(game => ({
@@ -452,14 +336,10 @@ export const useGameStore = create<GameState>((set, get) => ({
       }));
 
       return true;
-    } catch (error: any) {
-      try {
-        return await handleAuthError(error, 'updateScene', () => get().updateScene(sceneId, updates));
-      } catch (finalError: any) {
-        console.error('❌ Error updating scene:', finalError);
-        set({ error: finalError.message || 'Failed to update scene. Please try again.' });
-        return false;
-      }
+    } catch (error) {
+      console.error('Error updating scene:', error);
+      set({ error: 'Network error. Please check your connection.' });
+      return false;
     }
   },
 
@@ -467,23 +347,16 @@ export const useGameStore = create<GameState>((set, get) => ({
     try {
       set({ error: null });
       
-      // Check session before operation
-      const sessionValid = await checkSessionBeforeOperation();
-      if (!sessionValid) {
-        set({ error: 'Session expired. Please log in again.' });
+      const { error } = await supabase
+        .from('scenes')
+        .delete()
+        .eq('id', sceneId);
+
+      if (error) {
+        console.error('Error deleting scene:', error);
+        set({ error: 'Failed to delete scene. Please try again.' });
         return false;
       }
-      
-      const deleteSceneOperation = async () => {
-        const { error } = await supabase
-          .from('scenes')
-          .delete()
-          .eq('id', sceneId);
-
-        if (error) throw error;
-      };
-
-      await withRetry(deleteSceneOperation, 3, 1000);
 
       set(state => ({
         games: state.games.map(game => ({
@@ -498,14 +371,10 @@ export const useGameStore = create<GameState>((set, get) => ({
       }));
 
       return true;
-    } catch (error: any) {
-      try {
-        return await handleAuthError(error, 'deleteScene', () => get().deleteScene(sceneId));
-      } catch (finalError: any) {
-        console.error('❌ Error deleting scene:', finalError);
-        set({ error: finalError.message || 'Failed to delete scene. Please try again.' });
-        return false;
-      }
+    } catch (error) {
+      console.error('Error deleting scene:', error);
+      set({ error: 'Network error. Please check your connection.' });
+      return false;
     }
   },
 
@@ -517,35 +386,27 @@ export const useGameStore = create<GameState>((set, get) => ({
     try {
       set({ error: null });
       
-      // Check session before operation
-      const sessionValid = await checkSessionBeforeOperation();
-      if (!sessionValid) {
-        set({ error: 'Session expired. Please log in again.' });
+      const { data, error } = await supabase
+        .from('interactive_objects')
+        .insert({
+          scene_id: sceneId,
+          type: object.type,
+          x: object.x,
+          y: object.y,
+          width: object.width,
+          height: object.height,
+          shape: object.shape,
+          properties: object.properties,
+          conditions: object.conditions,
+        })
+        .select()
+        .single();
+
+      if (error) {
+        console.error('Error adding interactive object:', error);
+        set({ error: 'Failed to add object. Please try again.' });
         return false;
       }
-      
-      const addObjectOperation = async () => {
-        const { data, error } = await supabase
-          .from('interactive_objects')
-          .insert({
-            scene_id: sceneId,
-            type: object.type,
-            x: object.x,
-            y: object.y,
-            width: object.width,
-            height: object.height,
-            shape: object.shape,
-            properties: object.properties,
-            conditions: object.conditions,
-          })
-          .select()
-          .single();
-
-        if (error) throw error;
-        return data;
-      };
-
-      const data = await withRetry(addObjectOperation, 3, 1000);
 
       const newObject: InteractiveObject = {
         id: data.id,
@@ -583,14 +444,10 @@ export const useGameStore = create<GameState>((set, get) => ({
       }));
 
       return true;
-    } catch (error: any) {
-      try {
-        return await handleAuthError(error, 'addInteractiveObject', () => get().addInteractiveObject(sceneId, object));
-      } catch (finalError: any) {
-        console.error('❌ Error adding interactive object:', finalError);
-        set({ error: finalError.message || 'Failed to add object. Please try again.' });
-        return false;
-      }
+    } catch (error) {
+      console.error('Error adding interactive object:', error);
+      set({ error: 'Network error. Please check your connection.' });
+      return false;
     }
   },
 
@@ -598,23 +455,16 @@ export const useGameStore = create<GameState>((set, get) => ({
     try {
       set({ error: null });
       
-      // Check session before operation
-      const sessionValid = await checkSessionBeforeOperation();
-      if (!sessionValid) {
-        set({ error: 'Session expired. Please log in again.' });
+      const { error } = await supabase
+        .from('interactive_objects')
+        .update(updates)
+        .eq('id', objectId);
+
+      if (error) {
+        console.error('Error updating interactive object:', error);
+        set({ error: 'Failed to update object. Please try again.' });
         return false;
       }
-      
-      const updateObjectOperation = async () => {
-        const { error } = await supabase
-          .from('interactive_objects')
-          .update(updates)
-          .eq('id', objectId);
-
-        if (error) throw error;
-      };
-
-      await withRetry(updateObjectOperation, 3, 1000);
 
       set(state => ({
         games: state.games.map(game => ({
@@ -644,14 +494,10 @@ export const useGameStore = create<GameState>((set, get) => ({
       }));
 
       return true;
-    } catch (error: any) {
-      try {
-        return await handleAuthError(error, 'updateInteractiveObject', () => get().updateInteractiveObject(objectId, updates));
-      } catch (finalError: any) {
-        console.error('❌ Error updating interactive object:', finalError);
-        set({ error: finalError.message || 'Failed to update object. Please try again.' });
-        return false;
-      }
+    } catch (error) {
+      console.error('Error updating interactive object:', error);
+      set({ error: 'Network error. Please check your connection.' });
+      return false;
     }
   },
 
@@ -659,23 +505,16 @@ export const useGameStore = create<GameState>((set, get) => ({
     try {
       set({ error: null });
       
-      // Check session before operation
-      const sessionValid = await checkSessionBeforeOperation();
-      if (!sessionValid) {
-        set({ error: 'Session expired. Please log in again.' });
+      const { error } = await supabase
+        .from('interactive_objects')
+        .delete()
+        .eq('id', objectId);
+
+      if (error) {
+        console.error('Error deleting interactive object:', error);
+        set({ error: 'Failed to delete object. Please try again.' });
         return false;
       }
-      
-      const deleteObjectOperation = async () => {
-        const { error } = await supabase
-          .from('interactive_objects')
-          .delete()
-          .eq('id', objectId);
-
-        if (error) throw error;
-      };
-
-      await withRetry(deleteObjectOperation, 3, 1000);
 
       set(state => ({
         games: state.games.map(game => ({
@@ -699,14 +538,10 @@ export const useGameStore = create<GameState>((set, get) => ({
       }));
 
       return true;
-    } catch (error: any) {
-      try {
-        return await handleAuthError(error, 'deleteInteractiveObject', () => get().deleteInteractiveObject(objectId));
-      } catch (finalError: any) {
-        console.error('❌ Error deleting interactive object:', finalError);
-        set({ error: finalError.message || 'Failed to delete object. Please try again.' });
-        return false;
-      }
+    } catch (error) {
+      console.error('Error deleting interactive object:', error);
+      set({ error: 'Network error. Please check your connection.' });
+      return false;
     }
   },
 
@@ -714,40 +549,32 @@ export const useGameStore = create<GameState>((set, get) => ({
     try {
       set({ isLoading: true, error: null });
 
-      // Check session before operation
-      const sessionValid = await checkSessionBeforeOperation();
-      if (!sessionValid) {
+      let query = supabase
+        .from('games')
+        .select(`
+          *,
+          scenes (
+            *,
+            interactive_objects (*)
+          )
+        `);
+
+      if (creatorId) {
+        query = query.eq('creator_id', creatorId);
+      } else {
+        query = query.eq('published', true);
+      }
+
+      const { data, error } = await query.order('created_at', { ascending: false });
+
+      if (error) {
+        console.error('Error loading games:', error);
         set({ 
           isLoading: false, 
-          error: 'Session expired. Please log in again.' 
+          error: 'Failed to load games. Please try again.' 
         });
         return;
       }
-
-      const loadGamesOperation = async () => {
-        let query = supabase
-          .from('games')
-          .select(`
-            *,
-            scenes (
-              *,
-              interactive_objects (*)
-            )
-          `);
-
-        if (creatorId) {
-          query = query.eq('creator_id', creatorId);
-        } else {
-          query = query.eq('published', true);
-        }
-
-        const { data, error } = await query.order('created_at', { ascending: false });
-
-        if (error) throw error;
-        return data;
-      };
-
-      const data = await withRetry(loadGamesOperation, 3, 1000);
 
       const games: Game[] = data.map((gameData: any) => ({
         id: gameData.id,
@@ -782,16 +609,12 @@ export const useGameStore = create<GameState>((set, get) => ({
       }));
 
       set({ games, isLoading: false, error: null });
-    } catch (error: any) {
-      try {
-        return await handleAuthError(error, 'loadGames', () => get().loadGames(creatorId));
-      } catch (finalError: any) {
-        console.error('❌ Error loading games:', finalError);
-        set({ 
-          isLoading: false, 
-          error: finalError.message || 'Failed to load games. Please try again.' 
-        });
-      }
+    } catch (error) {
+      console.error('Error loading games:', error);
+      set({ 
+        isLoading: false, 
+        error: 'Network error. Please check your connection.' 
+      });
     }
   },
 

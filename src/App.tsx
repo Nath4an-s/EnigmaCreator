@@ -12,7 +12,7 @@ import { useAuthStore } from './stores/authStore';
 import { useTheme } from './hooks/useTheme';
 
 function App() {
-  const { isAuthenticated, profile, isLoading, sessionChecked } = useAuthStore();
+  const { isAuthenticated, profile, isLoading } = useAuthStore();
   const { isDark } = useTheme();
 
   useEffect(() => {
@@ -24,8 +24,7 @@ function App() {
     }
   }, [isDark]);
 
-  // Show loading screen until session is checked
-  if (isLoading || !sessionChecked) {
+  if (isLoading) {
     return (
       <div className="min-h-screen bg-gray-50 dark:bg-gray-900 flex items-center justify-center">
         <div className="text-center">
