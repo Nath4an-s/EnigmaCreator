@@ -385,7 +385,7 @@ const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({ objectId,
       </div>
 
       {/* Available Objects List */}
-      {(obj.properties.actionType === 'conditional' || obj.properties.actionType === 'use_item' || obj.properties.actionType === 'sequence') && (
+      {currentScene?.interactiveObjects.length > 1 && (
         <div className="bg-blue-50 dark:bg-blue-900/20 p-3 rounded-lg">
           <h4 className="text-sm font-medium text-blue-700 dark:text-blue-300 mb-2">
             Objets disponibles dans cette scène
@@ -444,7 +444,6 @@ const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({ objectId,
             <option value="scene_change">Changer de scène</option>
             <option value="dialog">Afficher un dialogue</option>
             <option value="password">Vérifier un mot de passe</option>
-            <option value="conditional">Bouton conditionnel</option>
             <option value="use_item">Utiliser un objet</option>
             <option value="sequence">Séquence d'objets</option>
             <option value="switch">Interrupteur</option>
@@ -515,46 +514,6 @@ const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({ objectId,
                 onChange={(e) => handlePropertyChange('failureMessage', e.target.value)}
                 className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
                 placeholder="Mot de passe incorrect."
-              />
-            </div>
-          </>
-        )}
-
-        {obj.properties.actionType === 'conditional' && (
-          <>
-            <div className="flex items-center space-x-4">
-              <label className="flex items-center">
-                <input
-                  type="checkbox"
-                  checked={obj.properties.isHidden || false}
-                  onChange={(e) => handlePropertyChange('isHidden', e.target.checked)}
-                  className="mr-2"
-                />
-                <span className="text-sm text-gray-700 dark:text-gray-300">Caché par défaut</span>
-              </label>
-              <label className="flex items-center">
-                <input
-                  type="checkbox"
-                  checked={obj.properties.isDisabled || false}
-                  onChange={(e) => handlePropertyChange('isDisabled', e.target.checked)}
-                  className="mr-2"
-                />
-                <span className="text-sm text-gray-700 dark:text-gray-300">Désactivé par défaut</span>
-              </label>
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                Objets requis (IDs séparés par des virgules)
-              </label>
-              <input
-                type="text"
-                value={obj.properties.enableConditions?.requiredItems?.join(', ') || ''}
-                onChange={(e) => handlePropertyChange('enableConditions', {
-                  ...obj.properties.enableConditions,
-                  requiredItems: e.target.value.split(',').map(s => s.trim()).filter(Boolean)
-                })}
-                className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
-                placeholder="item1, item2, item3"
               />
             </div>
           </>
@@ -720,6 +679,93 @@ const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({ objectId,
             </select>
           </div>
         )}
+
+        {/* Conditional Settings - Available for ALL action types */}
+        <div className="border-t border-gray-200 dark:border-gray-700 pt-4">
+          <div className="bg-orange-50 dark:bg-orange-900/20 p-3 rounded-lg">
+            <h4 className="text-sm font-medium text-orange-700 dark:text-orange-300 mb-3">
+              🔒 Paramètres conditionnels
+            </h4>
+            <p className="text-xs text-orange-600 dark:text-orange-400 mb-3">
+              Définissez des conditions pour que cette action soit disponible
+            </p>
+            
+            <div className="space-y-3">
+              {/* Visibility and Availability */}
+              <div className="flex items-center space-x-4">
+                <label className="flex items-center">
+                  <input
+                    type="checkbox"
+                    checked={obj.properties.isHidden || false}
+                    onChange={(e) => handlePropertyChange('isHidden', e.target.checked)}
+                    className="mr-2"
+                  />
+                  <span className="text-sm text-gray-700 dark:text-gray-300">Caché par défaut</span>
+                </label>
+                <label className="flex items-center">
+                  <input
+                    type="checkbox"
+                    checked={obj.properties.isDisabled || false}
+                    onChange={(e) => handlePropertyChange('isDisabled', e.target.checked)}
+                    className="mr-2"
+                  />
+                  <span className="text-sm text-gray-700 dark:text-gray-300">Désactivé par défaut</span>
+                </label>
+              </div>
+
+              {/* Required Items */}
+              <div>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                  Objets requis dans l'inventaire (IDs séparés par des virgules)
+                </label>
+                <input
+                  type="text"
+                  value={obj.properties.enableConditions?.requiredItems?.join(', ') || ''}
+                  onChange={(e) => handlePropertyChange('enableConditions', {
+                    ...obj.properties.enableConditions,
+                    requiredItems: e.target.value.split(',').map(s => s.trim()).filter(Boolean)
+                  })}
+                  className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+                  placeholder="item1, item2, item3"
+                />
+              </div>
+
+              {/* Required Clicks */}
+              <div>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                  Objets qui doivent avoir été cliqués (IDs séparés par des virgules)
+                </label>
+                <input
+                  type="text"
+                  value={obj.properties.enableConditions?.requiredClicks?.join(', ') || ''}
+                  onChange={(e) => handlePropertyChange('enableConditions', {
+                    ...obj.properties.enableConditions,
+                    requiredClicks: e.target.value.split(',').map(s => s.trim()).filter(Boolean)
+                  })}
+                  className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+                  placeholder="obj1, obj2, obj3"
+                />
+              </div>
+
+              {/* Required Switches */}
+              <div>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                  Interrupteurs qui doivent être activés (IDs séparés par des virgules)
+                </label>
+                <input
+                  type="text"
+                  value={obj.properties.enableConditions?.requiredSwitches?.join(', ') || ''}
+                  onChange={(e) => handlePropertyChange('enableConditions', {
+                    ...obj.properties.enableConditions,
+                    requiredSwitches: e.target.value.split(',').map(s => s.trim()).filter(Boolean)
+                  })}
+                  className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+                  placeholder="switch1, switch2, switch3"
+                />
+              </div>
+            </div>
+          </div>
+        </div>
 
         {/* Advanced Settings */}
         <div className="border-t border-gray-200 dark:border-gray-700 pt-4">
