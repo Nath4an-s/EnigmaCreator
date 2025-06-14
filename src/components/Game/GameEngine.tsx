@@ -33,6 +33,10 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
   const handleObjectClick = useCallback((obj: InteractiveObject) => {
     // Check if object was already collected
     if (obj.properties.actionType === 'collect' && collectedObjects.has(obj.id)) {
+      setDialog({
+        title: 'Already collected',
+        message: `You already collected: ${obj.properties.name}`,
+      });
       return; // Don't allow collecting the same object twice
     }
 
@@ -62,32 +66,34 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
         const itemName = obj.properties.name;
         const itemDescription = obj.properties.description || '';
         
-        // Check if item is already in inventory
-        if (!hasItem(itemId)) {
-          const item: InventoryItem = {
-            id: itemId,
-            name: itemName,
-            description: itemDescription,
-            icon: '📦',
-          };
-          
-          addToInventory(item);
-          setCollectedObjects(prev => new Set([...prev, obj.id]));
-          setDialog({
-            title: 'Item collected!',
-            message: `You found: ${itemName}`,
-          });
-          confetti({
-            particleCount: 50,
-            spread: 70,
-            origin: { y: 0.6 }
-          });
-        } else {
+        // Double-check if item is already in inventory (safety check)
+        if (hasItem(itemId)) {
           setDialog({
             title: 'Already collected',
             message: `You already have: ${itemName}`,
           });
+          return;
         }
+
+        // Create and add the item
+        const item: InventoryItem = {
+          id: itemId,
+          name: itemName,
+          description: itemDescription,
+          icon: '📦',
+        };
+        
+        addToInventory(item);
+        setCollectedObjects(prev => new Set([...prev, obj.id]));
+        setDialog({
+          title: 'Item collected!',
+          message: `You found: ${itemName}`,
+        });
+        confetti({
+          particleCount: 50,
+          spread: 70,
+          origin: { y: 0.6 }
+        });
         break;
 
       case 'scene_change':
