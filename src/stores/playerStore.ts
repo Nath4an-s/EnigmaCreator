@@ -75,14 +75,17 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
         .select('*')
         .eq('user_id', userId)
         .eq('game_id', gameId)
-        .single();
+        .maybeSingle();
 
       set({ isLoading: false });
 
       if (error) {
-        if (error.code !== 'PGRST116') { // Ignore "no rows found" error
-          console.error('Error loading progress:', error);
-        }
+        console.error('Error loading progress:', error);
+        return null;
+      }
+
+      // If no data found, return null (first time playing)
+      if (!data) {
         return null;
       }
 
