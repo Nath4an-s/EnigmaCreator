@@ -58,18 +58,24 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
         break;
 
       case 'collect':
-        if (obj.properties.collectibleId) {
+        const itemId = obj.properties.collectibleId || obj.id;
+        const itemName = obj.properties.name;
+        const itemDescription = obj.properties.description || '';
+        
+        // Check if item is already in inventory
+        if (!hasItem(itemId)) {
           const item: InventoryItem = {
-            id: obj.properties.collectibleId,
-            name: obj.properties.name,
-            description: obj.properties.description || '',
+            id: itemId,
+            name: itemName,
+            description: itemDescription,
             icon: '📦',
           };
+          
           addToInventory(item);
           setCollectedObjects(prev => new Set([...prev, obj.id]));
           setDialog({
             title: 'Item collected!',
-            message: `You found: ${item.name}`,
+            message: `You found: ${itemName}`,
           });
           confetti({
             particleCount: 50,
@@ -78,21 +84,8 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
           });
         } else {
           setDialog({
-            title: 'Item collected!',
-            message: `You found: ${obj.properties.name}`,
-          });
-          const item: InventoryItem = {
-            id: obj.id,
-            name: obj.properties.name,
-            description: obj.properties.description || '',
-            icon: '📦',
-          };
-          addToInventory(item);
-          setCollectedObjects(prev => new Set([...prev, obj.id]));
-          confetti({
-            particleCount: 50,
-            spread: 70,
-            origin: { y: 0.6 }
+            title: 'Already collected',
+            message: `You already have: ${itemName}`,
           });
         }
         break;
@@ -151,6 +144,15 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
     );
   }
 
+  // Filter out any invalid inventory items for display
+  const validInventory = inventory.filter(item => 
+    item && 
+    item !== null && 
+    item !== undefined && 
+    item.id && 
+    item.name
+  );
+
   return (
     <div className="min-h-screen bg-gray-900 flex flex-col">
       {/* Game Header */}
@@ -173,7 +175,7 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
               className="flex items-center space-x-2 px-3 py-2 bg-gray-700 text-white rounded-lg hover:bg-gray-600 transition-colors"
             >
               <Package className="h-4 w-4" />
-              <span>Inventory ({inventory.length})</span>
+              <span>Inventory ({validInventory.length})</span>
             </button>
           </div>
         </div>
@@ -239,10 +241,10 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
             </div>
             
             <div className="space-y-2">
-              {inventory.length === 0 ? (
+              {validInventory.length === 0 ? (
                 <p className="text-gray-400 text-center py-8">No items collected yet</p>
               ) : (
-                inventory.map((item) => (
+                validInventory.map((item) => (
                   <div
                     key={item.id}
                     className="flex items-center space-x-3 p-3 bg-gray-700 rounded-lg hover:bg-gray-600 transition-colors"

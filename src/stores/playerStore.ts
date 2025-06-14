@@ -20,7 +20,7 @@ interface PlayerState {
   
   // Game state
   updateGameState: (key: string, value: any) => void;
-  getGameState: (key: string) => any;
+  getGameState: (key?: string) => any;
   resetGameState: () => void;
 }
 
@@ -34,7 +34,7 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
     try {
       set({ isLoading: true, currentGameId: gameId });
 
-      // Reset inventory and game state when starting a new game
+      // Always reset inventory and game state when starting a game
       set({
         inventory: [],
         gameState: {},
@@ -50,36 +50,14 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
           game_state: {},
         }, { 
           onConflict: 'user_id,game_id',
-          ignoreDuplicates: true 
+          ignoreDuplicates: false // Always update to reset progress
         });
 
       if (upsertError) {
         console.error('Error upserting progress:', upsertError);
       }
 
-      // Now fetch the existing progress record
-      const { data: progress, error: selectError } = await supabase
-        .from('user_progress')
-        .select('*')
-        .eq('user_id', userId)
-        .eq('game_id', gameId)
-        .single();
-
-      if (selectError) {
-        console.error('Error loading progress:', selectError);
-        set({
-          inventory: [],
-          gameState: {},
-          isLoading: false,
-        });
-        return;
-      }
-
-      set({
-        inventory: progress.inventory?.filter(item => item !== null && item !== undefined) || [],
-        gameState: progress.game_state || {},
-        isLoading: false,
-      });
+      set({ isLoading: false });
     } catch (error) {
       console.error('Error starting game:', error);
       set({ isLoading: false });
@@ -94,8 +72,14 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) return false;
 
-      // Filter out null/undefined items before saving
-      const validInventory = inventory.filter(item => item !== null && item !== undefined);
+      // Filter out null/undefined items and ensure all items have required properties
+      const validInventory = inventory.filter(item => 
+        item && 
+        item !== null && 
+        item !== undefined && 
+        item.id && 
+        item.name
+      );
 
       const { error } = await supabase
         .from('user_progress')
@@ -103,7 +87,7 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
           user_id: user.id,
           game_id: currentGameId,
           current_scene_id: sceneId,
-          inventory: validInventory, // Save only valid InventoryItem objects
+          inventory: validInventory, // Save the full InventoryItem objects
           game_state: state,
           last_played: new Date().toISOString(),
         }, { 
@@ -144,8 +128,18 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
         return;
       }
 
+      // Filter and validate inventory items
+      const validInventory = (data.inventory || []).filter(item => 
+        item && 
+        item !== null && 
+        item !== undefined && 
+        typeof item === 'object' &&
+        item.id && 
+        item.name
+      );
+
       set({
-        inventory: data.inventory?.filter(item => item !== null && item !== undefined) || [],
+        inventory: validInventory,
         gameState: data.game_state || {},
         currentGameId: gameId,
         isLoading: false,
@@ -157,11 +151,18 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
   },
 
   addToInventory: (item) => {
-    // Only add valid items to inventory
-    if (item && item !== null && item !== undefined) {
-      set(state => ({
-        inventory: [...state.inventory, item],
-      }));
+    // Only add valid items to inventory and prevent duplicates
+    if (item && item !== null && item !== undefined && item.id && item.name) {
+      set(state => {
+        // Check if item already exists
+        const exists = state.inventory.some(existingItem => existingItem.id === item.id);
+        if (!exists) {
+          return {
+            inventory: [...state.inventory, item],
+          };
+        }
+        return state; // Don't add if already exists
+      });
     }
   },
 
@@ -182,7 +183,10 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
   },
 
   getGameState: (key) => {
-    return get().gameState[key];
+    if (key) {
+      return get().gameState[key];
+    }
+    return get().gameState;
   },
 
   resetGameState: () => {
