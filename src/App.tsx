@@ -8,7 +8,7 @@ import { Dashboard } from './pages/Dashboard';
 import { Editor } from './pages/Editor';
 import { Games } from './pages/Games';
 import { PlayGame } from './pages/PlayGame';
-import { useAuthStore, initializeAuth } from './stores/authStore';
+import { useAuthStore } from './stores/authStore';
 import { useTheme } from './hooks/useTheme';
 
 function App() {
@@ -23,11 +23,6 @@ function App() {
       document.documentElement.classList.remove('dark');
     }
   }, [isDark]);
-
-  useEffect(() => {
-    // Ensure authentication is initialized
-    initializeAuth();
-  }, []);
 
   // Show loading screen until session is checked
   if (isLoading || !sessionChecked) {
