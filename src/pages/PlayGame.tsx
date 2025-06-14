@@ -68,7 +68,7 @@ export const PlayGame: React.FC = () => {
   }, [gameId, profile?.id]);
 
   const handleExit = () => {
-    navigate('/games');
+    window.location.reload();
   };
 
   const handleRetry = () => {
