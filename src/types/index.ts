@@ -84,6 +84,10 @@ export interface InteractiveObject {
     successSound?: string;
     errorSound?: string;
     collectSound?: string;
+
+    // Sprite properties
+    sprite?: string; // URL of the sprite image
+    spriteScale?: number; // Scale factor for the sprite (default: 1)
   };
   conditions?: {
     requiredItems?: string[];

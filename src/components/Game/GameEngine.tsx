@@ -591,38 +591,42 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
           >
             {/* Interactive Objects */}
             {currentScene.interactiveObjects.map((obj) => {
-              const isCollected = obj.properties.actionType === 'collect' && collectedObjects.has(obj.id);
+              const displayX = obj.x;
+              const displayY = obj.y;
               const isVisible = isObjectVisible(obj);
-              const isEnabled = isObjectEnabled(obj);
-              
+
               if (!isVisible) return null;
-              
+
               return (
-                <button
+                <div
                   key={obj.id}
-                  className={`absolute transition-all ${
-                    obj.shape === 'circle' ? 'rounded-full' : 'rounded'
-                  } cursor-pointer ${
-                    isCollected ? 'opacity-30 pointer-events-none' : ''
-                  } ${
-                    !isEnabled ? 'opacity-50' : 'hover:bg-primary-500/20'
+                  className={`absolute transition-all cursor-pointer ${
+                    obj.shape === 'circle' ? 'rounded-full overflow-hidden' : 'rounded overflow-hidden'
                   }`}
                   style={{
-                    left: obj.x,
-                    top: obj.y,
+                    left: displayX,
+                    top: displayY,
                     width: obj.width,
                     height: obj.height,
+                    background: obj.properties.sprite
+                      ? 'transparent'
+                      : 'transparent',
+                    opacity: collectedObjects.has(obj.id) ? 0.5 : 1,
                   }}
                   onClick={() => handleObjectClick(obj)}
-                  title={
-                    isCollected 
-                      ? `${obj.properties.name} (collecté)` 
-                      : !isEnabled 
-                        ? `${obj.properties.name} (indisponible)`
-                        : obj.properties.name
-                  }
-                  disabled={isCollected || !isEnabled}
-                />
+                >
+                  {obj.properties.sprite && (
+                    <img
+                      src={obj.properties.sprite}
+                      alt=""
+                      className="w-full h-full object-cover"
+                      style={{
+                        transform: obj.properties.spriteScale ? `scale(${obj.properties.spriteScale})` : undefined,
+                        transformOrigin: 'center',
+                      }}
+                    />
+                  )}
+                </div>
               );
             })}
             
@@ -676,7 +680,7 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
                     </div>
                   </div>
                 ))
-              )}
+             ) }
             </div>
           </div>
         )}

@@ -386,8 +386,16 @@ export const SceneEditor: React.FC<SceneEditorProps> = ({ sceneId }) => {
                     top: displayY,
                     width: obj.width,
                     height: obj.height,
-                    transform: isDragging ? 'none' : undefined,
-                    transition: isDragging ? 'none' : undefined
+                    transform: isDragging
+                      ? 'none'
+                      : obj.properties?.spriteScale
+                        ? `scale(${obj.properties.spriteScale})`
+                        : undefined,
+                    transition: isDragging ? 'none' : undefined,
+                    backgroundImage: obj.properties?.sprite ? `url(${obj.properties.sprite})` : undefined,
+                    backgroundSize: 'contain',
+                    backgroundPosition: 'center',
+                    backgroundRepeat: 'no-repeat',
                   }}
                   onMouseDown={(e) => handleObjectMouseDown(e, obj.id)}
                   onClick={() => handleObjectClick(obj.id)}
@@ -548,7 +556,7 @@ const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({ objectId,
       // Revert local state on failure
       setLocalProperties((prev: any) => ({
         ...prev,
-        [property]: obj.properties[property] || ''
+        [property]: (obj.properties as any)[property] || ''
       }));
     } else {
       console.log('✅ Sound property saved successfully');
@@ -1125,6 +1133,64 @@ const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({ objectId,
               </div>
             </div>
           )}
+        </div>
+
+        {/* Sprite Settings Section - Add this before the Sound Settings section */}
+        <div className="border-t border-gray-200 dark:border-gray-700 pt-4">
+          <div className="bg-green-50 dark:bg-green-900/20 p-3 rounded-lg">
+            <h4 className="text-sm font-medium text-green-700 dark:text-green-300 mb-3">
+              🎨 Sprite Settings
+            </h4>
+            
+            <div className="space-y-3">
+              <div>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                  Sprite URL
+                </label>
+                <input
+                  type="text"
+                  value={localProperties?.sprite || ''}
+                  onChange={(e) => handlePropertyChange('sprite', e.target.value)}
+                  onBlur={handleBlur}
+                  className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+                  placeholder="https://example.com/sprite.png"
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                  Sprite Scale
+                </label>
+                <input
+                  type="number"
+                  value={localProperties?.spriteScale || 1}
+                  onChange={(e) => handlePropertyChange('spriteScale', parseFloat(e.target.value))}
+                  onBlur={handleBlur}
+                  step="0.1"
+                  min="0.1"
+                  max="10"
+                  className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+                />
+              </div>
+
+              {localProperties?.sprite && (
+                <div className="mt-2">
+                  <p className="text-sm text-gray-600 dark:text-gray-400 mb-2">Preview:</p>
+                  <div className="relative bg-gray-100 dark:bg-gray-700 rounded-lg p-2 w-32 h-32 mx-auto">
+                    <img
+                      src={localProperties.sprite}
+                      alt="Sprite preview"
+                      className="w-full h-full object-contain"
+                      onError={(e) => {
+                        const target = e.target as HTMLImageElement;
+                        target.src = 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSJjdXJyZW50Q29sb3IiIHN0cm9rZS13aWR0aD0iMiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBjbGFzcz0ibHVjaWRlIGx1Y2lkZS1pbWFnZS1vZmYiPjxsaW5lIHgxPSIyIiB5MT0iMiIgeDI9IjIyIiB5Mj0iMjIiLz48cGF0aCBkPSJNMTAuNSAxMC41IDQgNSIvPjxwYXRoIGQ9Im0xNCAxNCA1IDUiLz48cGF0aCBkPSJNMTYuNSA3LjVDMTggOSAyMSAxMi41IDIxIDEyLjVjMCAwLTEuODggMi0zLjUgMy41Ii8+PHBhdGggZD0iTTIgMTIuNUMyIDEyLjUgNS41IDcgOS41IDVNNSAyMWgxNC4zNGE0IDQgMCAwIDAgMS42Ni03LjI1TTMgM2gxOCIvPjwvc3ZnPg==';
+                      }}
+                    />
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
         </div>
       </div>
 
