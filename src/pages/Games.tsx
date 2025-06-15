@@ -6,7 +6,7 @@ import { useAuthStore } from '../stores/authStore';
 
 export const Games: React.FC = () => {
   const { games, loadPublishedGames, isLoading, error, clearError } = useGameStore();
-  const { refreshSession } = useAuthStore();
+  const { refreshSession, isAuthenticated } = useAuthStore();
   const navigate = useNavigate();
   const [localError, setLocalError] = useState('');
 
@@ -162,7 +162,7 @@ export const Games: React.FC = () => {
         )}
 
         {/* Featured Section */}
-        {publishedGames.length > 0 && (
+        {publishedGames.length > 0 && !isAuthenticated && (
           <div className="mt-16">
             <div className="bg-gradient-to-r from-primary-600 to-purple-700 rounded-2xl p-8 text-center text-white">
               <h2 className="text-3xl font-bold mb-4">Ready to Create Your Own?</h2>
