@@ -192,6 +192,32 @@ export const Editor: React.FC = () => {
     }
   };
 
+  useEffect(() => {
+    const handleEscape = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && showCreateSceneModal) {
+        setShowCreateSceneModal(false);
+        setLocalError('');
+        setNewSceneData({ name: '', backgroundImage: '' });
+      }
+    };
+    
+    window.addEventListener('keydown', handleEscape);
+    return () => window.removeEventListener('keydown', handleEscape);
+  }, [showCreateSceneModal]);
+
+  useEffect(() => {
+    const handleEscape = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && showEditSceneModal) {
+        setShowEditSceneModal(false);
+        setLocalError('');
+        setEditingScene(null);
+      }
+    };
+    
+    window.addEventListener('keydown', handleEscape);
+    return () => window.removeEventListener('keydown', handleEscape);
+  }, [showEditSceneModal]);
+
   if (isLoading) {
     return (
       <div className="min-h-screen bg-gray-50 dark:bg-gray-900 flex items-center justify-center">

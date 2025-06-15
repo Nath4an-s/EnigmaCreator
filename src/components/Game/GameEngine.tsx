@@ -403,6 +403,42 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
     return true;
   }, [getCustomFlag]);
 
+  // Pour la modale de mot de passe
+  useEffect(() => {
+    const handleEscape = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && passwordDialog) {
+        setPasswordDialog(null);
+      }
+    };
+    
+    window.addEventListener('keydown', handleEscape);
+    return () => window.removeEventListener('keydown', handleEscape);
+  }, [passwordDialog]);
+
+  // Pour la modale d'utilisation d'objets
+  useEffect(() => {
+    const handleEscape = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && useItemDialog) {
+        setUseItemDialog(null);
+      }
+    };
+    
+    window.addEventListener('keydown', handleEscape);
+    return () => window.removeEventListener('keydown', handleEscape);
+  }, [useItemDialog]);
+
+  // Pour la modale de dialogue
+  useEffect(() => {
+    const handleEscape = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && dialog) {
+        setDialog(null);
+      }
+    };
+    
+    window.addEventListener('keydown', handleEscape);
+    return () => window.removeEventListener('keydown', handleEscape);
+  }, [dialog]);
+
   if (!currentScene) {
     return (
       <div className="min-h-screen bg-gray-900 flex items-center justify-center">

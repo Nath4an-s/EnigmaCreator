@@ -73,6 +73,19 @@ export const Dashboard: React.FC = () => {
   const userGames = games.filter(game => game.creatorId === profile?.id);
   const displayError = error || localError;
 
+  useEffect(() => {
+    const handleEscape = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && showCreateModal) {
+        setShowCreateModal(false);
+        setLocalError('');
+        setNewGameData({ title: '', description: '' });
+      }
+    };
+    
+    window.addEventListener('keydown', handleEscape);
+    return () => window.removeEventListener('keydown', handleEscape);
+  }, [showCreateModal]);
+
   if (isLoading) {
     return (
       <div className="min-h-screen bg-gray-50 dark:bg-gray-900 flex items-center justify-center">
