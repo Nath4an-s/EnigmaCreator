@@ -301,7 +301,7 @@ export const Dashboard: React.FC = () => {
                       <span>Edit</span>
                     </button>
                     <button
-                      onClick={() => navigate(`/play/${game.id}`)}
+                      onClick={() => navigate(`/play/${game.id}`, { state: { from: 'dashboard' } })}
                       className="flex items-center justify-center px-3 py-2 bg-secondary-600 text-white rounded-lg hover:bg-secondary-700 transition-colors"
                       title="Play Game"
                     >

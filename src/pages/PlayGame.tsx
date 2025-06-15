@@ -20,6 +20,7 @@ export const PlayGame: React.FC = () => {
 
   // Determine if we're coming from editor or games
   const isFromEditor = location.state?.from === 'editor';
+  const isFromDashboard = location.state?.from === 'dashboard';
 
   useEffect(() => {
     const loadGameData = async () => {
@@ -70,6 +71,8 @@ export const PlayGame: React.FC = () => {
     // Navigate back based on where we came from
     if (isFromEditor) {
       navigate(`/editor/${gameId}`);
+    } else if (isFromDashboard) {
+      navigate('/dashboard');
     } else {
       navigate('/games');
     }
@@ -109,10 +112,10 @@ export const PlayGame: React.FC = () => {
                 <span>Retry</span>
               </button>
               <button
-                onClick={() => navigate('/games')}
+                onClick={() => isFromDashboard ? navigate('/dashboard') : navigate('/games')}
                 className="px-4 py-2 bg-gray-600 text-white rounded-lg hover:bg-gray-700 transition-colors"
               >
-                Back to Games
+                Back to {isFromDashboard ? 'Dashboard' : 'Games'}
               </button>
             </div>
           </div>
@@ -127,10 +130,10 @@ export const PlayGame: React.FC = () => {
         <div className="text-center">
           <p className="text-white text-xl mb-4">Game not found</p>
           <button
-            onClick={() => navigate('/games')}
+            onClick={() => isFromDashboard ? navigate('/dashboard') : navigate('/games')}
             className="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors"
           >
-            Back to Games
+            Back to {isFromDashboard ? 'Dashboard' : 'Games'}
           </button>
         </div>
       </div>
