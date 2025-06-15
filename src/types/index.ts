@@ -103,6 +103,8 @@ export interface InventoryItem {
   name: string;
   description: string;
   icon: string;
+  sprite?: string; // URL du sprite (optionnel)
+  spriteScale?: number; // Échelle du sprite (optionnel)
 }
 
 export interface GameState {

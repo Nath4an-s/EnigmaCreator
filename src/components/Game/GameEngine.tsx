@@ -374,6 +374,8 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
           name: itemName,
           description: obj.properties.description || '',
           icon: '📦',
+          sprite: obj.properties.sprite, // Ajout du sprite à l'objet d'inventaire
+          spriteScale: obj.properties.spriteScale || 1, // Ajout de l'échelle du sprite
         };
         
         console.log('✅ Collecting item:', newItem);
@@ -671,16 +673,36 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
                     key={`${item.id}-${index}`}
                     className="flex items-center space-x-3 p-3 bg-gray-700 rounded-lg hover:bg-gray-600 transition-colors"
                   >
-                    <span className="text-2xl">{item.icon}</span>
-                    <div>
-                      <p className="text-white font-medium">{item.name}</p>
+                    {item.sprite ? (
+                      <div 
+                        className="w-10 h-10 flex-shrink-0 rounded overflow-hidden bg-gray-600"
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center'
+                        }}
+                      >
+                        <img
+                          src={item.sprite}
+                          alt=""
+                          className="object-contain w-full h-full"
+                          style={{
+                            transform: item.spriteScale ? `scale(${item.spriteScale})` : undefined
+                          }}
+                        />
+                      </div>
+                    ) : (
+                      <span className="text-2xl">{item.icon}</span>
+                    )}
+                    <div className="flex-1 min-w-0">
+                      <p className="text-white font-medium truncate">{item.name}</p>
                       {item.description && (
-                        <p className="text-gray-400 text-sm">{item.description}</p>
+                        <p className="text-gray-400 text-sm truncate">{item.description}</p>
                       )}
                     </div>
                   </div>
                 ))
-             ) }
+              )}
             </div>
           </div>
         )}
