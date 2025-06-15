@@ -16,7 +16,6 @@ export const Dashboard: React.FC = () => {
   useEffect(() => {
     const loadData = async () => {
       if (profile) {
-        console.log('📊 Loading dashboard data for user:', profile.id);
         clearError();
         setLocalError('');
         await loadGames(profile.id);
@@ -25,25 +24,6 @@ export const Dashboard: React.FC = () => {
     
     loadData();
   }, [profile, loadGames, clearError]);
-
-  // Refresh data when tab becomes visible
-  useEffect(() => {
-    const handleVisibilityChange = async () => {
-      if (!document.hidden && profile) {
-        console.log('👁️ Dashboard tab became visible, refreshing data...');
-        clearError();
-        setLocalError('');
-        await refreshSession();
-        await loadGames(profile.id);
-      }
-    };
-
-    document.addEventListener('visibilitychange', handleVisibilityChange);
-    
-    return () => {
-      document.removeEventListener('visibilitychange', handleVisibilityChange);
-    };
-  }, [profile, loadGames, clearError, refreshSession]);
 
   const handleCreateGame = async (e: React.FormEvent) => {
     e.preventDefault();

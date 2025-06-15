@@ -1,12 +1,12 @@
 import React from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
-import { Puzzle, User, LogOut, Moon, Sun, Home, Play, Settings, AlertCircle, RefreshCw, Bug } from 'lucide-react';
+import { Puzzle, User, LogOut, Moon, Sun, Home, Play, Settings, AlertCircle, RefreshCw } from 'lucide-react';
 import { useAuthStore } from '../../stores/authStore';
 import { useGameStore } from '../../stores/gameStore';
 import { useTheme } from '../../hooks/useTheme';
 
 export const Header: React.FC = () => {
-  const { user, profile, isAuthenticated, logout, error: authError, clearError: clearAuthError, forceReconnect, connectionRetries } = useAuthStore();
+  const { user, profile, isAuthenticated, logout, error: authError, clearError: clearAuthError, refreshSession } = useAuthStore();
   const { error: gameError, clearError: clearGameError } = useGameStore();
   const { isDark, toggleTheme } = useTheme();
   const navigate = useNavigate();
@@ -20,27 +20,13 @@ export const Header: React.FC = () => {
   const handleRefresh = async () => {
     clearAuthError();
     clearGameError();
-    await forceReconnect();
+    await refreshSession();
     window.location.reload();
-  };
-
-  const handleDiagnostics = () => {
-    // Open browser console and run diagnostics
-    console.log('🔍 Running Supabase diagnostics...');
-    if ((window as any).supabaseDiagnostics) {
-      (window as any).supabaseDiagnostics.runSessionDiagnostics().then((results: any) => {
-        console.log('📊 Diagnostic Results:', results);
-        alert(`Diagnostics complete! Check console for details.\n\nStatus: ${results.sessionStatus}\nRecommendations: ${results.recommendations.length}`);
-      });
-    } else {
-      console.error('❌ Diagnostics not available');
-    }
   };
 
   const isActive = (path: string) => location.pathname === path;
 
   const hasError = authError || gameError;
-  const isRetrying = connectionRetries > 0;
 
   return (
     <header className="bg-white dark:bg-gray-800 shadow-sm border-b border-gray-200 dark:border-gray-700 sticky top-0 z-50">
@@ -56,27 +42,17 @@ export const Header: React.FC = () => {
             </span>
           </Link>
 
-          {/* Error indicator with enhanced info */}
-          {(hasError || isRetrying) && (
+          {/* Error indicator */}
+          {hasError && (
             <div className="flex items-center space-x-2 px-3 py-1 bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400 rounded-lg text-sm">
               <AlertCircle className="h-4 w-4" />
-              <span>
-                {isRetrying ? `Reconnecting... (${connectionRetries}/3)` : 'Connection issue'}
-              </span>
+              <span>Connection issue</span>
               <button
                 onClick={handleRefresh}
                 className="p-1 hover:bg-red-100 dark:hover:bg-red-800/30 rounded transition-colors"
-                title="Force reconnect"
-                disabled={isRetrying}
+                title="Refresh connection"
               >
-                <RefreshCw className={`h-3 w-3 ${isRetrying ? 'animate-spin' : ''}`} />
-              </button>
-              <button
-                onClick={handleDiagnostics}
-                className="p-1 hover:bg-red-100 dark:hover:bg-red-800/30 rounded transition-colors"
-                title="Run diagnostics"
-              >
-                <Bug className="h-3 w-3" />
+                <RefreshCw className="h-3 w-3" />
               </button>
             </div>
           )}

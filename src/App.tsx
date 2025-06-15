@@ -12,7 +12,7 @@ import { useAuthStore } from './stores/authStore';
 import { useTheme } from './hooks/useTheme';
 
 function App() {
-  const { isAuthenticated, profile, isLoading, refreshSession, forceReconnect, clearError } = useAuthStore();
+  const { isAuthenticated, profile, isLoading } = useAuthStore();
   const { isDark } = useTheme();
 
   useEffect(() => {
@@ -23,90 +23,6 @@ function App() {
       document.documentElement.classList.remove('dark');
     }
   }, [isDark]);
-
-  // Enhanced tab visibility handling with better session management
-  useEffect(() => {
-    let isHandlingVisibilityChange = false;
-    
-    const handleVisibilityChange = async () => {
-      if (isHandlingVisibilityChange) {
-        console.log('⏭️ Visibility change already being handled, skipping...');
-        return;
-      }
-      
-      if (!document.hidden) {
-        isHandlingVisibilityChange = true;
-        console.log('🔄 Tab became active, performing comprehensive reconnection...');
-        
-        try {
-          clearError();
-          
-          // Force a complete reconnection instead of just refresh
-          await forceReconnect();
-          
-          console.log('✅ Tab activation reconnection complete');
-        } catch (error) {
-          console.error('❌ Tab activation reconnection failed:', error);
-        } finally {
-          isHandlingVisibilityChange = false;
-        }
-      } else {
-        console.log('😴 Tab became inactive');
-      }
-    };
-
-    // Also listen for window focus events as backup
-    const handleFocus = async () => {
-      if (isHandlingVisibilityChange) return;
-      
-      isHandlingVisibilityChange = true;
-      console.log('🎯 Window focused, performing reconnection...');
-      
-      try {
-        clearError();
-        await forceReconnect();
-        console.log('✅ Focus reconnection complete');
-      } catch (error) {
-        console.error('❌ Focus reconnection failed:', error);
-      } finally {
-        isHandlingVisibilityChange = false;
-      }
-    };
-
-    const handleBlur = () => {
-      console.log('😴 Window blurred');
-    };
-
-    // Listen for tab visibility changes
-    document.addEventListener('visibilitychange', handleVisibilityChange);
-    
-    // Listen for window focus events as backup
-    window.addEventListener('focus', handleFocus);
-    window.addEventListener('blur', handleBlur);
-
-    // Cleanup listeners
-    return () => {
-      document.removeEventListener('visibilitychange', handleVisibilityChange);
-      window.removeEventListener('focus', handleFocus);
-      window.removeEventListener('blur', handleBlur);
-    };
-  }, [forceReconnect, clearError]);
-
-  // Periodic connection health check
-  useEffect(() => {
-    if (!isAuthenticated) return;
-
-    const healthCheckInterval = setInterval(async () => {
-      try {
-        console.log('🏥 Performing periodic health check...');
-        await refreshSession();
-      } catch (error) {
-        console.error('❌ Health check failed:', error);
-      }
-    }, 5 * 60 * 1000); // Every 5 minutes
-
-    return () => clearInterval(healthCheckInterval);
-  }, [isAuthenticated, refreshSession]);
 
   if (isLoading) {
     return (
