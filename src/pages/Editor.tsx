@@ -296,7 +296,7 @@ export const Editor: React.FC = () => {
 
           <div className="flex items-center space-x-2">
             <button
-              onClick={() => navigate(`/play/${currentGame.id}`)}
+              onClick={() => navigate(`/play/${currentGame.id}`, { state: { from: 'editor' } })}
               className="flex items-center space-x-1 px-3 py-2 text-secondary-600 dark:text-secondary-400 hover:bg-secondary-50 dark:hover:bg-secondary-900/20 rounded-lg transition-colors"
             >
               <Eye className="h-4 w-4" />

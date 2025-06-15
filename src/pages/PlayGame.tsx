@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { useGameStore } from '../stores/gameStore';
 import { usePlayerStore } from '../stores/playerStore';
 import { useAuthStore } from '../stores/authStore';
@@ -10,12 +10,16 @@ import type { Game } from '../types';
 export const PlayGame: React.FC = () => {
   const { gameId } = useParams<{ gameId: string }>();
   const navigate = useNavigate();
+  const location = useLocation();
   const { loadGame, clearError } = useGameStore();
   const { resetGameState } = usePlayerStore();
   const { profile } = useAuthStore();
   const [game, setGame] = useState<Game | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+
+  // Determine if we're coming from editor or games
+  const isFromEditor = location.state?.from === 'editor';
 
   useEffect(() => {
     const loadGameData = async () => {
@@ -63,7 +67,12 @@ export const PlayGame: React.FC = () => {
   const handleExit = () => {
     // Reset game state when exiting
     resetGameState();
-    navigate('/games');
+    // Navigate back based on where we came from
+    if (isFromEditor) {
+      navigate(`/editor/${gameId}`);
+    } else {
+      navigate('/games');
+    }
   };
 
   const handleRetry = () => {
