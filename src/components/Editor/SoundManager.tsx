@@ -44,25 +44,16 @@ export const SoundManager: React.FC<SoundManagerProps> = ({ onSoundSelect, selec
     setLoadError(null);
     
     try {
-      // Try to fetch the repository index or a known list of sounds
-      // Since GitHub Pages doesn't provide directory listing, we'll use a predefined list
-      // You can update this list when you add new sounds to your repository
+      // Your actual sound files from the repository
       const soundFiles = [
-        'button-click.mp3',
-        'success-chime.mp3',
-        'error-beep.mp3',
-        'collect-coin.mp3',
-        'notification.mp3',
-        'pop-sound.mp3',
-        'switch-on.mp3',
-        'switch-off.mp3',
-        'unlock.mp3',
-        'lock.mp3',
-        'whoosh.mp3',
-        'ding.mp3',
-        'buzz.mp3',
-        'tick.mp3',
-        'boop.mp3'
+        'anime-wow-sound-effect.mp3',
+        'applepay.mp3',
+        'bell-ringing-05.wav',
+        'erro.mp3',
+        'flashbanggg.mp3',
+        'locked-doorknob-jiggle.mp3',
+        'mission-success.mp3',
+        'rizz-sound-effect.mp3'
       ];
       
       // Verify which sounds actually exist
@@ -167,12 +158,11 @@ export const SoundManager: React.FC<SoundManagerProps> = ({ onSoundSelect, selec
 
   // Get sound category/type for better organization
   const getSoundCategory = (soundFile: string): string => {
-    if (soundFile.includes('click') || soundFile.includes('button')) return 'Click';
-    if (soundFile.includes('success') || soundFile.includes('chime') || soundFile.includes('ding')) return 'Success';
-    if (soundFile.includes('error') || soundFile.includes('buzz') || soundFile.includes('beep')) return 'Error';
-    if (soundFile.includes('collect') || soundFile.includes('coin')) return 'Collect';
-    if (soundFile.includes('switch')) return 'Switch';
-    if (soundFile.includes('unlock') || soundFile.includes('lock')) return 'Lock';
+    if (soundFile.includes('anime-wow') || soundFile.includes('rizz')) return 'Fun';
+    if (soundFile.includes('mission-success') || soundFile.includes('applepay')) return 'Success';
+    if (soundFile.includes('erro') || soundFile.includes('flashbang')) return 'Error';
+    if (soundFile.includes('bell')) return 'Notification';
+    if (soundFile.includes('locked') || soundFile.includes('doorknob')) return 'Lock';
     return 'General';
   };
 
@@ -398,4 +388,4 @@ export const SoundManager: React.FC<SoundManagerProps> = ({ onSoundSelect, selec
       )}
     </div>
   );
-};
+};</invoke>
