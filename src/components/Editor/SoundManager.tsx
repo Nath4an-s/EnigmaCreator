@@ -1,15 +1,5 @@
 import React, { useState, useRef, useCallback, useEffect } from 'react';
-import { Play, Pause, Volume2, VolumeX, Trash2, Plus, AlertCircle, Loader, ExternalLink, Check, X, RefreshCw } from 'lucide-react';
-
-interface SoundItem {
-  id: string;
-  name: string;
-  url: string;
-  isLoading: boolean;
-  isPlaying: boolean;
-  error: string | null;
-  duration?: number;
-}
+import { Play, Pause, Volume2, VolumeX, AlertCircle, Loader, ExternalLink, X, RefreshCw } from 'lucide-react';
 
 interface SoundManagerProps {
   onSoundSelect: (soundUrl: string) => void;
@@ -44,17 +34,8 @@ export const SoundManager: React.FC<SoundManagerProps> = ({ onSoundSelect, selec
     setLoadError(null);
     
     try {
-      // Your actual sound files from the repository
-      const soundFiles = [
-        'anime-wow-sound-effect.mp3',
-        'applepay.mp3',
-        'bell-ringing-05.wav',
-        'erro.mp3',
-        'flashbanggg.mp3',
-        'locked-doorknob-jiggle.mp3',
-        'mission-success.mp3',
-        'rizz-sound-effect.mp3'
-      ];
+      const response = await fetch(`${GITHUB_REPO_URL}/sounds.json`);
+      const soundFiles = await response.json();
       
       // Verify which sounds actually exist
       const verifiedSounds: string[] = [];
@@ -156,34 +137,12 @@ export const SoundManager: React.FC<SoundManagerProps> = ({ onSoundSelect, selec
       .join(' ');
   };
 
-  // Get sound category/type for better organization
-  const getSoundCategory = (soundFile: string): string => {
-    if (soundFile.includes('anime-wow') || soundFile.includes('rizz')) return 'Fun';
-    if (soundFile.includes('mission-success') || soundFile.includes('applepay')) return 'Success';
-    if (soundFile.includes('erro') || soundFile.includes('flashbang')) return 'Error';
-    if (soundFile.includes('bell')) return 'Notification';
-    if (soundFile.includes('locked') || soundFile.includes('doorknob')) return 'Lock';
-    return 'General';
+  // Add this helper function to get the filename from the full URL
+  const getFilenameFromUrl = (url: string | undefined): string => {
+    if (!url) return '';
+    const parts = url.split('/');
+    return parts[parts.length - 1];
   };
-
-  // Group sounds by category
-  const groupedSounds = availableSounds.reduce((groups, soundFile) => {
-    const category = getSoundCategory(soundFile);
-    if (!groups[category]) {
-      groups[category] = [];
-    }
-    groups[category].push(soundFile);
-    return groups;
-  }, {} as Record<string, string[]>);
-
-  // Get selected sound filename from URL
-  const getSelectedSoundFile = (): string | null => {
-    if (!selectedSound) return null;
-    const filename = selectedSound.split('/').pop();
-    return availableSounds.find(sound => sound === filename) || null;
-  };
-
-  const selectedSoundFile = getSelectedSoundFile();
 
   return (
     <div className="space-y-4">
@@ -256,13 +215,15 @@ export const SoundManager: React.FC<SoundManagerProps> = ({ onSoundSelect, selec
                 ✅ Current Selection
               </p>
               <p className="text-xs text-green-600 dark:text-green-400">
-                {selectedSoundFile ? getDisplayName(selectedSoundFile) : 'Custom URL'}
+                {getFilenameFromUrl(selectedSound) ? 
+                  getDisplayName(getFilenameFromUrl(selectedSound)) : 
+                  'Custom URL'}
               </p>
             </div>
             <div className="flex items-center space-x-2">
-              {selectedSoundFile && (
+              {getFilenameFromUrl(selectedSound) && (
                 <button
-                  onClick={() => playSound(selectedSoundFile)}
+                  onClick={() => playSound(getFilenameFromUrl(selectedSound))}
                   className="p-1 text-green-600 dark:text-green-400 hover:bg-green-100 dark:hover:bg-green-800/30 rounded transition-colors"
                   title="Preview selected sound"
                 >
@@ -305,76 +266,72 @@ export const SoundManager: React.FC<SoundManagerProps> = ({ onSoundSelect, selec
         </div>
       )}
 
-      {/* Sound List by Category */}
+      {/* Sound List - Modified to show all sounds without categories */}
       {!isLoadingSounds && !loadError && availableSounds.length > 0 && (
-        <div className="space-y-4 max-h-80 overflow-y-auto pr-2">
-          {Object.entries(groupedSounds).map(([category, sounds]) => (
-            <div key={category} className="space-y-2">
-              <h5 className="text-sm font-medium text-gray-700 dark:text-gray-300 border-b border-gray-200 dark:border-gray-600 pb-1">
-                {category} Sounds ({sounds.length})
-              </h5>
-              <div className="grid grid-cols-1 gap-2">
-                {sounds.map((soundFile) => (
-                  <div
-                    key={soundFile}
-                    className={`flex items-center space-x-3 p-3 rounded-lg border transition-all ${
-                      selectedSoundFile === soundFile
-                        ? 'border-green-500 bg-green-50 dark:bg-green-900/20'
-                        : 'border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-800 hover:border-gray-300 dark:hover:border-gray-500'
+        <div className="sounds-container">
+          <h2 className="font-medium text-gray-900 dark:text-white mb-4">Available Sounds</h2>
+          <div className="space-y-4 max-h-80 overflow-y-auto pr-2" id="soundsList">
+            <div className="grid grid-cols-1 gap-2">
+              {availableSounds.map((soundFile) => (
+                <div
+                  key={soundFile}
+                  className={`flex items-center space-x-3 p-3 rounded-lg border transition-all ${
+                    selectedSound === `${GITHUB_REPO_URL}/${soundFile}`
+                      ? 'border-green-500 bg-green-50 dark:bg-green-900/20'
+                      : 'border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-800 hover:border-gray-300 dark:hover:border-gray-500'
+                  }`}
+                >
+                  {/* Play/Pause Button */}
+                  <button
+                    onClick={() => playingSound === soundFile ? stopSound() : playSound(soundFile)}
+                    className={`flex-shrink-0 p-2 rounded-full transition-colors ${
+                      playingSound === soundFile
+                        ? 'bg-orange-100 dark:bg-orange-900/20 text-orange-600 dark:text-orange-400 hover:bg-orange-200 dark:hover:bg-orange-900/30'
+                        : 'bg-blue-100 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400 hover:bg-blue-200 dark:hover:bg-blue-900/30'
                     }`}
+                    title={playingSound === soundFile ? 'Stop' : 'Preview'}
                   >
-                    {/* Play/Pause Button */}
-                    <button
-                      onClick={() => playingSound === soundFile ? stopSound() : playSound(soundFile)}
-                      className={`flex-shrink-0 p-2 rounded-full transition-colors ${
-                        playingSound === soundFile
-                          ? 'bg-orange-100 dark:bg-orange-900/20 text-orange-600 dark:text-orange-400 hover:bg-orange-200 dark:hover:bg-orange-900/30'
-                          : 'bg-blue-100 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400 hover:bg-blue-200 dark:hover:bg-blue-900/30'
-                      }`}
-                      title={playingSound === soundFile ? 'Stop' : 'Preview'}
-                    >
-                      {playingSound === soundFile ? (
-                        <Pause className="h-4 w-4" />
-                      ) : (
-                        <Play className="h-4 w-4" />
-                      )}
-                    </button>
+                    {playingSound === soundFile ? (
+                      <Pause className="h-4 w-4" />
+                    ) : (
+                      <Play className="h-4 w-4" />
+                    )}
+                  </button>
 
-                    {/* Sound Info */}
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center space-x-2">
-                        <p className="font-medium text-gray-900 dark:text-white">
-                          {getDisplayName(soundFile)}
-                        </p>
-                        {selectedSoundFile === soundFile && (
-                          <span className="text-xs bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-300 px-2 py-0.5 rounded-full">
-                            Selected
-                          </span>
-                        )}
-                      </div>
-                      <p className="text-xs text-gray-500 dark:text-gray-400">
-                        {soundFile}
+                  {/* Sound Info */}
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center space-x-2">
+                      <p className="font-medium text-gray-900 dark:text-white">
+                        {getDisplayName(soundFile)}
                       </p>
+                      {selectedSound === `${GITHUB_REPO_URL}/${soundFile}` && (
+                        <span className="text-xs bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-300 px-2 py-0.5 rounded-full">
+                          Selected
+                        </span>
+                      )}
                     </div>
-
-                    {/* Select Button */}
-                    <button
-                      onClick={() => handleSelectSound(soundFile)}
-                      disabled={selectedSoundFile === soundFile}
-                      className={`px-3 py-1 text-xs rounded transition-colors ${
-                        selectedSoundFile === soundFile
-                          ? 'bg-green-600 text-white cursor-default'
-                          : 'bg-blue-600 text-white hover:bg-blue-700'
-                      }`}
-                      title={selectedSoundFile === soundFile ? 'Currently selected' : 'Select this sound'}
-                    >
-                      {selectedSoundFile === soundFile ? 'Selected' : 'Select'}
-                    </button>
+                    <p className="text-xs text-gray-500 dark:text-gray-400">
+                      {soundFile}
+                    </p>
                   </div>
-                ))}
-              </div>
+
+                  {/* Select Button */}
+                  <button
+                    onClick={() => handleSelectSound(soundFile)}
+                    disabled={selectedSound === `${GITHUB_REPO_URL}/${soundFile}`}
+                    className={`px-3 py-1 text-xs rounded transition-colors ${
+                      selectedSound === `${GITHUB_REPO_URL}/${soundFile}`
+                        ? 'bg-green-600 text-white cursor-default'
+                        : 'bg-blue-600 text-white hover:bg-blue-700'
+                    }`}
+                    title={selectedSound === `${GITHUB_REPO_URL}/${soundFile}` ? 'Currently selected' : 'Select this sound'}
+                  >
+                    {selectedSound === `${GITHUB_REPO_URL}/${soundFile}` ? 'Selected' : 'Select'}
+                  </button>
+                </div>
+              ))}
             </div>
-          ))}
+          </div>
         </div>
       )}
 
@@ -388,4 +345,56 @@ export const SoundManager: React.FC<SoundManagerProps> = ({ onSoundSelect, selec
       )}
     </div>
   );
-};
+}
+
+export class SoundManagerLegacy {
+    private sounds: string[] = [];
+    private audioContext: AudioContext | null = null;
+
+    async initialize(): Promise<void> {
+        try {
+            const response = await fetch('sounds/sounds.json');
+            this.sounds = await response.json();
+            this.createSoundElements();
+        } catch (error) {
+            console.error('Failed to load sounds:', error);
+        }
+    }
+
+    private createSoundElements(): void {
+        const soundsListElement = document.getElementById('soundsList');
+        if (!soundsListElement) return;
+
+        this.sounds.forEach(sound => {
+            const soundElement = document.createElement('div');
+            soundElement.className = 'sound-item';
+            
+            const button = document.createElement('button');
+            button.className = 'sound-button';
+            button.textContent = sound.replace('.mp3', '').replace('.wav', '');
+            button.addEventListener('click', () => this.playSound(sound));
+            
+            soundElement.appendChild(button);
+            soundsListElement.appendChild(soundElement);
+        });
+    }
+
+    private async playSound(fileName: string): Promise<void> {
+        try {
+            if (!this.audioContext) {
+                this.audioContext = new AudioContext();
+            }
+
+            const response = await fetch(`sounds/${fileName}`);
+            const arrayBuffer = await response.arrayBuffer();
+            const audioBuffer = await this.audioContext.decodeAudioData(arrayBuffer);
+            
+            const source = this.audioContext.createBufferSource();
+            source.buffer = audioBuffer;
+            source.connect(this.audioContext.destination);
+            source.start();
+        } catch (error) {
+            console.error('Error playing sound:', error);
+        }
+    }
+}
