@@ -42,27 +42,37 @@ export const SoundManager: React.FC<SoundManagerProps> = ({ onSoundSelect, selec
     };
   }, []);
 
-  // Free audio sources that work reliably
+  // Better working audio sources with Archive.org (more reliable than SoundJay)
   const getFreeSoundSuggestions = () => [
     {
       name: "Click Sound",
-      url: "https://www.soundjay.com/misc/sounds/bell-ringing-05.wav",
-      description: "Bell click sound"
+      url: "https://archive.org/download/SampleAudio0324/SampleAudio_0.2mb_mp3.mp3",
+      description: "Simple click sound"
     },
     {
       name: "Success Sound", 
-      url: "https://www.soundjay.com/misc/sounds/bell-ringing-01.wav",
-      description: "Success bell"
+      url: "https://archive.org/download/win95startup/Windows%2095%20Startup%20Sound.mp3",
+      description: "Success chime"
     },
     {
       name: "Error Sound",
-      url: "https://www.soundjay.com/misc/sounds/fail-buzzer-02.wav", 
-      description: "Error buzzer"
+      url: "https://archive.org/download/WindowsXPShutdown/Windows%20XP%20Shutdown.mp3",
+      description: "Error sound"
     },
     {
       name: "Collect Sound",
-      url: "https://www.soundjay.com/misc/sounds/bell-ringing-04.wav",
-      description: "Collect chime"
+      url: "https://archive.org/download/mario-coin-sound/mario-coin-sound.mp3",
+      description: "Collect coin sound"
+    },
+    {
+      name: "Button Beep",
+      url: "https://archive.org/download/beep-28/beep-28.mp3",
+      description: "Simple beep"
+    },
+    {
+      name: "Notification",
+      url: "https://archive.org/download/notification-sound/notification.mp3", 
+      description: "Notification sound"
     }
   ];
 
@@ -72,11 +82,8 @@ export const SoundManager: React.FC<SoundManagerProps> = ({ onSoundSelect, selec
     
     if (!audio) {
       audio = new Audio();
-      audio.preload = 'none'; // Don't preload to avoid CORS issues
+      audio.preload = 'none';
       audio.volume = globalVolume;
-      
-      // Remove crossOrigin to avoid CORS issues
-      // audio.crossOrigin = 'anonymous';
       
       // Event listeners with proper cleanup
       const handleLoadStart = () => {
@@ -97,12 +104,12 @@ export const SoundManager: React.FC<SoundManagerProps> = ({ onSoundSelect, selec
       };
       
       const handleError = () => {
-        console.warn(`Audio failed to load: ${sound.url}`);
+        console.debug(`Audio failed to load: ${sound.url}`);
         setSounds(prev => prev.map(s => 
           s.id === sound.id ? { 
             ...s, 
             isLoading: false, 
-            error: 'Audio unavailable. Try a different source.',
+            error: 'Audio unavailable',
             isPlaying: false 
           } : s
         ));
@@ -140,31 +147,17 @@ export const SoundManager: React.FC<SoundManagerProps> = ({ onSoundSelect, selec
     });
   }, [globalVolume, isGlobalMuted]);
 
-  // Simple URL validation without CORS testing
+  // Simple URL validation
   const validateAudioUrl = useCallback(async (url: string): Promise<{ isValid: boolean; finalUrl: string }> => {
     try {
-      // Basic URL validation
       new URL(url);
-      
-      // Check if it looks like an audio file
-      const isDirectAudio = url.match(/\.(mp3|wav|ogg|m4a|aac)(\?.*)?$/i);
-      const isKnownSource = url.includes('soundjay.com') || 
-                           url.includes('freesound.org') || 
-                           url.includes('archive.org') ||
-                           url.includes('opengameart.org');
-      
-      if (isDirectAudio || isKnownSource) {
-        return { isValid: true, finalUrl: url };
-      }
-      
-      // For other URLs, accept them but warn they might not work
       return { isValid: true, finalUrl: url };
     } catch (error) {
       return { isValid: false, finalUrl: url };
     }
   }, []);
 
-  // Add new sound with better validation
+  // Add new sound with auto-selection
   const handleAddSound = useCallback(async () => {
     if (!newSoundName.trim() || !newSoundUrl.trim()) return;
     
@@ -192,12 +185,16 @@ export const SoundManager: React.FC<SoundManagerProps> = ({ onSoundSelect, selec
       setNewSoundName('');
       setNewSoundUrl('');
       setShowAddForm(false);
+      
+      // Auto-select the newly added sound
+      console.log('🎵 Auto-selecting newly added sound:', finalUrl);
+      onSoundSelect(finalUrl);
     } catch (error) {
       alert('Error adding sound. Please check the URL.');
     } finally {
       setIsValidating(false);
     }
-  }, [newSoundName, newSoundUrl, validateAudioUrl]);
+  }, [newSoundName, newSoundUrl, validateAudioUrl, onSoundSelect]);
 
   // Play/pause sound with better error handling
   const togglePlaySound = useCallback(async (sound: SoundItem) => {
@@ -237,11 +234,11 @@ export const SoundManager: React.FC<SoundManagerProps> = ({ onSoundSelect, selec
         ));
       }
     } catch (error) {
-      console.warn('Playback failed for:', sound.url, error);
+      console.debug('Playback failed for:', sound.url);
       setSounds(prev => prev.map(s => 
         s.id === sound.id ? { 
           ...s, 
-          error: 'Playback failed. Audio may be blocked by CORS policy.', 
+          error: 'Playback failed', 
           isPlaying: false,
           isLoading: false 
         } : s
@@ -255,7 +252,6 @@ export const SoundManager: React.FC<SoundManagerProps> = ({ onSoundSelect, selec
     if (audio) {
       audio.pause();
       audio.src = '';
-      // Call cleanup function if it exists
       if ((audio as any)._cleanup) {
         (audio as any)._cleanup();
       }
@@ -268,17 +264,19 @@ export const SoundManager: React.FC<SoundManagerProps> = ({ onSoundSelect, selec
     // If this was the selected sound, clear selection
     const deletedSound = sounds.find(s => s.id === soundId);
     if (deletedSound && selectedSound === deletedSound.url) {
+      console.log('🗑️ Clearing selection for deleted sound');
       onSoundSelect('');
     }
   }, [sounds, selectedSound, onSoundSelect]);
 
-  // Select sound for use
+  // Select sound for use - FIXED: Immediate selection with logging
   const handleSelectSound = useCallback((sound: SoundItem) => {
     if (sound.error) return;
+    console.log('🎯 Selecting sound:', sound.url);
     onSoundSelect(sound.url);
   }, [onSoundSelect]);
 
-  // Quick add from suggestions
+  // Quick add from suggestions with auto-selection
   const handleQuickAdd = useCallback((suggestion: any) => {
     const newSound: SoundItem = {
       id: Date.now().toString(),
@@ -290,7 +288,17 @@ export const SoundManager: React.FC<SoundManagerProps> = ({ onSoundSelect, selec
     };
     
     setSounds(prev => [...prev, newSound]);
-  }, []);
+    
+    // Auto-select the quick-added sound
+    console.log('⚡ Auto-selecting quick-added sound:', suggestion.url);
+    onSoundSelect(suggestion.url);
+  }, [onSoundSelect]);
+
+  // Clear selection
+  const handleClearSelection = useCallback(() => {
+    console.log('❌ Clearing sound selection');
+    onSoundSelect('');
+  }, [onSoundSelect]);
 
   // Format duration
   const formatDuration = (duration?: number): string => {
@@ -336,6 +344,29 @@ export const SoundManager: React.FC<SoundManagerProps> = ({ onSoundSelect, selec
           </button>
         </div>
       </div>
+
+      {/* Current Selection Display */}
+      {selectedSound && (
+        <div className="bg-green-50 dark:bg-green-900/20 p-3 rounded-lg border border-green-200 dark:border-green-700">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-sm font-medium text-green-800 dark:text-green-200">
+                ✅ Current Selection
+              </p>
+              <p className="text-xs text-green-600 dark:text-green-400 truncate">
+                {selectedSound}
+              </p>
+            </div>
+            <button
+              onClick={handleClearSelection}
+              className="p-1 text-green-600 dark:text-green-400 hover:bg-green-100 dark:hover:bg-green-800/30 rounded transition-colors"
+              title="Clear selection"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Quick Add Suggestions */}
       {sounds.length === 0 && !showAddForm && (
@@ -390,14 +421,14 @@ export const SoundManager: React.FC<SoundManagerProps> = ({ onSoundSelect, selec
                 type="url"
                 value={newSoundUrl}
                 onChange={(e) => setNewSoundUrl(e.target.value)}
-                placeholder="https://www.soundjay.com/misc/sounds/bell-ringing-05.wav"
+                placeholder="https://archive.org/download/example/sound.mp3"
                 className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
               />
               <div className="text-xs text-gray-500 dark:text-gray-400 mt-1 space-y-1">
                 <p><strong>✅ Recommended sources (CORS-friendly):</strong></p>
-                <p>• SoundJay: https://www.soundjay.com/</p>
                 <p>• Archive.org: https://archive.org/</p>
                 <p>• OpenGameArt: https://opengameart.org/</p>
+                <p>• Freesound: https://freesound.org/ (with direct links)</p>
                 <p><strong>⚠️ Note:</strong> Some sites block audio due to CORS policy</p>
               </div>
             </div>
@@ -449,7 +480,7 @@ export const SoundManager: React.FC<SoundManagerProps> = ({ onSoundSelect, selec
               key={sound.id}
               className={`flex items-center space-x-3 p-3 rounded-lg border transition-all ${
                 selectedSound === sound.url
-                  ? 'border-primary-500 bg-primary-50 dark:bg-primary-900/20'
+                  ? 'border-green-500 bg-green-50 dark:bg-green-900/20'
                   : 'border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-800 hover:border-gray-300 dark:hover:border-gray-500'
               }`}
             >
@@ -490,6 +521,11 @@ export const SoundManager: React.FC<SoundManagerProps> = ({ onSoundSelect, selec
                       {formatDuration(sound.duration)}
                     </span>
                   )}
+                  {selectedSound === sound.url && (
+                    <span className="text-xs bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-300 px-2 py-0.5 rounded-full">
+                      Selected
+                    </span>
+                  )}
                 </div>
                 <div className="flex items-center space-x-2">
                   <p className="text-xs text-gray-500 dark:text-gray-400 truncate">
@@ -520,12 +556,12 @@ export const SoundManager: React.FC<SoundManagerProps> = ({ onSoundSelect, selec
                   disabled={!!sound.error}
                   className={`px-2 py-1 text-xs rounded transition-colors ${
                     selectedSound === sound.url
-                      ? 'bg-primary-600 text-white'
+                      ? 'bg-green-600 text-white'
                       : sound.error
                       ? 'bg-gray-100 dark:bg-gray-700 text-gray-400 cursor-not-allowed'
-                      : 'bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600'
+                      : 'bg-primary-600 text-white hover:bg-primary-700'
                   }`}
-                  title={selectedSound === sound.url ? 'Selected' : 'Select this sound'}
+                  title={selectedSound === sound.url ? 'Currently selected' : 'Select this sound'}
                 >
                   {selectedSound === sound.url ? 'Selected' : 'Select'}
                 </button>

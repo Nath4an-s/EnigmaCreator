@@ -525,6 +525,36 @@ const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({ objectId,
     }));
   };
 
+  // FIXED: Immediate save function for sound properties
+  const handleSoundPropertyChange = async (property: string, value: any) => {
+    console.log('🎵 Updating sound property:', { property, value });
+    setLocalProperties((prev: any) => ({
+      ...prev,
+      [property]: value
+    }));
+
+    setLocalError('');
+    clearError();
+
+    const success = await updateInteractiveObject(objectId, {
+      properties: {
+        ...localProperties,
+        [property]: value
+      },
+    });
+
+    if (!success) {
+      setLocalError('Failed to update sound property. Please try again.');
+      // Revert local state on failure
+      setLocalProperties((prev: any) => ({
+        ...prev,
+        [property]: obj.properties[property] || ''
+      }));
+    } else {
+      console.log('✅ Sound property saved successfully');
+    }
+  };
+
   const handleBlur = async () => {
     if (!localProperties) return;
     
@@ -993,10 +1023,7 @@ const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({ objectId,
                 <SoundManager
                   title="Click Sound"
                   selectedSound={localProperties?.clickSound || ''}
-                  onSoundSelect={(url) => {
-                    handlePropertyChange('clickSound', url);
-                    handleBlur();
-                  }}
+                  onSoundSelect={(url) => handleSoundPropertyChange('clickSound', url)}
                 />
               </div>
 
@@ -1006,10 +1033,7 @@ const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({ objectId,
                   <SoundManager
                     title="Success Sound"
                     selectedSound={localProperties?.successSound || ''}
-                    onSoundSelect={(url) => {
-                      handlePropertyChange('successSound', url);
-                      handleBlur();
-                    }}
+                    onSoundSelect={(url) => handleSoundPropertyChange('successSound', url)}
                   />
                 </div>
               )}
@@ -1020,10 +1044,7 @@ const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({ objectId,
                   <SoundManager
                     title="Error Sound"
                     selectedSound={localProperties?.errorSound || ''}
-                    onSoundSelect={(url) => {
-                      handlePropertyChange('errorSound', url);
-                      handleBlur();
-                    }}
+                    onSoundSelect={(url) => handleSoundPropertyChange('errorSound', url)}
                   />
                 </div>
               )}
@@ -1034,10 +1055,7 @@ const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({ objectId,
                   <SoundManager
                     title="Collect Sound"
                     selectedSound={localProperties?.collectSound || ''}
-                    onSoundSelect={(url) => {
-                      handlePropertyChange('collectSound', url);
-                      handleBlur();
-                    }}
+                    onSoundSelect={(url) => handleSoundPropertyChange('collectSound', url)}
                   />
                 </div>
               )}
