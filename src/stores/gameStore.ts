@@ -52,6 +52,7 @@ export const useGameStore = create<GameState>((set, get) => ({
   }),
 
   createGame: async (title, description, creatorId) => {
+    console.log('📝 Creating new game:', { title, description, creatorId });
     try {
       set({ error: null });
       
@@ -66,10 +67,12 @@ export const useGameStore = create<GameState>((set, get) => ({
         .single();
 
       if (error) {
-        console.error('Error creating game:', error);
+        console.error('❌ Error creating game:', error);
         set({ error: 'Failed to create game. Please try again.' });
         return null;
       }
+
+      console.log('✅ Game created successfully:', data);
 
       const newGame: Game = {
         id: data.id,
@@ -92,7 +95,7 @@ export const useGameStore = create<GameState>((set, get) => ({
 
       return newGame;
     } catch (error) {
-      console.error('Error creating game:', error);
+      console.error('💥 Unexpected error creating game:', error);
       set({ error: 'Network error. Please check your connection.' });
       return null;
     }
@@ -160,10 +163,11 @@ export const useGameStore = create<GameState>((set, get) => ({
   },
 
   loadGame: async (gameId) => {
+    console.log('🎮 Loading game:', gameId);
     try {
       set({ isLoading: true, error: null });
 
-      // Load game with scenes and interactive objects
+      console.log('📊 Fetching game data from Supabase...');
       const { data: gameData, error: gameError } = await supabase
         .from('games')
         .select(`
@@ -177,7 +181,7 @@ export const useGameStore = create<GameState>((set, get) => ({
         .single();
 
       if (gameError) {
-        console.error('Error loading game:', gameError);
+        console.error('❌ Error loading game:', gameError);
         
         // Check if the error is specifically about no rows found (game not found)
         if (gameError.code === 'PGRST116') {
@@ -193,6 +197,8 @@ export const useGameStore = create<GameState>((set, get) => ({
         }
         return null;
       }
+
+      console.log('📋 Raw game data:', gameData);
 
       const game: Game = {
         id: gameData.id,
@@ -226,16 +232,19 @@ export const useGameStore = create<GameState>((set, get) => ({
         })),
       };
 
+      console.log('🎯 Transformed game object:', game);
+
       set({ 
         currentGame: game,
         currentScene: game.scenes.length > 0 ? game.scenes[0] : null,
         isLoading: false,
         error: null,
       });
+      console.log('🔄 Game store updated with loaded game');
 
       return game;
     } catch (error) {
-      console.error('Error loading game:', error);
+      console.error('💥 Unexpected error loading game:', error);
       set({ 
         isLoading: false, 
         error: 'Network error. Please check your connection.' 
@@ -249,6 +258,7 @@ export const useGameStore = create<GameState>((set, get) => ({
   },
 
   createScene: async (gameId, name, backgroundImage) => {
+    console.log('🎨 Creating new scene:', { gameId, name, backgroundImage });
     try {
       set({ error: null });
       
@@ -266,10 +276,12 @@ export const useGameStore = create<GameState>((set, get) => ({
         .single();
 
       if (error) {
-        console.error('Error creating scene:', error);
+        console.error('❌ Error creating scene:', error);
         set({ error: 'Failed to create scene. Please try again.' });
         return null;
       }
+
+      console.log('✅ Scene created successfully:', data);
 
       const newScene: Scene = {
         id: data.id,
@@ -296,7 +308,7 @@ export const useGameStore = create<GameState>((set, get) => ({
 
       return newScene;
     } catch (error) {
-      console.error('Error creating scene:', error);
+      console.error('💥 Unexpected error creating scene:', error);
       set({ error: 'Network error. Please check your connection.' });
       return null;
     }
@@ -383,6 +395,7 @@ export const useGameStore = create<GameState>((set, get) => ({
   },
 
   addInteractiveObject: async (sceneId, object) => {
+    console.log('🎯 Adding interactive object:', { sceneId, object });
     try {
       set({ error: null });
       
@@ -403,10 +416,12 @@ export const useGameStore = create<GameState>((set, get) => ({
         .single();
 
       if (error) {
-        console.error('Error adding interactive object:', error);
+        console.error('❌ Error adding interactive object:', error);
         set({ error: 'Failed to add object. Please try again.' });
         return false;
       }
+
+      console.log('✅ Interactive object added successfully:', data);
 
       const newObject: InteractiveObject = {
         id: data.id,
@@ -445,7 +460,7 @@ export const useGameStore = create<GameState>((set, get) => ({
 
       return true;
     } catch (error) {
-      console.error('Error adding interactive object:', error);
+      console.error('💥 Unexpected error adding interactive object:', error);
       set({ error: 'Network error. Please check your connection.' });
       return false;
     }
@@ -539,13 +554,14 @@ export const useGameStore = create<GameState>((set, get) => ({
 
       return true;
     } catch (error) {
-      console.error('Error deleting interactive object:', error);
+      console.error('💥 Unexpected error deleting interactive object:', error);
       set({ error: 'Network error. Please check your connection.' });
       return false;
     }
   },
 
   loadGames: async (creatorId) => {
+    console.log('📚 Loading games', creatorId ? `for creator: ${creatorId}` : '(published only)');
     try {
       set({ isLoading: true, error: null });
 
@@ -565,10 +581,11 @@ export const useGameStore = create<GameState>((set, get) => ({
         query = query.eq('published', true);
       }
 
+      console.log('🔍 Executing Supabase query...');
       const { data, error } = await query.order('created_at', { ascending: false });
 
       if (error) {
-        console.error('Error loading games:', error);
+        console.error('❌ Error loading games:', error);
         set({ 
           isLoading: false, 
           error: 'Failed to load games. Please try again.' 
@@ -576,6 +593,7 @@ export const useGameStore = create<GameState>((set, get) => ({
         return;
       }
 
+      console.log('📊 Raw games data:', data);
       const games: Game[] = data.map((gameData: any) => ({
         id: gameData.id,
         creatorId: gameData.creator_id,
@@ -607,10 +625,12 @@ export const useGameStore = create<GameState>((set, get) => ({
           })),
         })),
       }));
+      console.log('🎮 Transformed games:', games);
 
       set({ games, isLoading: false, error: null });
+      console.log('✅ Games loaded successfully');
     } catch (error) {
-      console.error('Error loading games:', error);
+      console.error('💥 Unexpected error loading games:', error);
       set({ 
         isLoading: false, 
         error: 'Network error. Please check your connection.' 
@@ -622,3 +642,5 @@ export const useGameStore = create<GameState>((set, get) => ({
     return get().loadGames();
   },
 }));
+
+console.log('🏗️ Game store created');

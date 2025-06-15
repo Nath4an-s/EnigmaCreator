@@ -38,11 +38,12 @@ export const useAuthStore = create<AuthState>()(
       clearError: () => set({ error: null }),
 
       refreshSession: async () => {
+        console.log('🔄 Refreshing session...');
         try {
           const { data: { session }, error } = await supabase.auth.getSession();
           
           if (error) {
-            console.error('Session refresh error:', error);
+            console.error('❌ Session refresh error:', error);
             set({ 
               user: null, 
               profile: null, 
@@ -52,8 +53,15 @@ export const useAuthStore = create<AuthState>()(
             return;
           }
 
+          // Skip update if session matches current state
+          const currentUser = get().user;
+          if (session?.user && currentUser?.id === session.user.id) {
+            console.log('⏭️ Session already current, skipping refresh');
+            return;
+          }
+
           if (session?.user) {
-            // Refresh profile data
+            console.log('👤 Refreshing session for user:', session.user.email);
             const { data: profile, error: profileError } = await supabase
               .from('profiles')
               .select('*')
@@ -61,7 +69,7 @@ export const useAuthStore = create<AuthState>()(
               .single();
 
             if (profileError) {
-              console.error('Profile fetch error:', profileError);
+              console.error('❌ Profile fetch error:', profileError);
               set({ error: 'Failed to load profile data' });
               return;
             }
@@ -74,7 +82,7 @@ export const useAuthStore = create<AuthState>()(
             });
           }
         } catch (error) {
-          console.error('Refresh session error:', error);
+          console.error('❌ Refresh session catch error:', error);
           set({ 
             user: null, 
             profile: null, 
@@ -85,13 +93,15 @@ export const useAuthStore = create<AuthState>()(
       },
 
       initialize: async () => {
+        console.log('🚀 Initializing auth store...');
         try {
           set({ isLoading: true, error: null });
           
           const { data: { session }, error: sessionError } = await supabase.auth.getSession();
+          console.log('📋 Initial session data:', session);
           
           if (sessionError) {
-            console.error('Session error:', sessionError);
+            console.error('❌ Session initialization error:', sessionError);
             set({ 
               isLoading: false, 
               error: 'Failed to initialize session' 
@@ -100,11 +110,12 @@ export const useAuthStore = create<AuthState>()(
           }
           
           if (session?.user) {
-            // Fetch profile with retry logic
+            console.log('👤 User found during initialization:', session.user.email);
             let retries = 3;
             let profile = null;
             
             while (retries > 0 && !profile) {
+              console.log(`🔄 Attempting to fetch profile (${retries} retries left)`);
               const { data, error: profileError } = await supabase
                 .from('profiles')
                 .select('*')
@@ -112,17 +123,20 @@ export const useAuthStore = create<AuthState>()(
                 .single();
 
               if (profileError) {
-                console.error('Profile fetch error:', profileError);
+                console.error('❌ Profile fetch error:', profileError);
                 retries--;
                 if (retries > 0) {
+                  console.log('⏳ Waiting before retry...');
                   await new Promise(resolve => setTimeout(resolve, 1000));
                 }
               } else {
                 profile = data;
+                console.log('👥 Profile fetched successfully:', profile);
               }
             }
 
             if (!profile) {
+              console.error('❌ Failed to fetch profile after all retries');
               set({ 
                 isLoading: false, 
                 error: 'Failed to load profile. Please try refreshing the page.' 
@@ -130,6 +144,7 @@ export const useAuthStore = create<AuthState>()(
               return;
             }
 
+            console.log('✅ Initialization successful');
             set({
               user: session.user,
               profile,
@@ -137,18 +152,27 @@ export const useAuthStore = create<AuthState>()(
               isLoading: false,
               error: null,
             });
-          } else {
-            set({ 
-              isLoading: false,
-              error: null,
-            });
           }
 
-          // Listen for auth changes with better error handling
+          // Auth state change listener
           supabase.auth.onAuthStateChange(async (event, session) => {
-            console.log('Auth state change:', event);
+            console.log('🔔 Auth state change event:', event);
             
+            // Skip handling INITIAL_SESSION since we already handle it in initialize()
+            if (event === 'INITIAL_SESSION') {
+              console.log('⏭️ Skipping initial session handling');
+              return;
+            }
+
             if (event === 'SIGNED_IN' && session?.user) {
+              // Check if user is already set to prevent duplicate loading
+              const currentUser = get().user;
+              if (currentUser?.id === session.user.id) {
+                console.log('⏭️ User already signed in, skipping update');
+                return;
+              }
+
+              console.log('🔑 Sign in detected for user:', session.user.email);
               try {
                 const { data: profile, error: profileError } = await supabase
                   .from('profiles')
@@ -157,7 +181,7 @@ export const useAuthStore = create<AuthState>()(
                   .single();
 
                 if (profileError) {
-                  console.error('Profile fetch error on sign in:', profileError);
+                  console.error('❌ Profile fetch error on sign in:', profileError);
                   set({ error: 'Failed to load profile data' });
                   return;
                 }
@@ -169,7 +193,7 @@ export const useAuthStore = create<AuthState>()(
                   error: null,
                 });
               } catch (error) {
-                console.error('Error handling sign in:', error);
+                console.error('❌ Error handling sign in:', error);
                 set({ error: 'Failed to complete sign in' });
               }
             } else if (event === 'SIGNED_OUT') {
@@ -187,7 +211,7 @@ export const useAuthStore = create<AuthState>()(
             }
           });
         } catch (error) {
-          console.error('Auth initialization error:', error);
+          console.error('❌ Auth initialization error:', error);
           set({ 
             isLoading: false, 
             error: 'Failed to initialize authentication' 
@@ -196,6 +220,7 @@ export const useAuthStore = create<AuthState>()(
       },
 
       login: async (email: string, password: string) => {
+        console.log('🔑 Attempting login for:', email);
         try {
           set({ error: null });
           
@@ -205,19 +230,25 @@ export const useAuthStore = create<AuthState>()(
           });
 
           if (error) {
+            console.error('❌ Login error:', error);
             set({ error: error.message });
             return { success: false, error: error.message };
           }
 
+          console.log('✅ Login successful:', data);
+
           if (data.user) {
+            console.log('👤 Fetching profile for user:', data.user.id);
             const { data: profile, error: profileError } = await supabase
               .from('profiles')
               .select('*')
               .eq('id', data.user.id)
               .single();
 
+            console.log('👥 Profile data:', profile);
+
             if (profileError) {
-              console.error('Profile fetch error:', profileError);
+              console.error('❌ Profile fetch error:', profileError);
               set({ error: 'Failed to load profile data' });
               return { success: false, error: 'Failed to load profile data' };
             }
@@ -232,6 +263,7 @@ export const useAuthStore = create<AuthState>()(
 
           return { success: true };
         } catch (error) {
+          console.error('❌ Unexpected login error:', error);
           const errorMessage = 'An unexpected error occurred';
           set({ error: errorMessage });
           return { success: false, error: errorMessage };
@@ -378,13 +410,15 @@ export const useAuthStore = create<AuthState>()(
     }),
     {
       name: 'enigma-auth',
-      partialize: (state) => ({
-        // Don't persist sensitive data, only basic state
-        isAuthenticated: state.isAuthenticated,
-      }),
+      partialize: (state) => {
+        console.log('💾 Persisting auth state:', state.isAuthenticated);
+        return {
+          isAuthenticated: state.isAuthenticated,
+        };
+      },
     }
   )
 );
 
-// Initialize auth on app start
+console.log('📱 Auth store created');
 useAuthStore.getState().initialize();
