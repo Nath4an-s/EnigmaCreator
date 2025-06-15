@@ -30,6 +30,7 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
   } = usePlayerStore();
   const { profile } = useAuthStore();
   const [currentSceneId, setCurrentSceneId] = useState(game.scenes[0]?.id || '');
+  const [sceneHistory, setSceneHistory] = useState<string[]>([]);
   const [showInventory, setShowInventory] = useState(false);
   const [dialog, setDialog] = useState<{ message: string; title: string } | null>(null);
   const [passwordDialog, setPasswordDialog] = useState<{ 
@@ -48,6 +49,7 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
     console.log('🎮 Initializing fresh game session for:', game.title);
     startGame(game.id);
     setCurrentSceneId(game.scenes[0]?.id || '');
+    setSceneHistory([]);
     setCollectedObjects(new Set());
   }, [game.id, game.title, startGame]);
 
@@ -334,7 +336,7 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
         if (obj.properties.targetSceneId) {
           const targetScene = game.scenes.find(s => s.id === obj.properties.targetSceneId);
           if (targetScene) {
-            setCurrentSceneId(obj.properties.targetSceneId);
+            handleSceneChange(obj.properties.targetSceneId);
             addClickedObject(obj.id);
           } else {
             setDialog({
@@ -439,6 +441,19 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
     return () => window.removeEventListener('keydown', handleEscape);
   }, [dialog]);
 
+  const handleSceneChange = (newSceneId: string) => {
+    setSceneHistory(prev => [...prev, currentSceneId]);
+    setCurrentSceneId(newSceneId);
+  };
+
+  const handleGoBack = () => {
+    if (sceneHistory.length > 0) {
+      const previousSceneId = sceneHistory[sceneHistory.length - 1];
+      setSceneHistory(prev => prev.slice(0, -1));
+      setCurrentSceneId(previousSceneId);
+    }
+  };
+
   if (!currentScene) {
     return (
       <div className="min-h-screen bg-gray-900 flex items-center justify-center">
@@ -538,6 +553,18 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
             <div className="absolute top-4 left-4 bg-black/50 text-white px-3 py-1 rounded-lg">
               {currentScene.name}
             </div>
+
+            {/* Back Button */}
+            {sceneHistory.length > 0 && (
+              <button
+                onClick={handleGoBack}
+                className="absolute bottom-4 left-4 flex items-center space-x-2 px-4 py-2 bg-black/50 text-white rounded-lg hover:bg-black/70 transition-colors"
+                title="Retour à la scène précédente"
+              >
+                <ArrowLeft className="h-4 w-4" />
+                <span>Retour</span>
+              </button>
+            )}
           </div>
         </div>
 
