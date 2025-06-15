@@ -9,7 +9,7 @@ interface SceneEditorProps {
 }
 
 export const SceneEditor: React.FC<SceneEditorProps> = ({ sceneId }) => {
-  const { currentScene, currentGame, addInteractiveObject, updateInteractiveObject, deleteInteractiveObject, error, clearError } = useGameStore();
+  const { currentScene, addInteractiveObject, updateInteractiveObject, deleteInteractiveObject, error, clearError } = useGameStore();
   const [selectedTool, setSelectedTool] = useState<'select' | 'rectangle' | 'circle' | 'drag'>('select');
   const [selectedObject, setSelectedObject] = useState<string | null>(null);
   const [isDrawing, setIsDrawing] = useState(false);
@@ -603,7 +603,7 @@ const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({ objectId,
         </p>
       </div>
 
-      {currentScene?.interactiveObjects.length > 1 && (
+      {currentScene?.interactiveObjects && currentScene.interactiveObjects.length > 1 && (
         <div className="bg-blue-50 dark:bg-blue-900/20 p-3 rounded-lg">
           <h4 className="text-sm font-medium text-blue-700 dark:text-blue-300 mb-2">
             Available Objects in this Scene
