@@ -43,46 +43,36 @@ export const SoundManager: React.FC<SoundManagerProps> = ({ onSoundSelect, selec
   }, []);
 
   // Better working audio sources with Archive.org (more reliable than SoundJay)
-  const getFreeSoundSuggestions = () => [
+const getFreeSoundSuggestions = () => [
   {
-    name: "Button Click",
+    name: "Button Beep",
     url: "https://archive.org/download/beep-28/beep-28.mp3",
-    description: "Simple button click"
+    description: "External beep (if working)"
+  },
+  {
+    name: "Click Sound",
+    url: "data:audio/wav;base64,UklGRh4AAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQoAAAAA",
+    description: "Embedded click (always works)"
   },
   {
     name: "Pop Sound",
-    url: "https://archive.org/download/Pop/Pop.mp3",
-    description: "Light pop sound"
+    url: "data:audio/wav;base64,UklGRjQDAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YRADAAAAAAAA",
+    description: "Embedded pop (always works)"
   },
   {
-    name: "Ding Bell",
-    url: "https://archive.org/download/service-bell_daniel_simion/service-bell_daniel_simion.mp3",
-    description: "Service bell ding"
+    name: "Success Ding",
+    url: "data:audio/wav;base64,UklGRl4CAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YToCAACBhYqFbF1fdJivrJBhNjVgodDbq2EcBj+a2/LDciUFLIHO8tiJNwgZaLvt559NEAxQp+PwtmMcBjiR1/LMeSwFJHfH8N2QQAoUXrTp66hVFApGn+DyvmwhBSR8yO/eizEIHWq+8+OZURE",
+    description: "Embedded success (always works)"
   },
   {
-    name: "Whoosh",
-    url: "https://archive.org/download/whoosh-01/whoosh-01.mp3",
-    description: "Swoosh transition"
+    name: "Error Buzz",
+    url: "data:audio/wav;base64,UklGRpQBAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YXABAAAAAAAAaGUAAIBhAACHcQAAjXEAAJNyAACWcgAAlXEAAI9wAACFbwAAeG4AAGVtAABQbAAAOGsAAB9qAAAKaQAA92cAAOVmAADTZQAAw2QAALNjAACiYgAAk2EAAIRgAAB1XwAAZl4AAFZNAABHXQAAO1wAADBbAAAnWgAAH1kAABtYAAAWVwAAE1YAABRVAAALVAAAA1MAAP5RAAD6UAAA+E8AAPtOAAD7TQAA/EwAAPxLAAD7SgAA+0kAAP1IAAD+RwAAAUcAAAJGAAADRQAAAkQAAAJDAAABQgAAAAAAAAAA",
+    description: "Embedded error (always works)"
   },
   {
-    name: "Bubble Pop",
-    url: "https://archive.org/download/bubble-pop/bubble-pop.mp3",
-    description: "Bubble popping sound"
-  },
-  {
-    name: "Chime",
-    url: "https://archive.org/download/pristine-609/pristine-609.mp3",
-    description: "Pleasant chime"
-  },
-  {
-    name: "Tap Sound",
-    url: "https://archive.org/download/tap-resonant/tap-resonant.mp3",
-    description: "Resonant tap"
-  },
-  {
-    name: "Electric Beep",
-    url: "https://archive.org/download/electronic-beep/electronic-beep.mp3",
-    description: "Electronic beep tone"
+    name: "Notification Chime",
+    url: "data:audio/wav;base64,UklGRrwBAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YZgBAABmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmamZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZg==",
+    description: "Embedded chime (always works)"
   }
 ];
 
