@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Plus, Edit, Play, Trash2, Eye, Settings, Calendar, Clock, AlertCircle, RefreshCw } from 'lucide-react';
+import { Plus, Edit, Play, Trash2, Eye, Settings, Calendar, Clock, AlertCircle, RefreshCw, AlertTriangle } from 'lucide-react';
 import { useAuthStore } from '../stores/authStore';
 import { useGameStore } from '../stores/gameStore';
 import { useNavigate } from 'react-router-dom';
@@ -12,6 +12,7 @@ export const Dashboard: React.FC = () => {
   const [newGameData, setNewGameData] = useState({ title: '', description: '' });
   const [localError, setLocalError] = useState('');
   const [isCreatingGame, setIsCreatingGame] = useState(false);
+  const [publishConfirmation, setPublishConfirmation] = useState<{ gameId: string; currentStatus: boolean } | null>(null);
 
   useEffect(() => {
     const loadData = async () => {
@@ -71,14 +72,19 @@ export const Dashboard: React.FC = () => {
   };
 
   const handleTogglePublish = async (gameId: string, currentStatus: boolean) => {
-    if (window.confirm(`Are you sure you want to ${currentStatus ? 'unpublish' : 'publish'} this game?`)) {
-      clearError();
-      setLocalError('');
-      const success = await updateGame(gameId, { published: !currentStatus });
-      if (!success) {
-        setLocalError(`Failed to ${currentStatus ? 'unpublish' : 'publish'} game. Please try again.`);
-      }
+    setPublishConfirmation({ gameId, currentStatus });
+  };
+
+  const handleConfirmPublish = async () => {
+    if (!publishConfirmation) return;
+    
+    clearError();
+    setLocalError('');
+    const success = await updateGame(publishConfirmation.gameId, { published: !publishConfirmation.currentStatus });
+    if (!success) {
+      setLocalError(`Failed to ${publishConfirmation.currentStatus ? 'unpublish' : 'publish'} game. Please try again.`);
     }
+    setPublishConfirmation(null);
   };
 
   const userGames = games.filter(game => game.creatorId === profile?.id);
@@ -374,6 +380,43 @@ export const Dashboard: React.FC = () => {
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* Publish Confirmation Modal */}
+      {publishConfirmation && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white dark:bg-gray-800 rounded-xl shadow-xl max-w-md w-full p-6 animate-bounce-in">
+            <div className="flex items-center space-x-3 mb-4">
+              <div className="p-2 bg-yellow-100 dark:bg-yellow-900/20 rounded-lg">
+                <AlertTriangle className="h-6 w-6 text-yellow-600 dark:text-yellow-400" />
+              </div>
+              <h3 className="text-xl font-semibold text-gray-900 dark:text-white">
+                {publishConfirmation.currentStatus ? 'Unpublish Game' : 'Publish Game'}
+              </h3>
+            </div>
+            
+            <p className="text-gray-600 dark:text-gray-300 mb-6">
+              {publishConfirmation.currentStatus 
+                ? 'Are you sure you want to unpublish this game? It will no longer be visible to other users.'
+                : 'Are you sure you want to publish this game? It will be visible to all users.'}
+            </p>
+            
+            <div className="flex items-center space-x-3">
+              <button
+                onClick={handleConfirmPublish}
+                className="flex-1 px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors"
+              >
+                {publishConfirmation.currentStatus ? 'Unpublish' : 'Publish'}
+              </button>
+              <button
+                onClick={() => setPublishConfirmation(null)}
+                className="px-4 py-2 text-gray-600 dark:text-gray-300 hover:text-gray-800 dark:hover:text-white transition-colors"
+              >
+                Cancel
+              </button>
+            </div>
           </div>
         </div>
       )}
