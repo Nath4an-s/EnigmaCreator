@@ -507,6 +507,7 @@ const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({ objectId,
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [localProperties, setLocalProperties] = useState<any>(null);
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const obj = currentScene?.interactiveObjects.find(o => o.id === objectId);
 
   useEffect(() => {
@@ -549,18 +550,36 @@ const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({ objectId,
     }
   };
 
+  const handleDeleteClick = () => {
+    setShowDeleteConfirm(true);
+  };
+
+  const handleConfirmDelete = async () => {
+    await onDelete();
+    setShowDeleteConfirm(false);
+  };
+
   return (
     <div className="space-y-4 max-h-full overflow-y-auto">
       <div className="flex items-center justify-between">
         <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
           Object Properties
         </h3>
-        <button
-          onClick={onClose}
-          className="p-2 text-gray-600 hover:bg-gray-50 dark:hover:bg-gray-700 rounded-lg transition-colors"
-        >
-          <X className="h-4 w-4" />
-        </button>
+        <div className="flex items-center space-x-2">
+          <button
+            onClick={handleDeleteClick}
+            className="p-2 text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-lg transition-colors"
+            title="Delete object"
+          >
+            <Trash2 className="h-4 w-4" />
+          </button>
+          <button
+            onClick={onClose}
+            className="p-2 text-gray-600 hover:bg-gray-50 dark:hover:bg-gray-700 rounded-lg transition-colors"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
       </div>
 
       <div className="bg-purple-50 dark:bg-purple-900/20 p-3 rounded-lg">
@@ -1090,6 +1109,41 @@ const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({ objectId,
           )}
         </div>
       </div>
+
+      {/* Delete Confirmation Dialog */}
+      {showDeleteConfirm && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white dark:bg-gray-800 rounded-lg shadow-xl max-w-sm w-full p-6">
+            <div className="flex items-center space-x-3 mb-4">
+              <div className="p-2 bg-red-100 dark:bg-red-900/20 rounded-lg">
+                <Trash2 className="h-6 w-6 text-red-600 dark:text-red-400" />
+              </div>
+              <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
+                Delete Object
+              </h3>
+            </div>
+            
+            <p className="text-gray-600 dark:text-gray-300 mb-6">
+              Are you sure you want to delete "{obj.properties.name}"? This action cannot be undone.
+            </p>
+            
+            <div className="flex items-center space-x-3">
+              <button
+                onClick={handleConfirmDelete}
+                className="flex-1 px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors"
+              >
+                Delete Object
+              </button>
+              <button
+                onClick={() => setShowDeleteConfirm(false)}
+                className="px-4 py-2 text-gray-600 dark:text-gray-300 hover:text-gray-800 dark:hover:text-white transition-colors"
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

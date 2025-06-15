@@ -1,5 +1,5 @@
 import React, { useState, useRef, useCallback, useEffect } from 'react';
-import { Play, Pause, Volume2, VolumeX, Trash2, Plus, AlertCircle, Loader, ExternalLink, Check, X } from 'lucide-react';
+import { Play, Pause, Volume2, VolumeX, Trash2, Plus, AlertCircle, Loader, ExternalLink, Check, X, Download } from 'lucide-react';
 
 interface SoundItem {
   id: string;
@@ -39,6 +39,51 @@ export const SoundManager: React.FC<SoundManagerProps> = ({ onSoundSelect, selec
     };
   }, []);
 
+  // Extract direct audio URL from various sources
+  const extractAudioUrl = useCallback(async (inputUrl: string): Promise<string> => {
+    // If it's already a direct audio file, return as is
+    if (inputUrl.match(/\.(mp3|wav|ogg|m4a|aac)(\?.*)?$/i)) {
+      return inputUrl;
+    }
+
+    // Handle MyInstants URLs
+    if (inputUrl.includes('myinstants.com')) {
+      try {
+        // Extract the instant ID from the URL
+        const match = inputUrl.match(/\/instant\/([^\/]+)/);
+        if (match) {
+          const instantName = match[1];
+          // MyInstants direct audio URL pattern
+          return `https://www.myinstants.com/media/sounds/${instantName}.mp3`;
+        }
+      } catch (error) {
+        console.error('Error extracting MyInstants URL:', error);
+      }
+    }
+
+    // Handle Freesound URLs
+    if (inputUrl.includes('freesound.org')) {
+      try {
+        const match = inputUrl.match(/\/sounds\/(\d+)/);
+        if (match) {
+          const soundId = match[1];
+          return `https://freesound.org/data/previews/${soundId.slice(0, 3)}/${soundId}_preview.mp3`;
+        }
+      } catch (error) {
+        console.error('Error extracting Freesound URL:', error);
+      }
+    }
+
+    // Handle Zapsplat URLs (if they follow a pattern)
+    if (inputUrl.includes('zapsplat.com')) {
+      // Try to find direct audio links in the page
+      return inputUrl; // Return as is for now
+    }
+
+    // For other URLs, try to find audio elements or direct links
+    return inputUrl;
+  }, []);
+
   // Create and cache audio element
   const getAudioElement = useCallback((sound: SoundItem): HTMLAudioElement => {
     let audio = audioRefs.current.get(sound.id);
@@ -47,6 +92,7 @@ export const SoundManager: React.FC<SoundManagerProps> = ({ onSoundSelect, selec
       audio = new Audio();
       audio.preload = 'metadata';
       audio.volume = globalVolume;
+      audio.crossOrigin = 'anonymous'; // Handle CORS issues
       
       // Event listeners
       audio.addEventListener('loadstart', () => {
@@ -66,12 +112,13 @@ export const SoundManager: React.FC<SoundManagerProps> = ({ onSoundSelect, selec
         ));
       });
       
-      audio.addEventListener('error', () => {
+      audio.addEventListener('error', (e) => {
+        console.error('Audio error:', e);
         setSounds(prev => prev.map(s => 
           s.id === sound.id ? { 
             ...s, 
             isLoading: false, 
-            error: 'Failed to load audio file',
+            error: 'Failed to load audio file. Check URL or try a direct audio link.',
             isPlaying: false 
           } : s
         ));
@@ -83,7 +130,6 @@ export const SoundManager: React.FC<SoundManagerProps> = ({ onSoundSelect, selec
         ));
       });
       
-      audio.src = sound.url;
       audioRefs.current.set(sound.id, audio);
     }
     
@@ -97,30 +143,45 @@ export const SoundManager: React.FC<SoundManagerProps> = ({ onSoundSelect, selec
     });
   }, [globalVolume, isGlobalMuted]);
 
-  // Validate audio URL
-  const validateAudioUrl = useCallback(async (url: string): Promise<boolean> => {
-    return new Promise((resolve) => {
-      const audio = new Audio();
-      const timeout = setTimeout(() => {
-        audio.src = '';
-        resolve(false);
-      }, 5000); // 5 second timeout
+  // Validate audio URL with multiple attempts
+  const validateAudioUrl = useCallback(async (url: string): Promise<{ isValid: boolean; finalUrl: string }> => {
+    try {
+      // First, try to extract the direct audio URL
+      const extractedUrl = await extractAudioUrl(url);
       
-      audio.addEventListener('canplaythrough', () => {
-        clearTimeout(timeout);
-        audio.src = '';
-        resolve(true);
+      return new Promise((resolve) => {
+        const audio = new Audio();
+        const timeout = setTimeout(() => {
+          audio.src = '';
+          resolve({ isValid: false, finalUrl: url });
+        }, 10000); // 10 second timeout
+        
+        audio.addEventListener('canplaythrough', () => {
+          clearTimeout(timeout);
+          audio.src = '';
+          resolve({ isValid: true, finalUrl: extractedUrl });
+        });
+        
+        audio.addEventListener('loadedmetadata', () => {
+          clearTimeout(timeout);
+          audio.src = '';
+          resolve({ isValid: true, finalUrl: extractedUrl });
+        });
+        
+        audio.addEventListener('error', () => {
+          clearTimeout(timeout);
+          audio.src = '';
+          resolve({ isValid: false, finalUrl: url });
+        });
+        
+        audio.crossOrigin = 'anonymous';
+        audio.src = extractedUrl;
       });
-      
-      audio.addEventListener('error', () => {
-        clearTimeout(timeout);
-        audio.src = '';
-        resolve(false);
-      });
-      
-      audio.src = url;
-    });
-  }, []);
+    } catch (error) {
+      console.error('Error validating audio URL:', error);
+      return { isValid: false, finalUrl: url };
+    }
+  }, [extractAudioUrl]);
 
   // Add new sound
   const handleAddSound = useCallback(async () => {
@@ -129,10 +190,19 @@ export const SoundManager: React.FC<SoundManagerProps> = ({ onSoundSelect, selec
     setIsValidating(true);
     
     try {
-      const isValid = await validateAudioUrl(newSoundUrl);
+      const { isValid, finalUrl } = await validateAudioUrl(newSoundUrl);
       
       if (!isValid) {
-        alert('Invalid audio URL or file cannot be loaded. Please check the URL and try again.');
+        alert(`Invalid audio URL. Please try:
+        
+1. Direct audio file links (.mp3, .wav, .ogg)
+2. For MyInstants: Use the page URL (we'll extract the audio)
+3. For other sites: Look for "Download" or direct audio links
+
+Example working URLs:
+- https://www.myinstants.com/en/instant/anime-wow/
+- https://www.soundjay.com/misc/sounds/bell-ringing-05.wav
+- Direct file: https://example.com/sound.mp3`);
         setIsValidating(false);
         return;
       }
@@ -140,7 +210,7 @@ export const SoundManager: React.FC<SoundManagerProps> = ({ onSoundSelect, selec
       const newSound: SoundItem = {
         id: Date.now().toString(),
         name: newSoundName.trim(),
-        url: newSoundUrl.trim(),
+        url: finalUrl,
         isLoading: false,
         isPlaying: false,
         error: null,
@@ -151,7 +221,7 @@ export const SoundManager: React.FC<SoundManagerProps> = ({ onSoundSelect, selec
       setNewSoundUrl('');
       setShowAddForm(false);
     } catch (error) {
-      alert('Error validating audio URL. Please try again.');
+      alert('Error validating audio URL. Please try again with a direct audio file link.');
     } finally {
       setIsValidating(false);
     }
@@ -178,7 +248,8 @@ export const SoundManager: React.FC<SoundManagerProps> = ({ onSoundSelect, selec
         });
         setSounds(prev => prev.map(s => ({ ...s, isPlaying: false })));
         
-        // Play this sound
+        // Set the source and play
+        audio.src = sound.url;
         audio.currentTime = 0;
         await audio.play();
         setSounds(prev => prev.map(s => 
@@ -188,7 +259,7 @@ export const SoundManager: React.FC<SoundManagerProps> = ({ onSoundSelect, selec
     } catch (error) {
       console.error('Error playing sound:', error);
       setSounds(prev => prev.map(s => 
-        s.id === sound.id ? { ...s, error: 'Playback failed', isPlaying: false } : s
+        s.id === sound.id ? { ...s, error: 'Playback failed. Try a different audio source.', isPlaying: false } : s
       ));
     }
   }, [getAudioElement]);
@@ -288,12 +359,16 @@ export const SoundManager: React.FC<SoundManagerProps> = ({ onSoundSelect, selec
                 type="url"
                 value={newSoundUrl}
                 onChange={(e) => setNewSoundUrl(e.target.value)}
-                placeholder="https://example.com/sound.mp3"
+                placeholder="https://www.myinstants.com/en/instant/anime-wow/"
                 className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
               />
-              <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
-                Supported formats: MP3, WAV, OGG. Use direct links to audio files.
-              </p>
+              <div className="text-xs text-gray-500 dark:text-gray-400 mt-1 space-y-1">
+                <p><strong>Supported sources:</strong></p>
+                <p>• Direct audio files: .mp3, .wav, .ogg</p>
+                <p>• MyInstants: Page URLs (we extract the audio)</p>
+                <p>• Freesound: Sound page URLs</p>
+                <p><strong>Example:</strong> https://www.myinstants.com/en/instant/anime-wow/</p>
+              </div>
             </div>
             <div className="flex items-center space-x-2">
               <button
