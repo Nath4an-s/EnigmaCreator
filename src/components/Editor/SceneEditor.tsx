@@ -380,7 +380,7 @@ export const SceneEditor: React.FC<SceneEditorProps> = ({ sceneId }) => {
                       : 'border-primary-300 bg-primary-50/30 hover:border-primary-400'
                   } ${
                     obj.shape === 'circle' ? 'rounded-full' : 'rounded'
-                  } ${selectedTool === 'select' || selectedTool === 'drag' ? 'cursor-move' : 'pointer-events-none'}`}
+                  } ${selectedTool === 'select' ? 'cursor-default' : selectedTool === 'drag' ? 'cursor-move' : 'pointer-events-none'}`}
                   style={{
                     left: displayX,
                     top: displayY,
