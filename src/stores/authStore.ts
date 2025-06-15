@@ -39,47 +39,107 @@ export const useAuthStore = create<AuthState>()(
 
       refreshSession: async () => {
         try {
-          const { data: { session }, error } = await supabase.auth.getSession();
+          console.log('🔄 Refreshing session...');
           
-          if (error) {
-            console.error('Session refresh error:', error);
-            set({ 
-              user: null, 
-              profile: null, 
-              isAuthenticated: false, 
-              error: 'Session expired. Please log in again.' 
-            });
+          // Force refresh the session from Supabase
+          const { data: { session }, error: sessionError } = await supabase.auth.refreshSession();
+          
+          if (sessionError) {
+            console.error('Session refresh error:', sessionError);
+            
+            // Try to get the current session as fallback
+            const { data: { session: currentSession }, error: currentError } = await supabase.auth.getSession();
+            
+            if (currentError || !currentSession) {
+              console.log('No valid session found, user needs to log in again');
+              set({ 
+                user: null, 
+                profile: null, 
+                isAuthenticated: false, 
+                error: 'Session expired. Please log in again.',
+                isLoading: false
+              });
+              return;
+            }
+            
+            // Use current session if refresh failed but session exists
+            if (currentSession?.user) {
+              await get().loadUserProfile(currentSession.user);
+            }
             return;
           }
 
           if (session?.user) {
-            // Refresh profile data
-            const { data: profile, error: profileError } = await supabase
-              .from('profiles')
-              .select('*')
-              .eq('id', session.user.id)
-              .single();
-
-            if (profileError) {
-              console.error('Profile fetch error:', profileError);
-              set({ error: 'Failed to load profile data' });
-              return;
-            }
-
-            set({
-              user: session.user,
-              profile,
-              isAuthenticated: true,
+            console.log('✅ Session refreshed successfully');
+            await get().loadUserProfile(session.user);
+          } else {
+            console.log('No session found after refresh');
+            set({ 
+              user: null, 
+              profile: null, 
+              isAuthenticated: false, 
               error: null,
+              isLoading: false
             });
           }
         } catch (error) {
           console.error('Refresh session error:', error);
           set({ 
-            user: null, 
-            profile: null, 
-            isAuthenticated: false, 
-            error: 'Connection error. Please check your internet connection.' 
+            error: 'Connection error. Please check your internet connection.',
+            isLoading: false
+          });
+        }
+      },
+
+      loadUserProfile: async (user: User) => {
+        try {
+          console.log('👤 Loading user profile for:', user.id);
+          
+          // Try multiple times to load profile with exponential backoff
+          let retries = 3;
+          let profile = null;
+          
+          while (retries > 0 && !profile) {
+            const { data, error: profileError } = await supabase
+              .from('profiles')
+              .select('*')
+              .eq('id', user.id)
+              .single();
+
+            if (profileError) {
+              console.error('Profile fetch error:', profileError);
+              retries--;
+              if (retries > 0) {
+                console.log(`Retrying profile fetch... ${retries} attempts left`);
+                await new Promise(resolve => setTimeout(resolve, 1000 * (4 - retries)));
+              }
+            } else {
+              profile = data;
+              console.log('✅ Profile loaded successfully');
+            }
+          }
+
+          if (!profile) {
+            console.error('Failed to load profile after retries');
+            set({ 
+              isLoading: false, 
+              error: 'Failed to load profile. Please try refreshing the page.' 
+            });
+            return;
+          }
+
+          set({
+            user,
+            profile,
+            isAuthenticated: true,
+            isLoading: false,
+            error: null,
+          });
+        } catch (error) {
+          console.error('Error loading user profile:', error);
+          set({ 
+            isLoading: false, 
+            error: 'Failed to load user data' 
           });
         }
       },
@@ -87,6 +147,7 @@ export const useAuthStore = create<AuthState>()(
       initialize: async () => {
         try {
           set({ isLoading: true, error: null });
+          console.log('🚀 Initializing auth...');
           
           const { data: { session }, error: sessionError } = await supabase.auth.getSession();
           
@@ -100,44 +161,10 @@ export const useAuthStore = create<AuthState>()(
           }
           
           if (session?.user) {
-            // Fetch profile with retry logic
-            let retries = 3;
-            let profile = null;
-            
-            while (retries > 0 && !profile) {
-              const { data, error: profileError } = await supabase
-                .from('profiles')
-                .select('*')
-                .eq('id', session.user.id)
-                .single();
-
-              if (profileError) {
-                console.error('Profile fetch error:', profileError);
-                retries--;
-                if (retries > 0) {
-                  await new Promise(resolve => setTimeout(resolve, 1000));
-                }
-              } else {
-                profile = data;
-              }
-            }
-
-            if (!profile) {
-              set({ 
-                isLoading: false, 
-                error: 'Failed to load profile. Please try refreshing the page.' 
-              });
-              return;
-            }
-
-            set({
-              user: session.user,
-              profile,
-              isAuthenticated: true,
-              isLoading: false,
-              error: null,
-            });
+            console.log('📱 Found existing session');
+            await get().loadUserProfile(session.user);
           } else {
+            console.log('❌ No existing session found');
             set({ 
               isLoading: false,
               error: null,
@@ -146,43 +173,25 @@ export const useAuthStore = create<AuthState>()(
 
           // Listen for auth changes with better error handling
           supabase.auth.onAuthStateChange(async (event, session) => {
-            console.log('Auth state change:', event);
+            console.log('🔔 Auth state change:', event);
             
             if (event === 'SIGNED_IN' && session?.user) {
-              try {
-                const { data: profile, error: profileError } = await supabase
-                  .from('profiles')
-                  .select('*')
-                  .eq('id', session.user.id)
-                  .single();
-
-                if (profileError) {
-                  console.error('Profile fetch error on sign in:', profileError);
-                  set({ error: 'Failed to load profile data' });
-                  return;
-                }
-
-                set({
-                  user: session.user,
-                  profile,
-                  isAuthenticated: true,
-                  error: null,
-                });
-              } catch (error) {
-                console.error('Error handling sign in:', error);
-                set({ error: 'Failed to complete sign in' });
-              }
+              console.log('✅ User signed in');
+              await get().loadUserProfile(session.user);
             } else if (event === 'SIGNED_OUT') {
+              console.log('👋 User signed out');
               set({
                 user: null,
                 profile: null,
                 isAuthenticated: false,
                 error: null,
+                isLoading: false,
               });
-            } else if (event === 'TOKEN_REFRESHED') {
-              // Session was refreshed, update if needed
-              if (session?.user && !get().user) {
-                get().refreshSession();
+            } else if (event === 'TOKEN_REFRESHED' && session?.user) {
+              console.log('🔄 Token refreshed');
+              // Update user data if needed
+              if (!get().user || get().user?.id !== session.user.id) {
+                await get().loadUserProfile(session.user);
               }
             }
           });
@@ -197,7 +206,8 @@ export const useAuthStore = create<AuthState>()(
 
       login: async (email: string, password: string) => {
         try {
-          set({ error: null });
+          set({ error: null, isLoading: true });
+          console.log('🔐 Attempting login...');
           
           const { data, error } = await supabase.auth.signInWithPassword({
             email,
@@ -205,42 +215,29 @@ export const useAuthStore = create<AuthState>()(
           });
 
           if (error) {
-            set({ error: error.message });
+            console.error('Login error:', error);
+            set({ error: error.message, isLoading: false });
             return { success: false, error: error.message };
           }
 
           if (data.user) {
-            const { data: profile, error: profileError } = await supabase
-              .from('profiles')
-              .select('*')
-              .eq('id', data.user.id)
-              .single();
-
-            if (profileError) {
-              console.error('Profile fetch error:', profileError);
-              set({ error: 'Failed to load profile data' });
-              return { success: false, error: 'Failed to load profile data' };
-            }
-
-            set({
-              user: data.user,
-              profile,
-              isAuthenticated: true,
-              error: null,
-            });
+            console.log('✅ Login successful');
+            await get().loadUserProfile(data.user);
           }
 
           return { success: true };
         } catch (error) {
+          console.error('Login exception:', error);
           const errorMessage = 'An unexpected error occurred';
-          set({ error: errorMessage });
+          set({ error: errorMessage, isLoading: false });
           return { success: false, error: errorMessage };
         }
       },
 
       register: async (username: string, email: string, password: string, role: 'creator' | 'player') => {
         try {
-          set({ error: null });
+          set({ error: null, isLoading: true });
+          console.log('📝 Attempting registration...');
           
           const { data, error } = await supabase.auth.signUp({
             email,
@@ -254,63 +251,37 @@ export const useAuthStore = create<AuthState>()(
           });
 
           if (error) {
-            set({ error: error.message });
+            console.error('Registration error:', error);
+            set({ error: error.message, isLoading: false });
             return { success: false, error: error.message };
           }
 
           if (data.user) {
+            console.log('✅ Registration successful');
             // Wait a bit for the trigger to create the profile
-            await new Promise(resolve => setTimeout(resolve, 1000));
-            
-            // Try to fetch the profile
-            const { data: profile, error: profileError } = await supabase
-              .from('profiles')
-              .select('*')
-              .eq('id', data.user.id)
-              .single();
-
-            if (profileError) {
-              console.error('Profile fetch error after registration:', profileError);
-              // Profile might not be created yet, create a temporary one
-              const tempProfile: Profile = {
-                id: data.user.id,
-                username,
-                role,
-                created_at: new Date().toISOString(),
-              };
-              
-              set({
-                user: data.user,
-                profile: tempProfile,
-                isAuthenticated: true,
-                error: null,
-              });
-            } else {
-              set({
-                user: data.user,
-                profile,
-                isAuthenticated: true,
-                error: null,
-              });
-            }
+            await new Promise(resolve => setTimeout(resolve, 1500));
+            await get().loadUserProfile(data.user);
           }
 
           return { success: true };
         } catch (error) {
+          console.error('Registration exception:', error);
           const errorMessage = 'An unexpected error occurred during registration';
-          set({ error: errorMessage });
+          set({ error: errorMessage, isLoading: false });
           return { success: false, error: errorMessage };
         }
       },
 
       logout: async () => {
         try {
+          console.log('👋 Logging out...');
           await supabase.auth.signOut();
           set({
             user: null,
             profile: null,
             isAuthenticated: false,
             error: null,
+            isLoading: false,
           });
         } catch (error) {
           console.error('Logout error:', error);
@@ -320,6 +291,7 @@ export const useAuthStore = create<AuthState>()(
             profile: null,
             isAuthenticated: false,
             error: null,
+            isLoading: false,
           });
         }
       },

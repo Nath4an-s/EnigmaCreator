@@ -12,7 +12,7 @@ import { useAuthStore } from './stores/authStore';
 import { useTheme } from './hooks/useTheme';
 
 function App() {
-  const { isAuthenticated, profile, isLoading } = useAuthStore();
+  const { isAuthenticated, profile, isLoading, refreshSession, clearError } = useAuthStore();
   const { isDark } = useTheme();
 
   useEffect(() => {
@@ -23,6 +23,36 @@ function App() {
       document.documentElement.classList.remove('dark');
     }
   }, [isDark]);
+
+  // Handle tab visibility changes to reinitialize connection
+  useEffect(() => {
+    const handleVisibilityChange = async () => {
+      if (!document.hidden) {
+        // Tab became active - reinitialize connection
+        console.log('🔄 Tab became active, reinitializing connection...');
+        clearError();
+        await refreshSession();
+      }
+    };
+
+    // Listen for tab visibility changes
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+
+    // Also listen for window focus events as backup
+    const handleFocus = async () => {
+      console.log('🔄 Window focused, reinitializing connection...');
+      clearError();
+      await refreshSession();
+    };
+
+    window.addEventListener('focus', handleFocus);
+
+    // Cleanup listeners
+    return () => {
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+      window.removeEventListener('focus', handleFocus);
+    };
+  }, [refreshSession, clearError]);
 
   if (isLoading) {
     return (

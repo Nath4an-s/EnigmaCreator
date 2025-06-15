@@ -12,6 +12,7 @@ export const Games: React.FC = () => {
 
   useEffect(() => {
     const loadData = async () => {
+      console.log('🎮 Loading published games...');
       clearError();
       setLocalError('');
       await loadPublishedGames();
@@ -19,6 +20,25 @@ export const Games: React.FC = () => {
     
     loadData();
   }, [loadPublishedGames, clearError]);
+
+  // Refresh data when tab becomes visible
+  useEffect(() => {
+    const handleVisibilityChange = async () => {
+      if (!document.hidden) {
+        console.log('👁️ Games tab became visible, refreshing data...');
+        clearError();
+        setLocalError('');
+        await refreshSession();
+        await loadPublishedGames();
+      }
+    };
+
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    
+    return () => {
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+    };
+  }, [loadPublishedGames, clearError, refreshSession]);
 
   const handleRetry = async () => {
     setLocalError('');
