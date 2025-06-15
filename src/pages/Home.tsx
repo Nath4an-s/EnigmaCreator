@@ -1,64 +1,65 @@
 import React from 'react';
-import { Link } from 'react-router-dom';
-import { Puzzle, Users, Gamepad2, Lightbulb, ArrowRight, Star, Zap } from 'lucide-react';
+import { Puzzle, Users, Gamepad2, Lock, ArrowRight, Star, Zap, Key, FileText, Save, Lightbulb } from 'lucide-react';
 
 export const Home: React.FC = () => {
   return (
     <div className="min-h-screen">
       {/* Hero Section */}
-      <section className="relative overflow-hidden bg-gradient-to-br from-primary-600 via-primary-700 to-purple-800">
+      <section className="relative overflow-hidden bg-gradient-to-br from-blue-600 via-blue-700 to-indigo-800">
         <div className="absolute inset-0 bg-black/20"></div>
         <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-24">
           <div className="text-center space-y-8">
             <div className="animate-bounce-in">
               <h1 className="text-5xl md:text-7xl font-bold text-white mb-6 leading-tight">
-                Create Amazing
-                <span className="block bg-gradient-to-r from-accent-300 to-secondary-300 bg-clip-text text-transparent">
-                  Point & Click Games
+                Create Interactive
+                <span className="block bg-gradient-to-r from-yellow-300 to-orange-300 bg-clip-text text-transparent">
+                  Point & Click Adventures
                 </span>
               </h1>
-              <p className="text-xl md:text-2xl text-primary-100 max-w-3xl mx-auto leading-relaxed">
-                Build immersive interactive adventures with our intuitive drag-and-drop editor. 
-                No coding required – just pure creativity.
+              <p className="text-xl md:text-2xl text-blue-100 max-w-3xl mx-auto leading-relaxed">
+                Build condition-based puzzle games with our visual editor. 
+                Design scenes, create interactive objects, and craft engaging storylines.
               </p>
             </div>
             
             <div className="flex flex-col sm:flex-row gap-4 justify-center items-center animate-fade-in">
-              <Link
-                to="/register"
-                className="group px-8 py-4 bg-accent-500 text-white font-semibold rounded-xl hover:bg-accent-600 transition-all transform hover:scale-105 shadow-lg hover:shadow-xl"
+              <button
+                className="group px-8 py-4 bg-orange-500 text-white font-semibold rounded-xl hover:bg-orange-600 transition-all transform hover:scale-105 shadow-lg hover:shadow-xl"
               >
-                Start Creating Free
+                Start Creating
                 <ArrowRight className="ml-2 h-5 w-5 inline-block group-hover:translate-x-1 transition-transform" />
-              </Link>
-              <Link
-                to="/games"
-                className="px-8 py-4 border-2 border-white text-white font-semibold rounded-xl hover:bg-white hover:text-primary-700 transition-colors"
+              </button>
+              <button
+                className="px-8 py-4 border-2 border-white text-white font-semibold rounded-xl hover:bg-white hover:text-blue-700 transition-colors"
               >
-                Explore Games
-              </Link>
+                Play Games
+              </button>
+            </div>
+            
+            <div className="text-blue-200 text-sm">
+              A student project by INSA Centre Val de Loire
             </div>
           </div>
         </div>
         
         {/* Floating elements */}
         <div className="absolute top-20 left-10 animate-pulse-soft">
-          <div className="w-16 h-16 bg-accent-400/20 rounded-full blur-xl"></div>
+          <div className="w-16 h-16 bg-orange-400/20 rounded-full blur-xl"></div>
         </div>
         <div className="absolute bottom-20 right-10 animate-pulse-soft" style={{ animationDelay: '1s' }}>
-          <div className="w-24 h-24 bg-secondary-400/20 rounded-full blur-xl"></div>
+          <div className="w-24 h-24 bg-yellow-400/20 rounded-full blur-xl"></div>
         </div>
       </section>
 
-      {/* Features Section */}
+      {/* Core Features Section */}
       <section className="py-24 bg-gray-50 dark:bg-gray-900">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-16">
             <h2 className="text-4xl font-bold text-gray-900 dark:text-white mb-4">
-              Everything You Need to Create
+              Condition-Based Game Creation
             </h2>
             <p className="text-xl text-gray-600 dark:text-gray-300 max-w-2xl mx-auto">
-              Professional game development tools made simple for creators of all skill levels
+              Create complex interactive stories where every action has consequences and unlocks new possibilities
             </p>
           </div>
           
@@ -66,39 +67,39 @@ export const Home: React.FC = () => {
             {[
               {
                 icon: <Puzzle className="h-8 w-8" />,
-                title: 'Visual Scene Editor',
-                description: 'Drag and drop interface with real-time preview. Create beautiful scenes without any coding knowledge.',
-                color: 'primary',
+                title: 'Scene Editor',
+                description: 'Create scenes with fixed background images and add interactive clickable objects with drag-and-drop simplicity.',
+                color: 'blue',
+              },
+              {
+                icon: <Lock className="h-8 w-8" />,
+                title: 'Condition System',
+                description: 'Set up password locks, item combinations, and sequential puzzles that unlock new areas and content.',
+                color: 'orange',
+              },
+              {
+                icon: <Key className="h-8 w-8" />,
+                title: 'Object Interactions',
+                description: 'Use items on other objects, activate switches across different zones, and create complex puzzle chains.',
+                color: 'green',
+              },
+              {
+                icon: <FileText className="h-8 w-8" />,
+                title: 'Text & Dialogue',
+                description: 'Add pop-up text bubbles, create dialogue trees with multiple choice responses and branching stories.',
+                color: 'purple',
               },
               {
                 icon: <Gamepad2 className="h-8 w-8" />,
-                title: 'Interactive Objects',
-                description: 'Add clickable zones, collectible items, and scene transitions with powerful condition systems.',
-                color: 'secondary',
+                title: 'Player Inventory',
+                description: 'Manage player items, currency system, health/lives, and track game progress with persistent status.',
+                color: 'red',
               },
               {
-                icon: <Users className="h-8 w-8" />,
-                title: 'Share & Publish',
-                description: 'Publish your games instantly and share them with the community. Build your audience effortlessly.',
-                color: 'accent',
-              },
-              {
-                icon: <Lightbulb className="h-8 w-8" />,
-                title: 'Smart Tutorials',
-                description: 'Built-in guidance system helps you learn as you create. Master advanced techniques step by step.',
-                color: 'primary',
-              },
-              {
-                icon: <Zap className="h-8 w-8" />,
-                title: 'Instant Preview',
-                description: 'Test your game in real-time as you build. See exactly how players will experience your creation.',
-                color: 'secondary',
-              },
-              {
-                icon: <Star className="h-8 w-8" />,
-                title: 'Cloud Saves',
-                description: 'Never lose your work. Automatic cloud saving keeps your projects safe and accessible anywhere.',
-                color: 'accent',
+                icon: <Save className="h-8 w-8" />,
+                title: 'Auto-Save System',
+                description: 'Built-in save functionality ensures players never lose progress in your complex adventure games.',
+                color: 'indigo',
               },
             ].map((feature, index) => (
               <div
@@ -120,46 +121,144 @@ export const Home: React.FC = () => {
         </div>
       </section>
 
-      {/* Stats Section */}
-      <section className="py-16 bg-white dark:bg-gray-800">
+      {/* Game Mechanics Section */}
+      <section className="py-20 bg-white dark:bg-gray-800">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-8 text-center">
-            {[
-              { number: '10K+', label: 'Games Created' },
-              { number: '50K+', label: 'Active Players' },
-              { number: '2K+', label: 'Game Creators' },
-              { number: '100K+', label: 'Hours Played' },
-            ].map((stat, index) => (
-              <div key={index} className="space-y-2">
-                <div className="text-3xl md:text-4xl font-bold text-primary-600 dark:text-primary-400">
-                  {stat.number}
+          <div className="text-center mb-16">
+            <h2 className="text-3xl font-bold text-gray-900 dark:text-white mb-4">
+              What You Can Create
+            </h2>
+          </div>
+          
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-12 items-center">
+            <div className="space-y-6">
+              <h3 className="text-2xl font-bold text-gray-900 dark:text-white">Interactive Puzzle Mechanics</h3>
+              <ul className="space-y-4 text-gray-600 dark:text-gray-300">
+                <li className="flex items-start">
+                  <span className="flex-shrink-0 w-2 h-2 bg-blue-500 rounded-full mt-2 mr-3"></span>
+                  Password-protected doors, chests, and secret areas
+                </li>
+                <li className="flex items-start">
+                  <span className="flex-shrink-0 w-2 h-2 bg-orange-500 rounded-full mt-2 mr-3"></span>
+                  Sequential clicking puzzles that unlock rewards
+                </li>
+                <li className="flex items-start">
+                  <span className="flex-shrink-0 w-2 h-2 bg-green-500 rounded-full mt-2 mr-3"></span>
+                  Item combination system (keys, tools, ingredients)
+                </li>
+                <li className="flex items-start">
+                  <span className="flex-shrink-0 w-2 h-2 bg-purple-500 rounded-full mt-2 mr-3"></span>
+                  Multi-zone switch activation challenges
+                </li>
+                <li className="flex items-start">
+                  <span className="flex-shrink-0 w-2 h-2 bg-red-500 rounded-full mt-2 mr-3"></span>
+                  Economic systems with money and shops
+                </li>
+                <li className="flex items-start">
+                  <span className="flex-shrink-0 w-2 h-2 bg-indigo-500 rounded-full mt-2 mr-3"></span>
+                  Failure consequences and life systems
+                </li>
+              </ul>
+            </div>
+            
+            <div className="bg-gradient-to-br from-blue-50 to-indigo-100 dark:from-gray-700 dark:to-gray-600 p-8 rounded-2xl">
+              <div className="space-y-4">
+                <div className="bg-white dark:bg-gray-800 p-4 rounded-lg shadow-sm">
+                  <div className="flex items-center mb-2">
+                    <Lock className="h-5 w-5 text-blue-500 mr-2" />
+                    <span className="font-semibold">Scene Navigation</span>
+                  </div>
+                  <p className="text-sm text-gray-600 dark:text-gray-300">
+                    Connect scenes with clickable arrows and conditional transitions
+                  </p>
                 </div>
-                <div className="text-gray-600 dark:text-gray-300 font-medium">
-                  {stat.label}
+                <div className="bg-white dark:bg-gray-800 p-4 rounded-lg shadow-sm">
+                  <div className="flex items-center mb-2">
+                    <FileText className="h-5 w-5 text-green-500 mr-2" />
+                    <span className="font-semibold">Rich Storytelling</span>
+                  </div>
+                  <p className="text-sm text-gray-600 dark:text-gray-300">
+                    Create immersive narratives with text bubbles and dialogue choices
+                  </p>
+                </div>
+                <div className="bg-white dark:bg-gray-800 p-4 rounded-lg shadow-sm">
+                  <div className="flex items-center mb-2">
+                    <Zap className="h-5 w-5 text-orange-500 mr-2" />
+                    <span className="font-semibold">Real-time Testing</span>
+                  </div>
+                  <p className="text-sm text-gray-600 dark:text-gray-300">
+                    Play-test your game instantly as you build it
+                  </p>
                 </div>
               </div>
-            ))}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Project Info Section */}
+      <section className="py-16 bg-gray-50 dark:bg-gray-900">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="text-center mb-12">
+            <h2 className="text-3xl font-bold text-gray-900 dark:text-white mb-4">
+              Built for Learning & Creativity
+            </h2>
+            <p className="text-lg text-gray-600 dark:text-gray-300 max-w-2xl mx-auto">
+              This project was developed as part of our studies at INSA Centre Val de Loire, 
+              focusing on web-based game development and interactive media creation.
+            </p>
+          </div>
+          
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 text-center">
+            <div className="space-y-4">
+              <div className="w-16 h-16 bg-blue-100 dark:bg-blue-900/20 rounded-full flex items-center justify-center mx-auto">
+                <Users className="h-8 w-8 text-blue-600 dark:text-blue-400" />
+              </div>
+              <h3 className="text-xl font-semibold text-gray-900 dark:text-white">Student Project</h3>
+              <p className="text-gray-600 dark:text-gray-300">
+                Developed by engineering students to explore interactive media and game development
+              </p>
+            </div>
+            
+            <div className="space-y-4">
+              <div className="w-16 h-16 bg-orange-100 dark:bg-orange-900/20 rounded-full flex items-center justify-center mx-auto">
+                <Lightbulb className="h-8 w-8 text-orange-600 dark:text-orange-400" />
+              </div>
+              <h3 className="text-xl font-semibold text-gray-900 dark:text-white">Learning Focus</h3>
+              <p className="text-gray-600 dark:text-gray-300">
+                Emphasis on database design, web technologies, and user experience design
+              </p>
+            </div>
+            
+            <div className="space-y-4">
+              <div className="w-16 h-16 bg-green-100 dark:bg-green-900/20 rounded-full flex items-center justify-center mx-auto">
+                <Star className="h-8 w-8 text-green-600 dark:text-green-400" />
+              </div>
+              <h3 className="text-xl font-semibold text-gray-900 dark:text-white">Open Source</h3>
+              <p className="text-gray-600 dark:text-gray-300">
+                Built with modern web technologies and available for educational purposes
+              </p>
+            </div>
           </div>
         </div>
       </section>
 
       {/* CTA Section */}
-      <section className="py-24 bg-gradient-to-r from-primary-600 to-purple-700">
+      <section className="py-24 bg-gradient-to-r from-blue-600 to-indigo-700">
         <div className="max-w-4xl mx-auto text-center px-4 sm:px-6 lg:px-8">
           <h2 className="text-4xl md:text-5xl font-bold text-white mb-6">
-            Ready to Bring Your Ideas to Life?
+            Ready to Create Your Adventure?
           </h2>
-          <p className="text-xl text-primary-100 mb-8 leading-relaxed">
-            Join thousands of creators who are already building amazing point-and-click adventures. 
-            Your next masterpiece is just a click away.
+          <p className="text-xl text-blue-100 mb-8 leading-relaxed">
+            Start building your own condition-based point-and-click game. 
+            Design puzzles, create interactions, and bring your story to life.
           </p>
-          <Link
-            to="/register"
-            className="inline-flex items-center px-8 py-4 bg-accent-500 text-white font-semibold rounded-xl hover:bg-accent-600 transition-all transform hover:scale-105 shadow-lg hover:shadow-xl"
+          <button
+            className="inline-flex items-center px-8 py-4 bg-orange-500 text-white font-semibold rounded-xl hover:bg-orange-600 transition-all transform hover:scale-105 shadow-lg hover:shadow-xl"
           >
-            Get Started Now - It's Free
+            Open Game Editor
             <ArrowRight className="ml-2 h-5 w-5" />
-          </Link>
+          </button>
         </div>
       </section>
     </div>
