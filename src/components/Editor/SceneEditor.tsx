@@ -1,5 +1,5 @@
 import React, { useState, useRef, useCallback, useEffect } from 'react';
-import { Plus, Square, Circle, MousePointer, Save, Eye, Trash2, Settings, Copy, Check } from 'lucide-react';
+import { Plus, Square, Circle, MousePointer, Save, Eye, Trash2, Settings, Copy, Check, Move } from 'lucide-react';
 import { useGameStore } from '../../stores/gameStore';
 import { InteractiveObject } from '../../types';
 
@@ -9,7 +9,7 @@ interface SceneEditorProps {
 
 export const SceneEditor: React.FC<SceneEditorProps> = ({ sceneId }) => {
   const { currentScene, currentGame, addInteractiveObject, updateInteractiveObject, deleteInteractiveObject, error, clearError } = useGameStore();
-  const [selectedTool, setSelectedTool] = useState<'select' | 'rectangle' | 'circle'>('select');
+  const [selectedTool, setSelectedTool] = useState<'select' | 'rectangle' | 'circle' | 'drag'>('select');
   const [selectedObject, setSelectedObject] = useState<string | null>(null);
   const [isDrawing, setIsDrawing] = useState(false);
   const [startPos, setStartPos] = useState({ x: 0, y: 0 });
@@ -26,7 +26,7 @@ export const SceneEditor: React.FC<SceneEditorProps> = ({ sceneId }) => {
   const mouseUpHandler = useRef<(() => void) | null>(null);
 
   const handleCanvasMouseDown = useCallback((e: React.MouseEvent) => {
-    if (!currentScene || selectedTool === 'select' || isCreatingObject) return;
+    if (!currentScene || selectedTool === 'select' || selectedTool === 'drag' || isCreatingObject) return;
 
     const rect = canvasRef.current?.getBoundingClientRect();
     if (!rect) return;
@@ -40,7 +40,7 @@ export const SceneEditor: React.FC<SceneEditorProps> = ({ sceneId }) => {
   }, [currentScene, selectedTool, isCreatingObject]);
 
   const handleCanvasMouseMove = useCallback((e: React.MouseEvent) => {
-    if (!isDrawing || !currentScene || selectedTool === 'select' || isCreatingObject) return;
+    if (!isDrawing || !currentScene || selectedTool === 'select' || selectedTool === 'drag' || isCreatingObject) return;
 
     const rect = canvasRef.current?.getBoundingClientRect();
     if (!rect) return;
@@ -55,7 +55,7 @@ export const SceneEditor: React.FC<SceneEditorProps> = ({ sceneId }) => {
   }, [isDrawing, currentScene, selectedTool, isCreatingObject, hasMoved]);
 
   const handleCanvasMouseUp = useCallback(async (e: React.MouseEvent) => {
-    if (!isDrawing || !currentScene || selectedTool === 'select' || isCreatingObject) return;
+    if (!isDrawing || !currentScene || selectedTool === 'select' || selectedTool === 'drag' || isCreatingObject) return;
 
     const rect = canvasRef.current?.getBoundingClientRect();
     if (!rect) return;
@@ -103,8 +103,8 @@ export const SceneEditor: React.FC<SceneEditorProps> = ({ sceneId }) => {
   }, [isDrawing, currentScene, selectedTool, startPos, sceneId, addInteractiveObject, clearError, isCreatingObject]);
 
   const handleObjectMouseDown = (e: React.MouseEvent, objectId: string) => {
-    if (selectedTool !== 'select') return;
-    
+    if (selectedTool !== 'drag') return;
+
     const obj = currentScene?.interactiveObjects.find(o => o.id === objectId);
     if (!obj) return;
 
@@ -238,6 +238,18 @@ export const SceneEditor: React.FC<SceneEditorProps> = ({ sceneId }) => {
                 <MousePointer className="h-4 w-4" />
               </button>
               <button
+                onClick={() => setSelectedTool('drag')}
+                disabled={isCreatingObject}
+                className={`p-2 rounded transition-colors disabled:opacity-50 ${
+                  selectedTool === 'drag'
+                    ? 'bg-primary-600 text-white'
+                    : 'text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600'
+                }`}
+                title="Drag and Drop"
+              >
+                <Move className="h-4 w-4" />
+              </button>
+              <button
                 onClick={() => setSelectedTool('rectangle')}
                 disabled={isCreatingObject}
                 className={`p-2 rounded transition-colors disabled:opacity-50 ${
@@ -313,7 +325,7 @@ export const SceneEditor: React.FC<SceneEditorProps> = ({ sceneId }) => {
             backgroundImage: currentScene.backgroundImage ? `url(${currentScene.backgroundImage})` : undefined,
             backgroundSize: 'cover',
             backgroundPosition: 'center',
-            cursor: selectedTool === 'select' ? 'default' : isCreatingObject ? 'wait' : 'crosshair',
+            cursor: selectedTool === 'select' ? 'default' : selectedTool === 'drag' ? 'grab' : isCreatingObject ? 'wait' : 'crosshair',
           }}
           onMouseDown={handleCanvasMouseDown}
           onMouseUp={handleCanvasMouseUp}
@@ -334,7 +346,7 @@ export const SceneEditor: React.FC<SceneEditorProps> = ({ sceneId }) => {
                     : 'border-primary-300 bg-primary-50/30 hover:border-primary-400'
                 } ${
                   obj.shape === 'circle' ? 'rounded-full' : 'rounded'
-                } ${selectedTool === 'select' ? 'cursor-move' : 'pointer-events-none'}`}
+                } ${selectedTool === 'select' || selectedTool === 'drag' ? 'cursor-move' : 'pointer-events-none'}`}
                 style={{
                   left: displayX,
                   top: displayY,
@@ -364,7 +376,7 @@ export const SceneEditor: React.FC<SceneEditorProps> = ({ sceneId }) => {
           })}
 
           {/* Preview Shape */}
-          {isDrawing && selectedTool !== 'select' && hasMoved && (
+          {isDrawing && selectedTool !== 'select' && selectedTool !== 'drag' && hasMoved && (
             <div
               className="absolute border-2 border-primary-500 bg-primary-100/50"
               style={{
