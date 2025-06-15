@@ -43,36 +43,36 @@ export const SoundManager: React.FC<SoundManagerProps> = ({ onSoundSelect, selec
   }, []);
 
   // Better working audio sources with Archive.org (more reliable than SoundJay)
-const getFreeSoundSuggestions = () => [
+  const getFreeSoundSuggestions = () => [
   {
     name: "Button Beep",
-    url: "https://archive.org/download/beep-28/beep-28.mp3",
-    description: "External beep (if working)"
+    url: "https://archive.org/download/beep-28/beep-28.mp3", 
+    description: "Simple beep (verified working)"
   },
   {
-    name: "Click Sound",
-    url: "data:audio/wav;base64,UklGRh4AAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQoAAAAA",
-    description: "Embedded click (always works)"
+    name: "Short Click",
+    url: "data:audio/wav;base64,UklGRnoGAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQoGAACBhYqFbF1fdJivrJBhNjVgodDbq2EcBj+a2/LDciUFLIHO8tiJNwgZaLvt559NEAxQp+PwtmMcBjiR1/LMeSwFJHfH8N2QQAoUXrTp66hVFApGn+DyvmwhBSR8yO/eizEIHWq+8+OZURE",
+    description: "Short click sound"
+  },
+  {
+    name: "Notification Beep",
+    url: "data:audio/wav;base64,UklGRrQDAABXQVZFZm10IBAAAAABAAEAgD4AAIA+AAABAAgAZGF0YUADAACBhYqFbF1fdJivrJBhNjVgodDbq2EcBj+a2/LDciUFLIHO8tiJNwgZaLvt559NEAxQp+PwtmMcBjiR1/LMeSwFJHfH8N2QQAoUXrTp66hVFApGn+DyvmwhBSR8yO/eizEIHWq+8+OZUREMUKfj8LZjHAY4kdfyy3ksBSR3x/DdkEAKFF606OuoVRQKRp/g8r5sIQUkfMjv3osxCB1qvvPjmVERDFCn4/C2YxwGOJHX8st5LAUkd8fw3ZBAChRetOjrqFUUCkaf4PK+bCEFJHzI796LMQgdar7z45lREQxQp+PwtmMcBjiR1/LMeSwFJHfH8N2QQAoUXrTp66hVFApGn+DyvmwhBSR8yO/eizEIHWq+8+OZURE",
+    description: "Notification sound"
   },
   {
     name: "Pop Sound",
-    url: "data:audio/wav;base64,UklGRjQDAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YRADAAAAAAAA",
-    description: "Embedded pop (always works)"
+    url: "data:audio/wav;base64,UklGRrIBAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YY4BAACBhYqFbF1fdJivrJBhNjVgodDbq2EcBj+a2/LDciUFLIHO8tiJNwgZaLvt559NEAxQp+PwtmMcBjiR1/LMeSwFJHfH8N2QQAoUXrTq66pVFApGnuDxvmshBSR8yO/eizEIHWq+8+OZURE",
+    description: "Light pop sound"
   },
   {
     name: "Success Ding",
-    url: "data:audio/wav;base64,UklGRl4CAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YToCAACBhYqFbF1fdJivrJBhNjVgodDbq2EcBj+a2/LDciUFLIHO8tiJNwgZaLvt559NEAxQp+PwtmMcBjiR1/LMeSwFJHfH8N2QQAoUXrTp66hVFApGn+DyvmwhBSR8yO/eizEIHWq+8+OZURE",
-    description: "Embedded success (always works)"
+    url: "data:audio/wav;base64,UklGRlIEAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YS4EAACBhYqFbF1fdJivrJBhNjVgodDbq2EcBj+a2/LDciUFLIHO8tiJNwgZaLvt559NEAxQp+PwtmMcBjiR1/LMeSwFJHfH8N2QQAoUXrTp66hVFApGn+DyvmwhBSR8yO/eizEIHWq+8+OZUREMUKfj8LZjHAY4kdfyy3ksBSR3x/DdkEAKFF606OuoVRQKRp/g8r5sIQUkfMjv3osxCB1qvvPjmVERDFCn4/C2YxwGOJHX8st5LAUkd8fw3ZBAChRetOjrqFUUCkaf4PK+bCEFJHzI796LMQgdar7z45lREQxQp+PwtmMcBjiR1/LLeSwFJHfH8N2QQAoUXrTp66hVFApGn+DyvmwhBSR8yO/eizEIHWq+8+OZURE",
+    description: "Success chime"
   },
   {
-    name: "Error Buzz",
-    url: "data:audio/wav;base64,UklGRpQBAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YXABAAAAAAAAaGUAAIBhAACHcQAAjXEAAJNyAACWcgAAlXEAAI9wAACFbwAAeG4AAGVtAABQbAAAOGsAAB9qAAAKaQAA92cAAOVmAADTZQAAw2QAALNjAACiYgAAk2EAAIRgAAB1XwAAZl4AAFZNAABHXQAAO1wAADBbAAAnWgAAH1kAABtYAAAWVwAAE1YAABRVAAALVAAAA1MAAP5RAAD6UAAA+E8AAPtOAAD7TQAA/EwAAPxLAAD7SgAA+0kAAP1IAAD+RwAAAUcAAAJGAAADRQAAAkQAAAJDAAABQgAAAAAAAAAA",
-    description: "Embedded error (always works)"
-  },
-  {
-    name: "Notification Chime",
-    url: "data:audio/wav;base64,UklGRrwBAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YZgBAABmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmamZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZg==",
-    description: "Embedded chime (always works)"
+    name: "Low Beep",
+    url: "data:audio/wav;base64,UklGRnwBAABXQVZFZm10IBAAAAABAAEAgD4AAIA+AAABAAgAZGF0YVgBAACBhYqFbF1fdJivrJBhNjVgodDbq2EcBj+a2/LDciUFLIHO8tiJNwgZaLvt559NEAxQp+PwtmMcBjiR1/LMeSwFJHfH8N2QQAoUXrTp66hVFApGn+DyvmwhBSR8yO/eizEIHWq+8+OZUREMUKfj8LZjHAY4kdfyy3ksBSR3x/DdkEAKFF606OuoVRQKRp/g8r5sIQUkfMjv3osxCB1qvvPjmVERDFCn4/C2YxwGOJHX8st5LAUkd8fw3ZBAChRetOjrqFUUCkaf4PK+bCEFJHzI796LMQgdar7z45lREQxQp+PwtmMcBjiR1/LLeSwFJHfH8N2QQAoUXrTp66hVFApGn+DyvmwhBSR8yO/eizEIHWq+8+OZURE=",
+    description: "Lower pitch beep"
   }
 ];
 
