@@ -1,4 +1,4 @@
-import React, { useState, useRef, useCallback } from 'react';
+import React, { useState, useRef, useCallback, useEffect } from 'react';
 import { Plus, Square, Circle, MousePointer, Save, Eye, Trash2, Settings, Copy, Check } from 'lucide-react';
 import { useGameStore } from '../../stores/gameStore';
 import { InteractiveObject } from '../../types';
@@ -15,6 +15,8 @@ export const SceneEditor: React.FC<SceneEditorProps> = ({ sceneId }) => {
   const [startPos, setStartPos] = useState({ x: 0, y: 0 });
   const [currentPos, setCurrentPos] = useState({ x: 0, y: 0 });
   const [hasMoved, setHasMoved] = useState(false);
+  const [isDragging, setIsDragging] = useState(false);
+  const [dragOffset, setDragOffset] = useState({ x: 0, y: 0 });
   const [localError, setLocalError] = useState('');
   const [isCreatingObject, setIsCreatingObject] = useState(false);
   const [showObjectIds, setShowObjectIds] = useState(false);
@@ -96,6 +98,62 @@ export const SceneEditor: React.FC<SceneEditorProps> = ({ sceneId }) => {
     setIsDrawing(false);
     setSelectedTool('select');
   }, [isDrawing, currentScene, selectedTool, startPos, sceneId, addInteractiveObject, clearError, isCreatingObject]);
+
+  const handleObjectMouseDown = (e: React.MouseEvent, objectId: string) => {
+    if (selectedTool !== 'select') return;
+    
+    const obj = currentScene?.interactiveObjects.find(o => o.id === objectId);
+    if (!obj) return;
+
+    const rect = canvasRef.current?.getBoundingClientRect();
+    if (!rect) return;
+
+    const mouseX = e.clientX - rect.left;
+    const mouseY = e.clientY - rect.top;
+
+    setDragOffset({
+      x: mouseX - obj.x,
+      y: mouseY - obj.y
+    });
+
+    setIsDragging(true);
+    setSelectedObject(objectId);
+    e.stopPropagation();
+  };
+
+  const handleObjectMouseMove = (e: React.MouseEvent) => {
+    if (!isDragging || !selectedObject || !currentScene) return;
+
+    const rect = canvasRef.current?.getBoundingClientRect();
+    if (!rect) return;
+
+    const mouseX = e.clientX - rect.left;
+    const mouseY = e.clientY - rect.top;
+
+    const newX = Math.max(0, Math.min(mouseX - dragOffset.x, currentScene.width - 100));
+    const newY = Math.max(0, Math.min(mouseY - dragOffset.y, currentScene.height - 100));
+
+    updateInteractiveObject(selectedObject, {
+      x: Math.round(newX),
+      y: Math.round(newY)
+    });
+  };
+
+  const handleObjectMouseUp = () => {
+    setIsDragging(false);
+  };
+
+  useEffect(() => {
+    if (isDragging) {
+      window.addEventListener('mousemove', handleObjectMouseMove as any);
+      window.addEventListener('mouseup', handleObjectMouseUp);
+    }
+
+    return () => {
+      window.removeEventListener('mousemove', handleObjectMouseMove as any);
+      window.removeEventListener('mouseup', handleObjectMouseUp);
+    };
+  }, [isDragging, selectedObject, currentScene, dragOffset]);
 
   const handleObjectClick = (objectId: string) => {
     if (selectedTool === 'select') {
@@ -238,13 +296,14 @@ export const SceneEditor: React.FC<SceneEditorProps> = ({ sceneId }) => {
                   : 'border-primary-300 bg-primary-50/30 hover:border-primary-400'
               } ${
                 obj.shape === 'circle' ? 'rounded-full' : 'rounded'
-              } ${selectedTool === 'select' ? 'cursor-pointer' : 'pointer-events-none'}`}
+              } ${selectedTool === 'select' ? 'cursor-move' : 'pointer-events-none'}`}
               style={{
                 left: obj.x,
                 top: obj.y,
                 width: obj.width,
                 height: obj.height,
               }}
+              onMouseDown={(e) => handleObjectMouseDown(e, obj.id)}
               onClick={() => handleObjectClick(obj.id)}
             >
               <div className="absolute -top-6 left-0 text-xs bg-primary-600 text-white px-2 py-1 rounded text-nowrap">
@@ -278,7 +337,7 @@ export const SceneEditor: React.FC<SceneEditorProps> = ({ sceneId }) => {
           )}
 
           {/* Empty state */}
-          {currentScene.interactiveObjects.length === 0 && !isCreatingObject && (
+          {currentScene?.interactiveObjects.length === 0 && !isCreatingObject && (
             <div className="absolute inset-0 flex items-center justify-center">
               <div className="text-center">
                 <Plus className="h-12 w-12 text-gray-300 dark:text-gray-600 mx-auto mb-4" />
