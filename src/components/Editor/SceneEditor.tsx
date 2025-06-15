@@ -505,42 +505,36 @@ const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({ objectId,
   const [localError, setLocalError] = useState('');
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [localProperties, setLocalProperties] = useState<any>(null);
   const obj = currentScene?.interactiveObjects.find(o => o.id === objectId);
+
+  useEffect(() => {
+    if (obj) {
+      setLocalProperties(obj.properties);
+    }
+  }, [obj]);
 
   if (!obj) return null;
 
-  const handlePropertyChange = async (property: string, value: any) => {
+  const handlePropertyChange = (property: string, value: any) => {
+    setLocalProperties((prev: any) => ({
+      ...prev,
+      [property]: value
+    }));
+  };
+
+  const handleBlur = async () => {
+    if (!localProperties) return;
+    
     setLocalError('');
     clearError();
 
     const success = await updateInteractiveObject(objectId, {
-      properties: { ...obj.properties, [property]: value },
+      properties: localProperties,
     });
 
     if (!success) {
-      setLocalError('Failed to update property. Please try again.');
-    }
-  };
-
-  const handlePositionChange = async (field: 'x' | 'y' | 'width' | 'height', value: number) => {
-    setLocalError('');
-    clearError();
-
-    const success = await updateInteractiveObject(objectId, { [field]: Math.round(value) });
-
-    if (!success) {
-      setLocalError('Failed to update position. Please try again.');
-    }
-  };
-
-  const handleConditionsChange = async (conditions: any) => {
-    setLocalError('');
-    clearError();
-
-    const success = await updateInteractiveObject(objectId, { conditions });
-
-    if (!success) {
-      setLocalError('Failed to update conditions. Please try again.');
+      setLocalError('Failed to update object properties. Please try again.');
     }
   };
 
@@ -627,8 +621,9 @@ const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({ objectId,
           </label>
           <input
             type="text"
-            value={obj.properties.name || ''}
+            value={localProperties?.name || ''}
             onChange={(e) => handlePropertyChange('name', e.target.value)}
+            onBlur={handleBlur}
             className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
           />
         </div>
@@ -638,8 +633,9 @@ const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({ objectId,
             Action Type
           </label>
           <select
-            value={obj.properties.actionType || 'message'}
+            value={localProperties?.actionType || 'message'}
             onChange={(e) => handlePropertyChange('actionType', e.target.value)}
+            onBlur={handleBlur}
             className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
           >
             <option value="message">Display a message</option>
@@ -653,22 +649,22 @@ const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({ objectId,
           </select>
         </div>
 
-        {(obj.properties.actionType === 'message' || obj.properties.actionType === 'dialog') && (
+        {(localProperties?.actionType === 'message' || localProperties?.actionType === 'dialog') && (
           <div>
             <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-              {obj.properties.actionType === 'message' ? 'Message' : 'Dialog Text'}
+              {localProperties?.actionType === 'message' ? 'Message' : 'Dialog Text'}
             </label>
             <textarea
-              value={obj.properties.dialogText || ''}
+              value={localProperties?.dialogText || ''}
               onChange={(e) => handlePropertyChange('dialogText', e.target.value)}
+              onBlur={handleBlur}
               className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
               rows={3}
-              placeholder="Enter the text..."
             />
           </div>
         )}
 
-        {obj.properties.actionType === 'password' && (
+        {localProperties?.actionType === 'password' && (
           <>
             <div>
               <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
@@ -676,8 +672,9 @@ const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({ objectId,
               </label>
               <input
                 type="text"
-                value={obj.properties.password || ''}
+                value={localProperties?.password || ''}
                 onChange={(e) => handlePropertyChange('password', e.target.value)}
+                onBlur={handleBlur}
                 className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
                 placeholder="Password required"
               />
@@ -688,8 +685,9 @@ const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({ objectId,
               </label>
               <input
                 type="text"
-                value={obj.properties.passwordPrompt || ''}
+                value={localProperties?.passwordPrompt || ''}
                 onChange={(e) => handlePropertyChange('passwordPrompt', e.target.value)}
+                onBlur={handleBlur}
                 className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
                 placeholder="Enter the password:"
               />
@@ -700,8 +698,9 @@ const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({ objectId,
               </label>
               <input
                 type="text"
-                value={obj.properties.successMessage || ''}
+                value={localProperties?.successMessage || ''}
                 onChange={(e) => handlePropertyChange('successMessage', e.target.value)}
+                onBlur={handleBlur}
                 className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
                 placeholder="Correct password!"
               />
@@ -712,8 +711,9 @@ const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({ objectId,
               </label>
               <input
                 type="text"
-                value={obj.properties.failureMessage || ''}
+                value={localProperties?.failureMessage || ''}
                 onChange={(e) => handlePropertyChange('failureMessage', e.target.value)}
+                onBlur={handleBlur}
                 className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
                 placeholder="Incorrect password."
               />
@@ -721,7 +721,7 @@ const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({ objectId,
           </>
         )}
 
-        {obj.properties.actionType === 'use_item' && (
+        {localProperties?.actionType === 'use_item' && (
           <>
             <div>
               <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
@@ -729,8 +729,9 @@ const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({ objectId,
               </label>
               <input
                 type="text"
-                value={obj.properties.requiredItem || ''}
+                value={localProperties?.requiredItem || ''}
                 onChange={(e) => handlePropertyChange('requiredItem', e.target.value)}
+                onBlur={handleBlur}
                 className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
                 placeholder="ID of the required item"
               />
@@ -738,8 +739,9 @@ const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({ objectId,
             <div className="flex items-center">
               <input
                 type="checkbox"
-                checked={obj.properties.consumeItem || false}
+                checked={localProperties?.consumeItem || false}
                 onChange={(e) => handlePropertyChange('consumeItem', e.target.checked)}
+                onBlur={handleBlur}
                 className="mr-2"
               />
               <span className="text-sm text-gray-700 dark:text-gray-300">Consume the item after use</span>
@@ -750,8 +752,9 @@ const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({ objectId,
               </label>
               <input
                 type="text"
-                value={obj.properties.useItemMessage || ''}
+                value={localProperties?.useItemMessage || ''}
                 onChange={(e) => handlePropertyChange('useItemMessage', e.target.value)}
+                onBlur={handleBlur}
                 className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
                 placeholder="Item used successfully!"
               />
@@ -759,7 +762,7 @@ const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({ objectId,
           </>
         )}
 
-        {obj.properties.actionType === 'sequence' && (
+        {localProperties?.actionType === 'sequence' && (
           <>
             <div>
               <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
@@ -767,8 +770,9 @@ const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({ objectId,
               </label>
               <input
                 type="text"
-                value={obj.properties.sequenceId || ''}
+                value={localProperties?.sequenceId || ''}
                 onChange={(e) => handlePropertyChange('sequenceId', e.target.value)}
+                onBlur={handleBlur}
                 className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
                 placeholder="sequence1"
               />
@@ -780,16 +784,18 @@ const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({ objectId,
               <input
                 type="number"
                 min="1"
-                value={obj.properties.sequencePosition || 1}
+                value={localProperties?.sequencePosition || 1}
                 onChange={(e) => handlePropertyChange('sequencePosition', parseInt(e.target.value))}
+                onBlur={handleBlur}
                 className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
               />
             </div>
             <div className="flex items-center">
               <input
                 type="checkbox"
-                checked={obj.properties.sequenceResetOnError || false}
+                checked={localProperties?.sequenceResetOnError || false}
                 onChange={(e) => handlePropertyChange('sequenceResetOnError', e.target.checked)}
+                onBlur={handleBlur}
                 className="mr-2"
               />
               <span className="text-sm text-gray-700 dark:text-gray-300">Reset on error</span>
@@ -797,14 +803,14 @@ const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({ objectId,
           </>
         )}
 
-        {obj.properties.actionType === 'switch' && (
+        {localProperties?.actionType === 'switch' && (
           <>
             <div>
               <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                 Affected Objects (JSON)
               </label>
               <textarea
-                value={JSON.stringify(obj.properties.affectedObjects || [], null, 2)}
+                value={JSON.stringify(localProperties?.affectedObjects || [], null, 2)}
                 onChange={(e) => {
                   try {
                     const parsed = JSON.parse(e.target.value);
@@ -813,6 +819,7 @@ const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({ objectId,
                     // Invalid JSON, don't update
                   }
                 }}
+                onBlur={handleBlur}
                 className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent font-mono text-sm"
                 rows={4}
                 placeholder='[{"sceneId": "scene1", "objectId": "obj1", "action": "show"}]'
@@ -821,7 +828,7 @@ const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({ objectId,
           </>
         )}
 
-        {obj.properties.actionType === 'collect' && (
+        {localProperties?.actionType === 'collect' && (
           <>
             <div>
               <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
@@ -829,8 +836,9 @@ const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({ objectId,
               </label>
               <input
                 type="text"
-                value={obj.properties.collectibleId || ''}
+                value={localProperties?.collectibleId || ''}
                 onChange={(e) => handlePropertyChange('collectibleId', e.target.value)}
+                onBlur={handleBlur}
                 className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
                 placeholder="Leave blank to use the object name"
               />
@@ -840,8 +848,9 @@ const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({ objectId,
                 Object Description
               </label>
               <textarea
-                value={obj.properties.description || ''}
+                value={localProperties?.description || ''}
                 onChange={(e) => handlePropertyChange('description', e.target.value)}
+                onBlur={handleBlur}
                 className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
                 rows={2}
                 placeholder="Describe the object..."
@@ -850,14 +859,15 @@ const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({ objectId,
           </>
         )}
 
-        {obj.properties.actionType === 'scene_change' && (
+        {localProperties?.actionType === 'scene_change' && (
           <div>
             <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
               Target Scene
             </label>
             <select
-              value={obj.properties.targetSceneId || ''}
+              value={localProperties?.targetSceneId || ''}
               onChange={(e) => handlePropertyChange('targetSceneId', e.target.value)}
+              onBlur={handleBlur}
               className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
             >
               <option value="">Select a scene...</option>
@@ -884,8 +894,9 @@ const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({ objectId,
                 <label className="flex items-center">
                   <input
                     type="checkbox"
-                    checked={obj.properties.isHidden || false}
+                    checked={localProperties?.isHidden || false}
                     onChange={(e) => handlePropertyChange('isHidden', e.target.checked)}
+                    onBlur={handleBlur}
                     className="mr-2"
                   />
                   <span className="text-sm text-gray-700 dark:text-gray-300">Hidden by default</span>
@@ -898,11 +909,12 @@ const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({ objectId,
                 </label>
                 <input
                   type="text"
-                  value={obj.properties.enableConditions?.requiredItems?.join(', ') || ''}
+                  value={localProperties?.enableConditions?.requiredItems?.join(', ') || ''}
                   onChange={(e) => handlePropertyChange('enableConditions', {
-                    ...obj.properties.enableConditions,
+                    ...localProperties?.enableConditions,
                     requiredItems: e.target.value.split(',').map(s => s.trim()).filter(Boolean)
                   })}
+                  onBlur={handleBlur}
                   className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
                   placeholder="item1, item2, item3"
                 />
@@ -914,11 +926,12 @@ const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({ objectId,
                 </label>
                 <input
                   type="text"
-                  value={obj.properties.enableConditions?.requiredClicks?.join(', ') || ''}
+                  value={localProperties?.enableConditions?.requiredClicks?.join(', ') || ''}
                   onChange={(e) => handlePropertyChange('enableConditions', {
-                    ...obj.properties.enableConditions,
+                    ...localProperties?.enableConditions,
                     requiredClicks: e.target.value.split(',').map(s => s.trim()).filter(Boolean)
                   })}
+                  onBlur={handleBlur}
                   className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
                   placeholder="obj1, obj2, obj3"
                 />
@@ -930,11 +943,12 @@ const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({ objectId,
                 </label>
                 <input
                   type="text"
-                  value={obj.properties.enableConditions?.requiredSwitches?.join(', ') || ''}
+                  value={localProperties?.enableConditions?.requiredSwitches?.join(', ') || ''}
                   onChange={(e) => handlePropertyChange('enableConditions', {
-                    ...obj.properties.enableConditions,
+                    ...localProperties?.enableConditions,
                     requiredSwitches: e.target.value.split(',').map(s => s.trim()).filter(Boolean)
                   })}
+                  onBlur={handleBlur}
                   className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
                   placeholder="switch1, switch2, switch3"
                 />
@@ -961,8 +975,9 @@ const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({ objectId,
                   </label>
                   <input
                     type="number"
-                    value={obj.x}
-                    onChange={(e) => handlePositionChange('x', Number(e.target.value))}
+                    value={localProperties?.x || 0}
+                    onChange={(e) => handlePropertyChange('x', Number(e.target.value))}
+                    onBlur={handleBlur}
                     className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
                   />
                 </div>
@@ -972,8 +987,9 @@ const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({ objectId,
                   </label>
                   <input
                     type="number"
-                    value={obj.y}
-                    onChange={(e) => handlePositionChange('y', Number(e.target.value))}
+                    value={localProperties?.y || 0}
+                    onChange={(e) => handlePropertyChange('y', Number(e.target.value))}
+                    onBlur={handleBlur}
                     className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
                   />
                 </div>
@@ -986,8 +1002,9 @@ const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({ objectId,
                   </label>
                   <input
                     type="number"
-                    value={obj.width}
-                    onChange={(e) => handlePositionChange('width', Number(e.target.value))}
+                    value={localProperties?.width || 0}
+                    onChange={(e) => handlePropertyChange('width', Number(e.target.value))}
+                    onBlur={handleBlur}
                     className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
                   />
                 </div>
@@ -997,8 +1014,9 @@ const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({ objectId,
                   </label>
                   <input
                     type="number"
-                    value={obj.height}
-                    onChange={(e) => handlePositionChange('height', Number(e.target.value))}
+                    value={localProperties?.height || 0}
+                    onChange={(e) => handlePropertyChange('height', Number(e.target.value))}
+                    onBlur={handleBlur}
                     className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
                   />
                 </div>
