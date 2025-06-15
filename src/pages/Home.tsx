@@ -1,7 +1,11 @@
 import React from 'react';
+import { Link } from 'react-router-dom';
 import { Puzzle, Users, Gamepad2, Lock, ArrowRight, Star, Zap, Key, FileText, Save, Lightbulb } from 'lucide-react';
+import { useAuthStore } from '../stores/authStore';
 
 export const Home: React.FC = () => {
+  const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
+
   return (
     <div className="min-h-screen">
       {/* Hero Section */}
@@ -23,17 +27,19 @@ export const Home: React.FC = () => {
             </div>
             
             <div className="flex flex-col sm:flex-row gap-4 justify-center items-center animate-fade-in">
-              <button
+              <Link
+                to={isAuthenticated ? "/dashboard" : "/register"}
                 className="group px-8 py-4 bg-orange-500 text-white font-semibold rounded-xl hover:bg-orange-600 transition-all transform hover:scale-105 shadow-lg hover:shadow-xl"
               >
-                Start Creating
+                {isAuthenticated ? "Go to Dashboard" : "Start Creating"}
                 <ArrowRight className="ml-2 h-5 w-5 inline-block group-hover:translate-x-1 transition-transform" />
-              </button>
-              <button
+              </Link>
+              <Link
+                to="/games"
                 className="px-8 py-4 border-2 border-white text-white font-semibold rounded-xl hover:bg-white hover:text-blue-700 transition-colors"
               >
                 Play Games
-              </button>
+              </Link>
             </div>
             
             <div className="text-blue-200 text-sm">
@@ -253,12 +259,13 @@ export const Home: React.FC = () => {
             Start building your own condition-based point-and-click game. 
             Design puzzles, create interactions, and bring your story to life.
           </p>
-          <button
+          <Link
+            to={isAuthenticated ? "/dashboard" : "/editor"}
             className="inline-flex items-center px-8 py-4 bg-orange-500 text-white font-semibold rounded-xl hover:bg-orange-600 transition-all transform hover:scale-105 shadow-lg hover:shadow-xl"
           >
-            Open Game Editor
+            {isAuthenticated ? "Go to Dashboard" : "Open Game Editor"}
             <ArrowRight className="ml-2 h-5 w-5" />
-          </button>
+          </Link>
         </div>
       </section>
     </div>
