@@ -21,6 +21,7 @@ export const SceneEditor: React.FC<SceneEditorProps> = ({ sceneId }) => {
   const [localError, setLocalError] = useState('');
   const [isCreatingObject, setIsCreatingObject] = useState(false);
   const [showObjectIds, setShowObjectIds] = useState(false);
+  const [isPanelOpen, setIsPanelOpen] = useState(false);
   const canvasRef = useRef<HTMLDivElement>(null);
   const mouseMoveHandler = useRef<((e: MouseEvent) => void) | null>(null);
   const mouseUpHandler = useRef<(() => void) | null>(null);
@@ -167,7 +168,7 @@ export const SceneEditor: React.FC<SceneEditorProps> = ({ sceneId }) => {
 
     setIsDragging(false);
     setDraggedObject(null);
-  }, [draggedObject]);
+  }, [draggedObject, updateInteractiveObject]);
 
   useEffect(() => {
     if (isDragging) {
@@ -190,8 +191,14 @@ export const SceneEditor: React.FC<SceneEditorProps> = ({ sceneId }) => {
 
   const handleObjectClick = (objectId: string) => {
     if (selectedTool === 'select') {
-      setSelectedObject(selectedObject === objectId ? null : objectId);
+      setSelectedObject(objectId);
+      setIsPanelOpen(true);
     }
+  };
+
+  const closePanel = () => {
+    setIsPanelOpen(false);
+    setSelectedObject(null);
   };
 
   if (!currentScene) {
@@ -207,8 +214,7 @@ export const SceneEditor: React.FC<SceneEditorProps> = ({ sceneId }) => {
   const displayError = error || localError;
 
   return (
-    <div className="flex-1 flex flex-col">
-      {/* Toolbar */}
+    <div className="flex flex-col h-screen">
       <div className="bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 p-4">
         <div className="flex items-center justify-between">
           <div className="flex items-center space-x-2">
@@ -223,7 +229,6 @@ export const SceneEditor: React.FC<SceneEditorProps> = ({ sceneId }) => {
           </div>
 
           <div className="flex items-center space-x-2">
-            {/* Tools */}
             <div className="flex items-center space-x-1 bg-gray-100 dark:bg-gray-700 rounded-lg p-1">
               <button
                 onClick={() => setSelectedTool('select')}
@@ -275,7 +280,6 @@ export const SceneEditor: React.FC<SceneEditorProps> = ({ sceneId }) => {
               </button>
             </div>
 
-            {/* Show IDs Toggle */}
             <button
               onClick={() => setShowObjectIds(!showObjectIds)}
               className={`px-3 py-1.5 text-sm rounded-lg transition-colors ${
@@ -314,122 +318,121 @@ export const SceneEditor: React.FC<SceneEditorProps> = ({ sceneId }) => {
         )}
       </div>
 
-      {/* Canvas */}
-      <div className="flex-1 overflow-auto bg-gray-100 dark:bg-gray-900 p-4">
-        <div
-          ref={canvasRef}
-          className="relative bg-white dark:bg-gray-800 rounded-lg shadow-lg mx-auto"
-          style={{
-            width: currentScene.width,
-            height: currentScene.height,
-            backgroundImage: currentScene.backgroundImage ? `url(${currentScene.backgroundImage})` : undefined,
-            backgroundSize: 'cover',
-            backgroundPosition: 'center',
-            cursor: selectedTool === 'select' ? 'default' : selectedTool === 'drag' ? 'grab' : isCreatingObject ? 'wait' : 'crosshair',
-          }}
-          onMouseDown={handleCanvasMouseDown}
-          onMouseUp={handleCanvasMouseUp}
-          onMouseMove={handleCanvasMouseMove}
-        >
-          {/* Interactive Objects */}
-          {currentScene.interactiveObjects.map((obj) => {
-            const isDragged = draggedObject?.id === obj.id;
-            const displayX = isDragged ? draggedObject.x : obj.x;
-            const displayY = isDragged ? draggedObject.y : obj.y;
+      <div className="flex flex-1 overflow-hidden">
+        <div className="flex-1 overflow-auto bg-gray-100 dark:bg-gray-900 p-4 relative">
+          <div
+            ref={canvasRef}
+            className="relative bg-white dark:bg-gray-800 rounded-lg shadow-lg mx-auto"
+            style={{
+              width: currentScene.width,
+              height: currentScene.height,
+              backgroundImage: currentScene.backgroundImage ? `url(${currentScene.backgroundImage})` : undefined,
+              backgroundSize: 'cover',
+              backgroundPosition: 'center',
+              cursor: selectedTool === 'select' ? 'default' : selectedTool === 'drag' ? 'grab' : isCreatingObject ? 'wait' : 'crosshair',
+            }}
+            onMouseDown={handleCanvasMouseDown}
+            onMouseUp={handleCanvasMouseUp}
+            onMouseMove={handleCanvasMouseMove}
+          >
+            {currentScene.interactiveObjects.map((obj) => {
+              const isDragged = draggedObject?.id === obj.id;
+              const displayX = isDragged ? draggedObject.x : obj.x;
+              const displayY = isDragged ? draggedObject.y : obj.y;
 
-            return (
-              <div
-                key={obj.id}
-                className={`absolute border-2 transition-all ${
-                  selectedObject === obj.id
-                    ? 'border-primary-500 bg-primary-100/50'
-                    : 'border-primary-300 bg-primary-50/30 hover:border-primary-400'
-                } ${
-                  obj.shape === 'circle' ? 'rounded-full' : 'rounded'
-                } ${selectedTool === 'select' || selectedTool === 'drag' ? 'cursor-move' : 'pointer-events-none'}`}
-                style={{
-                  left: displayX,
-                  top: displayY,
-                  width: obj.width,
-                  height: obj.height,
-                  transform: isDragging ? 'none' : undefined,
-                  transition: isDragging ? 'none' : undefined
-                }}
-                onMouseDown={(e) => handleObjectMouseDown(e, obj.id)}
-                onClick={() => handleObjectClick(obj.id)}
-              >
-                <div className="absolute -top-6 left-0 text-xs bg-primary-600 text-white px-2 py-1 rounded text-nowrap">
-                  {obj.properties.name}
-                </div>
-                {/* Action type indicator */}
-                <div className="absolute -bottom-6 left-0 text-xs bg-gray-600 text-white px-2 py-1 rounded text-nowrap">
-                  {obj.properties.actionType}
-                </div>
-                {/* Object ID display */}
-                {showObjectIds && (
-                  <div className="absolute -right-2 -top-2 text-xs bg-purple-600 text-white px-2 py-1 rounded text-nowrap font-mono">
-                    {obj.id.slice(-8)}
+              return (
+                <div
+                  key={obj.id}
+                  className={`absolute border-2 transition-all ${
+                    selectedObject === obj.id
+                      ? 'border-primary-500 bg-primary-100/50'
+                      : 'border-primary-300 bg-primary-50/30 hover:border-primary-400'
+                  } ${
+                    obj.shape === 'circle' ? 'rounded-full' : 'rounded'
+                  } ${selectedTool === 'select' || selectedTool === 'drag' ? 'cursor-move' : 'pointer-events-none'}`}
+                  style={{
+                    left: displayX,
+                    top: displayY,
+                    width: obj.width,
+                    height: obj.height,
+                    transform: isDragging ? 'none' : undefined,
+                    transition: isDragging ? 'none' : undefined
+                  }}
+                  onMouseDown={(e) => handleObjectMouseDown(e, obj.id)}
+                  onClick={() => handleObjectClick(obj.id)}
+                >
+                  <div className="absolute -top-6 left-0 text-xs bg-primary-600 text-white px-2 py-1 rounded text-nowrap">
+                    {obj.properties.name}
                   </div>
-                )}
-              </div>
-            );
-          })}
+                  <div className="absolute -bottom-6 left-0 text-xs bg-gray-600 text-white px-2 py-1 rounded text-nowrap">
+                    {obj.properties.actionType}
+                  </div>
+                  {showObjectIds && (
+                    <div className="absolute -right-2 -top-2 text-xs bg-purple-600 text-white px-2 py-1 rounded text-nowrap font-mono">
+                      {obj.id.slice(-8)}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
 
-          {/* Preview Shape */}
-          {isDrawing && selectedTool !== 'select' && selectedTool !== 'drag' && hasMoved && (
-            <div
-              className="absolute border-2 border-primary-500 bg-primary-100/50"
-              style={{
-                left: Math.min(startPos.x, currentPos.x),
-                top: Math.min(startPos.y, currentPos.y),
-                width: Math.abs(currentPos.x - startPos.x),
-                height: Math.abs(currentPos.y - startPos.y),
-                borderRadius: selectedTool === 'circle' ? '50%' : '0',
+            {isDrawing && selectedTool !== 'select' && selectedTool !== 'drag' && hasMoved && (
+              <div
+                className="absolute border-2 border-primary-500 bg-primary-100/50"
+                style={{
+                  left: Math.min(startPos.x, currentPos.x),
+                  top: Math.min(startPos.y, currentPos.y),
+                  width: Math.abs(currentPos.x - startPos.x),
+                  height: Math.abs(currentPos.y - startPos.y),
+                  borderRadius: selectedTool === 'circle' ? '50%' : '0',
+                }}
+              />
+            )}
+
+            {currentScene?.interactiveObjects.length === 0 && !isCreatingObject && (
+              <div className="absolute inset-0 flex items-center justify-center">
+                <div className="text-center">
+                  <Plus className="h-12 w-12 text-gray-300 dark:text-gray-600 mx-auto mb-4" />
+                  <p className="text-gray-400 dark:text-gray-500">
+                    Select a tool and click to add interactive objects
+                  </p>
+                </div>
+              </div>
+            )}
+
+            {isCreatingObject && (
+              <div className="absolute inset-0 bg-black/10 flex items-center justify-center">
+                <div className="bg-white dark:bg-gray-800 p-4 rounded-lg shadow-lg">
+                  <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-primary-500 mx-auto mb-2"></div>
+                  <p className="text-sm text-gray-600 dark:text-gray-300">Creating object...</p>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+
+        <div
+          className={`bg-white dark:bg-gray-800 border-l border-gray-200 dark:border-gray-700 p-4 transition-all ${isPanelOpen ? 'w-80' : 'w-0 overflow-hidden'}`}
+          style={{ zIndex: 10 }}
+        >
+          {selectedObject && (
+            <ObjectPropertiesPanel
+              objectId={selectedObject}
+              onDelete={async () => {
+                clearError();
+                const success = await deleteInteractiveObject(selectedObject);
+                if (success) {
+                  setSelectedObject(null);
+                  setIsPanelOpen(false);
+                } else {
+                  setLocalError('Failed to delete object. Please try again.');
+                }
               }}
+              onClose={closePanel}
             />
-          )}
-
-          {/* Empty state */}
-          {currentScene?.interactiveObjects.length === 0 && !isCreatingObject && (
-            <div className="absolute inset-0 flex items-center justify-center">
-              <div className="text-center">
-                <Plus className="h-12 w-12 text-gray-300 dark:text-gray-600 mx-auto mb-4" />
-                <p className="text-gray-400 dark:text-gray-500">
-                  Select a tool and click to add interactive objects
-                </p>
-              </div>
-            </div>
-          )}
-
-          {/* Creating indicator */}
-          {isCreatingObject && (
-            <div className="absolute inset-0 bg-black/10 flex items-center justify-center">
-              <div className="bg-white dark:bg-gray-800 p-4 rounded-lg shadow-lg">
-                <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-primary-500 mx-auto mb-2"></div>
-                <p className="text-sm text-gray-600 dark:text-gray-300">Creating object...</p>
-              </div>
-            </div>
           )}
         </div>
       </div>
-
-      {/* Properties Panel */}
-      {selectedObject && (
-        <div className="w-80 bg-white dark:bg-gray-800 border-l border-gray-200 dark:border-gray-700 p-4">
-          <ObjectPropertiesPanel
-            objectId={selectedObject}
-            onDelete={async () => {
-              clearError();
-              const success = await deleteInteractiveObject(selectedObject);
-              if (success) {
-                setSelectedObject(null);
-              } else {
-                setLocalError('Failed to delete object. Please try again.');
-              }
-            }}
-          />
-        </div>
-      )}
     </div>
   );
 };
@@ -437,9 +440,10 @@ export const SceneEditor: React.FC<SceneEditorProps> = ({ sceneId }) => {
 interface ObjectPropertiesPanelProps {
   objectId: string;
   onDelete: () => Promise<void>;
+  onClose: () => void;
 }
 
-const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({ objectId, onDelete }) => {
+const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({ objectId, onDelete, onClose }) => {
   const { currentScene, currentGame, updateInteractiveObject, clearError } = useGameStore();
   const [localError, setLocalError] = useState('');
   const [showAdvanced, setShowAdvanced] = useState(false);
@@ -500,14 +504,13 @@ const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({ objectId,
           Object Properties
         </h3>
         <button
-          onClick={onDelete}
-          className="p-2 text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-lg transition-colors"
+          onClick={onClose}
+          className="p-2 text-gray-600 hover:bg-gray-50 dark:hover:bg-gray-700 rounded-lg transition-colors"
         >
           <Trash2 className="h-4 w-4" />
         </button>
       </div>
 
-      {/* Object ID Section */}
       <div className="bg-purple-50 dark:bg-purple-900/20 p-3 rounded-lg">
         <div className="flex items-center justify-between mb-2">
           <label className="text-sm font-medium text-purple-700 dark:text-purple-300">
@@ -529,7 +532,6 @@ const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({ objectId,
         </p>
       </div>
 
-      {/* Available Objects List */}
       {currentScene?.interactiveObjects.length > 1 && (
         <div className="bg-blue-50 dark:bg-blue-900/20 p-3 rounded-lg">
           <h4 className="text-sm font-medium text-blue-700 dark:text-blue-300 mb-2">
@@ -562,7 +564,6 @@ const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({ objectId,
       )}
 
       <div className="space-y-3">
-        {/* Basic Properties */}
         <div>
           <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
             Name
@@ -595,7 +596,6 @@ const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({ objectId,
           </select>
         </div>
 
-        {/* Action-specific properties */}
         {(obj.properties.actionType === 'message' || obj.properties.actionType === 'dialog') && (
           <div>
             <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
@@ -813,7 +813,6 @@ const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({ objectId,
           </div>
         )}
 
-        {/* Conditional Settings - Available for ALL action types */}
         <div className="border-t border-gray-200 dark:border-gray-700 pt-4">
           <div className="bg-orange-50 dark:bg-orange-900/20 p-3 rounded-lg">
             <h4 className="text-sm font-medium text-orange-700 dark:text-orange-300 mb-3">
@@ -824,7 +823,6 @@ const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({ objectId,
             </p>
 
             <div className="space-y-3">
-              {/* Visibility */}
               <div className="flex items-center">
                 <label className="flex items-center">
                   <input
@@ -837,7 +835,6 @@ const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({ objectId,
                 </label>
               </div>
 
-              {/* Required Items */}
               <div>
                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                   Required Items in Inventory (IDs separated by commas)
@@ -854,7 +851,6 @@ const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({ objectId,
                 />
               </div>
 
-              {/* Required Clicks */}
               <div>
                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                   Objects that must have been clicked (IDs separated by commas)
@@ -871,7 +867,6 @@ const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({ objectId,
                 />
               </div>
 
-              {/* Required Switches */}
               <div>
                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                   Switches that must be activated (IDs separated by commas)
@@ -891,7 +886,6 @@ const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({ objectId,
           </div>
         </div>
 
-        {/* Advanced Settings */}
         <div className="border-t border-gray-200 dark:border-gray-700 pt-4">
           <button
             onClick={() => setShowAdvanced(!showAdvanced)}
