@@ -4,6 +4,7 @@ import { ArrowLeft, Plus, Save, Eye, Layers, Settings, Image, AlertCircle, X, Pe
 import { useGameStore } from '../stores/gameStore';
 import { useAuthStore } from '../stores/authStore';
 import { SceneEditor } from '../components/Editor/SceneEditor';
+import { supabase } from '../lib/supabase';
 
 export const Editor: React.FC = () => {
   const { gameId } = useParams<{ gameId: string }>();
@@ -159,24 +160,47 @@ export const Editor: React.FC = () => {
     setIsDragging(false);
   }, []);
 
-  const handleDrop = useCallback((e: React.DragEvent) => {
+  const handleFileUpload = async (file: File) => {
+    const filePath = `backgrounds/${Date.now()}_${file.name}`;
+    const { error } = await supabase.storage.from('gameassets').upload(filePath, file, {
+      cacheControl: '3600',
+      upsert: false,
+    });
+    if (error) {
+      console.error("Supabase upload error:", error); // Ajoute ce log
+      throw new Error("Erreur lors de l'upload du fichier : " + error.message);
+    }
+    const { data } = supabase.storage.from('gameassets').getPublicUrl(filePath);
+    return data.publicUrl;
+  };
+
+  const handleDrop = useCallback(async (e: React.DragEvent) => {
     e.preventDefault();
     setIsDragging(false);
 
     const file = e.dataTransfer.files[0];
     if (file && file.type.startsWith('image/')) {
       setSelectedFile(file);
-      const imageUrl = URL.createObjectURL(file);
-      setNewSceneData(prev => ({ ...prev, backgroundImage: imageUrl }));
+      try {
+        const publicUrl = await handleFileUpload(file);
+        setNewSceneData(prev => ({ ...prev, backgroundImage: publicUrl }));
+      } catch (err) {
+        // Gère l'erreur d'upload ici
+        setLocalError("Erreur lors de l'upload de l'image.");
+      }
     }
   }, []);
 
-  const handleFileSelect = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileSelect = useCallback(async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file && file.type.startsWith('image/')) {
       setSelectedFile(file);
-      const imageUrl = URL.createObjectURL(file);
-      setNewSceneData(prev => ({ ...prev, backgroundImage: imageUrl }));
+      try {
+        const publicUrl = await handleFileUpload(file);
+        setNewSceneData(prev => ({ ...prev, backgroundImage: publicUrl }));
+      } catch (err) {
+        setLocalError("Erreur lors de l'upload de l'image.");
+      }
     }
   }, []);
 
