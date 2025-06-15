@@ -24,6 +24,7 @@ interface AuthState {
   initialize: () => Promise<void>;
   clearError: () => void;
   refreshSession: () => Promise<void>;
+  isPublicRoute: (path: string) => boolean;
 }
 
 export const useAuthStore = create<AuthState>()(
@@ -103,8 +104,21 @@ export const useAuthStore = create<AuthState>()(
           if (sessionError) {
             console.error('❌ Session initialization error:', sessionError);
             set({ 
-              isLoading: false, 
-              error: 'Failed to initialize session' 
+              isLoading: false,
+              isAuthenticated: false, // Assurez-vous que c'est false en cas d'erreur
+              error: null // On ne met pas d'erreur pour permettre l'accès public
+            });
+            return;
+          }
+          
+          if (!session) {
+            console.log('⚠️ No session found, setting public access');
+            set({
+              isLoading: false,
+              isAuthenticated: false,
+              user: null,
+              profile: null,
+              error: null
             });
             return;
           }
@@ -151,6 +165,14 @@ export const useAuthStore = create<AuthState>()(
               isAuthenticated: true,
               isLoading: false,
               error: null,
+            });
+          } else {
+            set({
+              isLoading: false,
+              isAuthenticated: false,
+              user: null,
+              profile: null,
+              error: null
             });
           }
 
@@ -213,8 +235,11 @@ export const useAuthStore = create<AuthState>()(
         } catch (error) {
           console.error('❌ Auth initialization error:', error);
           set({ 
-            isLoading: false, 
-            error: 'Failed to initialize authentication' 
+            isLoading: false,
+            isAuthenticated: false,
+            user: null,
+            profile: null,
+            error: null // On ne met pas d'erreur pour permettre l'accès public
           });
         }
       },
@@ -407,14 +432,31 @@ export const useAuthStore = create<AuthState>()(
           return { success: false, error: errorMessage };
         }
       },
+
+      isPublicRoute: (path: string) => {
+        const publicRoutes = [
+          '/',
+          '/games',
+          '/play',
+          '/login',
+          '/register',
+          '/about',
+          '/reset-password'
+        ];
+        return publicRoutes.some(route => path.startsWith(route));
+      },
     }),
     {
       name: 'enigma-auth',
       partialize: (state) => {
-        console.log('💾 Persisting auth state:', state.isAuthenticated);
-        return {
+        const persistedState = {
           isAuthenticated: state.isAuthenticated,
+          // Ne stocker que si l'utilisateur est réellement authentifié
+          user: state.isAuthenticated ? state.user : null,
+          profile: state.isAuthenticated ? state.profile : null,
         };
+        console.log('💾 Persisting auth state:', persistedState);
+        return persistedState;
       },
     }
   )
