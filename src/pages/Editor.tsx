@@ -29,6 +29,7 @@ export const Editor: React.FC = () => {
   const [showCreateSceneModal, setShowCreateSceneModal] = useState(false);
   const [showEditSceneModal, setShowEditSceneModal] = useState(false);
   const [showDeleteSceneModal, setShowDeleteSceneModal] = useState(false);
+  const [showUpdateModal, setShowUpdateModal] = useState(false);
   const [editingScene, setEditingScene] = useState<{ id: string; name: string } | null>(null);
   const [sceneToDelete, setSceneToDelete] = useState<string | null>(null);
   const [newSceneData, setNewSceneData] = useState({ name: '', backgroundImage: '' });
@@ -138,15 +139,21 @@ export const Editor: React.FC = () => {
     if (!currentGame) return;
 
     if (currentGame.scenes.length === 0) {
-      alert('Your game needs at least one scene before publishing.');
+      setLocalError('Your game needs at least one scene before publishing.');
       return;
     }
+
+    setShowUpdateModal(true);
+  };
+
+  const handleConfirmUpdate = async () => {
+    if (!currentGame) return;
 
     clearError();
     setLocalError('');
     const success = await publishGame(currentGame.id);
     if (success) {
-      alert('Game published successfully!');
+      setShowUpdateModal(false);
     } else {
       setLocalError('Failed to publish game. Please try again.');
     }
@@ -676,6 +683,51 @@ export const Editor: React.FC = () => {
                   setShowDeleteSceneModal(false);
                   setSceneToDelete(null);
                 }}
+                className="px-4 py-2 text-gray-600 dark:text-gray-300 hover:text-gray-800 dark:hover:text-white transition-colors"
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {showUpdateModal && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white dark:bg-gray-800 rounded-xl shadow-xl max-w-md w-full p-6 animate-bounce-in">
+            <div className="flex items-center space-x-3 mb-4">
+              <div className="p-2 bg-accent-100 dark:bg-accent-900/20 rounded-lg">
+                <Save className="h-6 w-6 text-accent-600 dark:text-accent-400" />
+              </div>
+              <h3 className="text-xl font-semibold text-gray-900 dark:text-white">
+                {currentGame?.published ? 'Update Game' : 'Publish Game'}
+              </h3>
+            </div>
+            
+            <p className="text-gray-600 dark:text-gray-300 mb-6">
+              {currentGame?.published 
+                ? 'Are you sure you want to update this game? The changes will be immediately visible to all players.'
+                : 'Are you sure you want to publish this game? It will be visible to all users and can be played by anyone.'}
+            </p>
+
+            {currentGame?.scenes.length === 0 && (
+              <div className="bg-yellow-50 dark:bg-yellow-900/20 p-4 rounded-lg mb-6">
+                <p className="text-yellow-800 dark:text-yellow-200 text-sm">
+                  ⚠️ Your game needs at least one scene before publishing.
+                </p>
+              </div>
+            )}
+            
+            <div className="flex items-center space-x-3">
+              <button
+                onClick={handleConfirmUpdate}
+                disabled={currentGame?.scenes.length === 0}
+                className="flex-1 px-4 py-2 bg-accent-600 text-white rounded-lg hover:bg-accent-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                {currentGame?.published ? 'Update' : 'Publish'}
+              </button>
+              <button
+                onClick={() => setShowUpdateModal(false)}
                 className="px-4 py-2 text-gray-600 dark:text-gray-300 hover:text-gray-800 dark:hover:text-white transition-colors"
               >
                 Cancel
