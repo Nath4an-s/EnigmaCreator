@@ -6,7 +6,7 @@ import { useNavigate } from 'react-router-dom';
 
 export const Dashboard: React.FC = () => {
   const { profile, refreshSession } = useAuthStore();
-  const { games, createGame, deleteGame, loadGames, isLoading, error, clearError } = useGameStore();
+  const { games, createGame, deleteGame, loadGames, isLoading, error, clearError, updateGame } = useGameStore();
   const navigate = useNavigate();
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [newGameData, setNewGameData] = useState({ title: '', description: '' });
@@ -67,6 +67,17 @@ export const Dashboard: React.FC = () => {
     await refreshSession();
     if (profile) {
       await loadGames(profile.id);
+    }
+  };
+
+  const handleTogglePublish = async (gameId: string, currentStatus: boolean) => {
+    if (window.confirm(`Are you sure you want to ${currentStatus ? 'unpublish' : 'publish'} this game?`)) {
+      clearError();
+      setLocalError('');
+      const success = await updateGame(gameId, { published: !currentStatus });
+      if (!success) {
+        setLocalError(`Failed to ${currentStatus ? 'unpublish' : 'publish'} game. Please try again.`);
+      }
     }
   };
 
@@ -245,11 +256,16 @@ export const Dashboard: React.FC = () => {
                       </p>
                     </div>
                     <div className="flex items-center space-x-1 ml-2">
-                      {game.published && (
-                        <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-secondary-100 text-secondary-800 dark:bg-secondary-900/20 dark:text-secondary-400">
-                          Published
-                        </span>
-                      )}
+                      <button
+                        onClick={() => handleTogglePublish(game.id, game.published)}
+                        className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-medium ${
+                          game.published 
+                            ? 'bg-secondary-100 text-secondary-800 dark:bg-secondary-900/20 dark:text-secondary-400'
+                            : 'bg-gray-100 text-gray-800 dark:bg-gray-800/30 dark:text-gray-400'
+                        } hover:opacity-80 transition-opacity`}
+                      >
+                        {game.published ? 'Published' : 'Draft'}
+                      </button>
                     </div>
                   </div>
 
