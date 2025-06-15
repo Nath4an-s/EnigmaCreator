@@ -44,37 +44,81 @@ export const SoundManager: React.FC<SoundManagerProps> = ({ onSoundSelect, selec
 
   // Better working audio sources with Archive.org (more reliable than SoundJay)
   const getFreeSoundSuggestions = () => [
-    {
-      name: "Click Sound",
-      url: "https://archive.org/download/SampleAudio0324/SampleAudio_0.2mb_mp3.mp3",
-      description: "Simple click sound"
-    },
-    {
-      name: "Success Sound", 
-      url: "https://archive.org/download/win95startup/Windows%2095%20Startup%20Sound.mp3",
-      description: "Success chime"
-    },
-    {
-      name: "Error Sound",
-      url: "https://archive.org/download/WindowsXPShutdown/Windows%20XP%20Shutdown.mp3",
-      description: "Error sound"
-    },
-    {
-      name: "Collect Sound",
-      url: "https://archive.org/download/mario-coin-sound/mario-coin-sound.mp3",
-      description: "Collect coin sound"
-    },
-    {
-      name: "Button Beep",
-      url: "https://archive.org/download/beep-28/beep-28.mp3",
-      description: "Simple beep"
-    },
-    {
-      name: "Notification",
-      url: "https://archive.org/download/notification-sound/notification.mp3", 
-      description: "Notification sound"
-    }
-  ];
+  {
+    name: "Button Click",
+    url: "https://archive.org/download/beep-28/beep-28.mp3",
+    description: "Simple button click"
+  },
+  {
+    name: "Pop Sound",
+    url: "https://archive.org/download/Pop/Pop.mp3",
+    description: "Light pop sound"
+  },
+  {
+    name: "Ding Bell",
+    url: "https://archive.org/download/service-bell_daniel_simion/service-bell_daniel_simion.mp3",
+    description: "Service bell ding"
+  },
+  {
+    name: "Whoosh",
+    url: "https://archive.org/download/whoosh-01/whoosh-01.mp3",
+    description: "Swoosh transition"
+  },
+  {
+    name: "Bubble Pop",
+    url: "https://archive.org/download/bubble-pop/bubble-pop.mp3",
+    description: "Bubble popping sound"
+  },
+  {
+    name: "Chime",
+    url: "https://archive.org/download/pristine-609/pristine-609.mp3",
+    description: "Pleasant chime"
+  },
+  {
+    name: "Tap Sound",
+    url: "https://archive.org/download/tap-resonant/tap-resonant.mp3",
+    description: "Resonant tap"
+  },
+  {
+    name: "Electric Beep",
+    url: "https://archive.org/download/electronic-beep/electronic-beep.mp3",
+    description: "Electronic beep tone"
+  }
+];
+
+// Alternative suggestions with different types of sounds:
+const getAlternativeSoundSuggestions = () => [
+  {
+    name: "Water Drop",
+    url: "https://archive.org/download/water-drop-1/water-drop-1.mp3",
+    description: "Single water drop"
+  },
+  {
+    name: "Glass Clink",
+    url: "https://archive.org/download/glass-clink/glass-clink.mp3", 
+    description: "Glass clinking sound"
+  },
+  {
+    name: "Wood Knock",
+    url: "https://archive.org/download/wood-knocking/wood-knocking.mp3",
+    description: "Wooden knock sound"
+  },
+  {
+    name: "Coin Drop",
+    url: "https://archive.org/download/coin-drop/coin-drop.mp3",
+    description: "Coin dropping sound"
+  },
+  {
+    name: "Paper Rustle",
+    url: "https://archive.org/download/paper-rustle/paper-rustle.mp3",
+    description: "Paper rustling"
+  },
+  {
+    name: "Snap",
+    url: "https://archive.org/download/finger-snap/finger-snap.mp3",
+    description: "Finger snap sound"
+  }
+];
 
   // Create and cache audio element with better error handling
   const getAudioElement = useCallback((sound: SoundItem): HTMLAudioElement => {
