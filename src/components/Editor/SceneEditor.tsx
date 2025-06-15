@@ -9,7 +9,7 @@ interface SceneEditorProps {
 }
 
 export const SceneEditor: React.FC<SceneEditorProps> = ({ sceneId }) => {
-  const { currentScene, currentGame, addInteractiveObject, updateInteractiveObject, deleteInteractiveObject, error, clearError } = useGameStore();
+  const { currentScene, addInteractiveObject, updateInteractiveObject, deleteInteractiveObject, error, clearError } = useGameStore();
   const [selectedTool, setSelectedTool] = useState<'select' | 'rectangle' | 'circle' | 'drag'>('select');
   const [selectedObject, setSelectedObject] = useState<string | null>(null);
   const [isDrawing, setIsDrawing] = useState(false);
@@ -380,14 +380,22 @@ export const SceneEditor: React.FC<SceneEditorProps> = ({ sceneId }) => {
                       : 'border-primary-300 bg-primary-50/30 hover:border-primary-400'
                   } ${
                     obj.shape === 'circle' ? 'rounded-full' : 'rounded'
-                  } ${selectedTool === 'select' || selectedTool === 'drag' ? 'cursor-move' : 'pointer-events-none'}`}
+                  } ${selectedTool === 'select' ? 'cursor-default' : selectedTool === 'drag' ? 'cursor-move' : 'pointer-events-none'}`}
                   style={{
                     left: displayX,
                     top: displayY,
                     width: obj.width,
                     height: obj.height,
-                    transform: isDragging ? 'none' : undefined,
-                    transition: isDragging ? 'none' : undefined
+                    transform: isDragging
+                      ? 'none'
+                      : obj.properties?.spriteScale
+                        ? `scale(${obj.properties.spriteScale})`
+                        : undefined,
+                    transition: isDragging ? 'none' : undefined,
+                    backgroundImage: obj.properties?.sprite ? `url(${obj.properties.sprite})` : undefined,
+                    backgroundSize: 'contain',
+                    backgroundPosition: 'center',
+                    backgroundRepeat: 'no-repeat',
                   }}
                   onMouseDown={(e) => handleObjectMouseDown(e, obj.id)}
                   onClick={() => handleObjectClick(obj.id)}
@@ -507,6 +515,7 @@ const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({ objectId,
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [localProperties, setLocalProperties] = useState<any>(null);
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const obj = currentScene?.interactiveObjects.find(o => o.id === objectId);
 
   useEffect(() => {
@@ -522,6 +531,36 @@ const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({ objectId,
       ...prev,
       [property]: value
     }));
+  };
+
+  // FIXED: Immediate save function for sound properties
+  const handleSoundPropertyChange = async (property: string, value: any) => {
+    console.log('🎵 Updating sound property:', { property, value });
+    setLocalProperties((prev: any) => ({
+      ...prev,
+      [property]: value
+    }));
+
+    setLocalError('');
+    clearError();
+
+    const success = await updateInteractiveObject(objectId, {
+      properties: {
+        ...localProperties,
+        [property]: value
+      },
+    });
+
+    if (!success) {
+      setLocalError('Failed to update sound property. Please try again.');
+      // Revert local state on failure
+      setLocalProperties((prev: any) => ({
+        ...prev,
+        [property]: (obj.properties as any)[property] || ''
+      }));
+    } else {
+      console.log('✅ Sound property saved successfully');
+    }
   };
 
   const handleBlur = async () => {
@@ -549,18 +588,36 @@ const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({ objectId,
     }
   };
 
+  const handleDeleteClick = () => {
+    setShowDeleteConfirm(true);
+  };
+
+  const handleConfirmDelete = async () => {
+    await onDelete();
+    setShowDeleteConfirm(false);
+  };
+
   return (
     <div className="space-y-4 max-h-full overflow-y-auto">
       <div className="flex items-center justify-between">
         <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
           Object Properties
         </h3>
-        <button
-          onClick={onClose}
-          className="p-2 text-gray-600 hover:bg-gray-50 dark:hover:bg-gray-700 rounded-lg transition-colors"
-        >
-          <X className="h-4 w-4" />
-        </button>
+        <div className="flex items-center space-x-2">
+          <button
+            onClick={handleDeleteClick}
+            className="p-2 text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-lg transition-colors"
+            title="Delete object"
+          >
+            <Trash2 className="h-4 w-4" />
+          </button>
+          <button
+            onClick={onClose}
+            className="p-2 text-gray-600 hover:bg-gray-50 dark:hover:bg-gray-700 rounded-lg transition-colors"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
       </div>
 
       <div className="bg-purple-50 dark:bg-purple-900/20 p-3 rounded-lg">
@@ -584,7 +641,7 @@ const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({ objectId,
         </p>
       </div>
 
-      {currentScene?.interactiveObjects.length > 1 && (
+      {currentScene?.interactiveObjects && currentScene.interactiveObjects.length > 1 && (
         <div className="bg-blue-50 dark:bg-blue-900/20 p-3 rounded-lg">
           <h4 className="text-sm font-medium text-blue-700 dark:text-blue-300 mb-2">
             Available Objects in this Scene
@@ -881,70 +938,6 @@ const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({ objectId,
           </div>
         )}
 
-        {/* Sound Settings Section */}
-        <div className="border-t border-gray-200 dark:border-gray-700 pt-4">
-          <div className="bg-blue-50 dark:bg-blue-900/20 p-3 rounded-lg">
-            <h4 className="text-sm font-medium text-blue-700 dark:text-blue-300 mb-3">
-              🔊 Sound Settings
-            </h4>
-            <p className="text-xs text-blue-600 dark:text-blue-400 mb-3">
-              Add sounds that play when this object is interacted with
-            </p>
-
-            <div className="space-y-4">
-              {/* Click Sound */}
-              <div>
-                <SoundManager
-                  title="Click Sound"
-                  selectedSound={localProperties?.clickSound || ''}
-                  onSoundSelect={(soundUrl) => {
-                    handlePropertyChange('clickSound', soundUrl);
-                    handleBlur();
-                  }}
-                />
-              </div>
-
-              {/* Success Sound */}
-              <div>
-                <SoundManager
-                  title="Success Sound"
-                  selectedSound={localProperties?.successSound || ''}
-                  onSoundSelect={(soundUrl) => {
-                    handlePropertyChange('successSound', soundUrl);
-                    handleBlur();
-                  }}
-                />
-              </div>
-
-              {/* Error Sound */}
-              <div>
-                <SoundManager
-                  title="Error Sound"
-                  selectedSound={localProperties?.errorSound || ''}
-                  onSoundSelect={(soundUrl) => {
-                    handlePropertyChange('errorSound', soundUrl);
-                    handleBlur();
-                  }}
-                />
-              </div>
-
-              {/* Collect Sound (only for collect action type) */}
-              {localProperties?.actionType === 'collect' && (
-                <div>
-                  <SoundManager
-                    title="Collect Sound"
-                    selectedSound={localProperties?.collectSound || ''}
-                    onSoundSelect={(soundUrl) => {
-                      handlePropertyChange('collectSound', soundUrl);
-                      handleBlur();
-                    }}
-                  />
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
-
         <div className="border-t border-gray-200 dark:border-gray-700 pt-4">
           <div className="bg-orange-50 dark:bg-orange-900/20 p-3 rounded-lg">
             <h4 className="text-sm font-medium text-orange-700 dark:text-orange-300 mb-3">
@@ -1022,6 +1015,62 @@ const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({ objectId,
           </div>
         </div>
 
+        {/* Sound Settings Section */}
+        <div className="border-t border-gray-200 dark:border-gray-700 pt-4">
+          <div className="bg-blue-50 dark:bg-blue-900/20 p-3 rounded-lg">
+            <h4 className="text-sm font-medium text-blue-700 dark:text-blue-300 mb-3">
+              🔊 Sound Settings
+            </h4>
+            <p className="text-xs text-blue-600 dark:text-blue-400 mb-3">
+              Add audio feedback for different actions
+            </p>
+
+            <div className="space-y-4">
+              {/* Click Sound */}
+              <div>
+                <SoundManager
+                  title="Click Sound"
+                  selectedSound={localProperties?.clickSound || ''}
+                  onSoundSelect={(url) => handleSoundPropertyChange('clickSound', url)}
+                />
+              </div>
+
+              {/* Success Sound - for password, sequence, use_item, switch */}
+              {['password', 'sequence', 'use_item', 'switch'].includes(localProperties?.actionType) && (
+                <div>
+                  <SoundManager
+                    title="Success Sound"
+                    selectedSound={localProperties?.successSound || ''}
+                    onSoundSelect={(url) => handleSoundPropertyChange('successSound', url)}
+                  />
+                </div>
+              )}
+
+              {/* Error Sound - for password, sequence, use_item */}
+              {['password', 'sequence', 'use_item'].includes(localProperties?.actionType) && (
+                <div>
+                  <SoundManager
+                    title="Error Sound"
+                    selectedSound={localProperties?.errorSound || ''}
+                    onSoundSelect={(url) => handleSoundPropertyChange('errorSound', url)}
+                  />
+                </div>
+              )}
+
+              {/* Collect Sound - for collect action */}
+              {localProperties?.actionType === 'collect' && (
+                <div>
+                  <SoundManager
+                    title="Collect Sound"
+                    selectedSound={localProperties?.collectSound || ''}
+                    onSoundSelect={(url) => handleSoundPropertyChange('collectSound', url)}
+                  />
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+
         <div className="border-t border-gray-200 dark:border-gray-700 pt-4">
           <button
             onClick={() => setShowAdvanced(!showAdvanced)}
@@ -1040,9 +1089,8 @@ const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({ objectId,
                   </label>
                   <input
                     type="number"
-                    value={localProperties?.x || 0}
-                    onChange={(e) => handlePropertyChange('x', Number(e.target.value))}
-                    onBlur={handleBlur}
+                    value={obj.x || 0}
+                    onChange={(e) => updateInteractiveObject(objectId, { x: Number(e.target.value) })}
                     className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
                   />
                 </div>
@@ -1052,9 +1100,8 @@ const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({ objectId,
                   </label>
                   <input
                     type="number"
-                    value={localProperties?.y || 0}
-                    onChange={(e) => handlePropertyChange('y', Number(e.target.value))}
-                    onBlur={handleBlur}
+                    value={obj.y || 0}
+                    onChange={(e) => updateInteractiveObject(objectId, { y: Number(e.target.value) })}
                     className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
                   />
                 </div>
@@ -1067,9 +1114,8 @@ const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({ objectId,
                   </label>
                   <input
                     type="number"
-                    value={localProperties?.width || 0}
-                    onChange={(e) => handlePropertyChange('width', Number(e.target.value))}
-                    onBlur={handleBlur}
+                    value={obj.width || 0}
+                    onChange={(e) => updateInteractiveObject(objectId, { width: Number(e.target.value) })}
                     className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
                   />
                 </div>
@@ -1079,9 +1125,8 @@ const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({ objectId,
                   </label>
                   <input
                     type="number"
-                    value={localProperties?.height || 0}
-                    onChange={(e) => handlePropertyChange('height', Number(e.target.value))}
-                    onBlur={handleBlur}
+                    value={obj.height || 0}
+                    onChange={(e) => updateInteractiveObject(objectId, { height: Number(e.target.value) })}
                     className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
                   />
                 </div>
@@ -1089,7 +1134,100 @@ const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({ objectId,
             </div>
           )}
         </div>
+
+        {/* Sprite Settings Section - Add this before the Sound Settings section */}
+        <div className="border-t border-gray-200 dark:border-gray-700 pt-4">
+          <div className="bg-green-50 dark:bg-green-900/20 p-3 rounded-lg">
+            <h4 className="text-sm font-medium text-green-700 dark:text-green-300 mb-3">
+              🎨 Sprite Settings
+            </h4>
+            
+            <div className="space-y-3">
+              <div>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                  Sprite URL
+                </label>
+                <input
+                  type="text"
+                  value={localProperties?.sprite || ''}
+                  onChange={(e) => handlePropertyChange('sprite', e.target.value)}
+                  onBlur={handleBlur}
+                  className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+                  placeholder="https://example.com/sprite.png"
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                  Sprite Scale
+                </label>
+                <input
+                  type="number"
+                  value={localProperties?.spriteScale || 1}
+                  onChange={(e) => handlePropertyChange('spriteScale', parseFloat(e.target.value))}
+                  onBlur={handleBlur}
+                  step="0.1"
+                  min="0.1"
+                  max="10"
+                  className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+                />
+              </div>
+
+              {localProperties?.sprite && (
+                <div className="mt-2">
+                  <p className="text-sm text-gray-600 dark:text-gray-400 mb-2">Preview:</p>
+                  <div className="relative bg-gray-100 dark:bg-gray-700 rounded-lg p-2 w-32 h-32 mx-auto">
+                    <img
+                      src={localProperties.sprite}
+                      alt="Sprite preview"
+                      className="w-full h-full object-contain"
+                      onError={(e) => {
+                        const target = e.target as HTMLImageElement;
+                        target.src = 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSJjdXJyZW50Q29sb3IiIHN0cm9rZS13aWR0aD0iMiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBjbGFzcz0ibHVjaWRlIGx1Y2lkZS1pbWFnZS1vZmYiPjxsaW5lIHgxPSIyIiB5MT0iMiIgeDI9IjIyIiB5Mj0iMjIiLz48cGF0aCBkPSJNMTAuNSAxMC41IDQgNSIvPjxwYXRoIGQ9Im0xNCAxNCA1IDUiLz48cGF0aCBkPSJNMTYuNSA3LjVDMTggOSAyMSAxMi41IDIxIDEyLjVjMCAwLTEuODggMi0zLjUgMy41Ii8+PHBhdGggZD0iTTIgMTIuNUMyIDEyLjUgNS41IDcgOS41IDVNNSAyMWgxNC4zNGE0IDQgMCAwIDAgMS42Ni03LjI1TTMgM2gxOCIvPjwvc3ZnPg==';
+                      }}
+                    />
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
       </div>
+
+      {/* Delete Confirmation Dialog */}
+      {showDeleteConfirm && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white dark:bg-gray-800 rounded-lg shadow-xl max-w-sm w-full p-6">
+            <div className="flex items-center space-x-3 mb-4">
+              <div className="p-2 bg-red-100 dark:bg-red-900/20 rounded-lg">
+                <Trash2 className="h-6 w-6 text-red-600 dark:text-red-400" />
+              </div>
+              <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
+                Delete Object
+              </h3>
+            </div>
+            
+            <p className="text-gray-600 dark:text-gray-300 mb-6">
+              Are you sure you want to delete "{obj.properties.name}"? This action cannot be undone.
+            </p>
+            
+            <div className="flex items-center space-x-3">
+              <button
+                onClick={handleConfirmDelete}
+                className="flex-1 px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors"
+              >
+                Delete Object
+              </button>
+              <button
+                onClick={() => setShowDeleteConfirm(false)}
+                className="px-4 py-2 text-gray-600 dark:text-gray-300 hover:text-gray-800 dark:hover:text-white transition-colors"
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

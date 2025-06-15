@@ -38,33 +38,13 @@ export const SoundManager: React.FC<SoundManagerProps> = ({ onSoundSelect, selec
     };
   }, []);
 
-  // Load available sounds from GitHub repository sounds.json
+  // Load available sounds from GitHub repository
   const loadAvailableSounds = useCallback(async () => {
     setIsLoadingSounds(true);
     setLoadError(null);
     
     try {
-      console.log('🎵 Loading sounds from GitHub repository...');
-      
-      // First try to load from sounds.json
-      try {
-        const response = await fetch(`${GITHUB_REPO_URL}/sounds.json`);
-        if (response.ok) {
-          const soundsData = await response.json();
-          console.log('📋 Loaded sounds from sounds.json:', soundsData);
-          
-          if (Array.isArray(soundsData) && soundsData.length > 0) {
-            setAvailableSounds(soundsData);
-            console.log('✅ Successfully loaded', soundsData.length, 'sounds from sounds.json');
-            setIsLoadingSounds(false);
-            return;
-          }
-        }
-      } catch (error) {
-        console.log('⚠️ sounds.json not found, falling back to hardcoded list');
-      }
-      
-      // Fallback to your actual sound files from the repository
+      // Your actual sound files from the repository
       const soundFiles = [
         'anime-wow-sound-effect.mp3',
         'applepay.mp3',
@@ -76,8 +56,6 @@ export const SoundManager: React.FC<SoundManagerProps> = ({ onSoundSelect, selec
         'rizz-sound-effect.mp3'
       ];
       
-      console.log('🔍 Verifying sound files exist...');
-      
       // Verify which sounds actually exist
       const verifiedSounds: string[] = [];
       
@@ -86,26 +64,21 @@ export const SoundManager: React.FC<SoundManagerProps> = ({ onSoundSelect, selec
           const response = await fetch(`${GITHUB_REPO_URL}/${soundFile}`, { method: 'HEAD' });
           if (response.ok) {
             verifiedSounds.push(soundFile);
-            console.log('✅ Verified:', soundFile);
-          } else {
-            console.log('❌ Not found:', soundFile);
           }
         } catch (error) {
-          console.log('❌ Error checking:', soundFile);
+          // Sound file doesn't exist, skip it
+          console.debug(`Sound file ${soundFile} not found`);
         }
       }
       
       setAvailableSounds(verifiedSounds);
-      console.log('🎯 Final verified sounds:', verifiedSounds);
       
       if (verifiedSounds.length === 0) {
-        setLoadError('No sound files found in the repository. Please check the repository URL and ensure the files exist.');
-      } else {
-        console.log('✅ Successfully loaded', verifiedSounds.length, 'verified sounds');
+        setLoadError('No sound files found in the repository. Please check the repository URL.');
       }
     } catch (error) {
-      console.error('❌ Error loading sounds from repository:', error);
-      setLoadError('Failed to load sounds from repository. Please check your connection and repository URL.');
+      console.error('Error loading sounds from repository:', error);
+      setLoadError('Failed to load sounds from repository. Please check your connection.');
     } finally {
       setIsLoadingSounds(false);
     }
@@ -133,22 +106,20 @@ export const SoundManager: React.FC<SoundManagerProps> = ({ onSoundSelect, selec
       audioRef.current = audio;
       
       setPlayingSound(soundFile);
-      console.log('🎵 Playing sound:', soundFile);
       
       audio.addEventListener('ended', () => {
         setPlayingSound(null);
-        console.log('🔇 Sound ended:', soundFile);
       });
       
-      audio.addEventListener('error', (e) => {
+      audio.addEventListener('error', () => {
         setPlayingSound(null);
-        console.error('❌ Failed to play sound:', soundFile, e);
+        console.error('Failed to play sound:', soundFile);
       });
       
       await audio.play();
     } catch (error) {
       setPlayingSound(null);
-      console.error('❌ Error playing sound:', soundFile, error);
+      console.error('Error playing sound:', error);
     }
   }, [isGlobalMuted, globalVolume]);
 
@@ -258,13 +229,10 @@ export const SoundManager: React.FC<SoundManagerProps> = ({ onSoundSelect, selec
         <div className="flex items-center justify-between">
           <div>
             <p className="text-sm font-medium text-blue-800 dark:text-blue-200">
-              🎵 GitHub Sound Repository
+              🎵 Sound Repository
             </p>
             <p className="text-xs text-blue-600 dark:text-blue-400">
-              {availableSounds.length} sounds loaded from: {GITHUB_REPO_URL}
-            </p>
-            <p className="text-xs text-blue-500 dark:text-blue-300 mt-1">
-              📋 Using sounds.json manifest file
+              Loading sounds from: {GITHUB_REPO_URL}
             </p>
           </div>
           <a
@@ -289,9 +257,6 @@ export const SoundManager: React.FC<SoundManagerProps> = ({ onSoundSelect, selec
               </p>
               <p className="text-xs text-green-600 dark:text-green-400">
                 {selectedSoundFile ? getDisplayName(selectedSoundFile) : 'Custom URL'}
-              </p>
-              <p className="text-xs text-green-500 dark:text-green-300 mt-1">
-                {selectedSound}
               </p>
             </div>
             <div className="flex items-center space-x-2">
@@ -320,8 +285,7 @@ export const SoundManager: React.FC<SoundManagerProps> = ({ onSoundSelect, selec
       {isLoadingSounds && (
         <div className="text-center py-8">
           <Loader className="h-8 w-8 animate-spin mx-auto mb-2 text-blue-600" />
-          <p className="text-sm text-gray-600 dark:text-gray-400">Loading sounds from GitHub repository...</p>
-          <p className="text-xs text-gray-500 dark:text-gray-500 mt-1">Checking sounds.json and verifying files...</p>
+          <p className="text-sm text-gray-600 dark:text-gray-400">Loading sounds from repository...</p>
         </div>
       )}
 
@@ -420,13 +384,8 @@ export const SoundManager: React.FC<SoundManagerProps> = ({ onSoundSelect, selec
           <Volume2 className="h-8 w-8 mx-auto mb-2 opacity-50" />
           <p className="text-sm">No sounds found in repository</p>
           <p className="text-xs">Make sure your GitHub repository contains audio files</p>
-          <p className="text-xs mt-2">Expected files:</p>
-          <div className="text-xs mt-1 space-y-1">
-            <div>• sounds.json (manifest file)</div>
-            <div>• *.mp3, *.wav audio files</div>
-          </div>
         </div>
       )}
     </div>
   );
-};
+};</invoke>
