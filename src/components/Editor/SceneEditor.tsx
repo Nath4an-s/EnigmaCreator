@@ -17,10 +17,13 @@ export const SceneEditor: React.FC<SceneEditorProps> = ({ sceneId }) => {
   const [hasMoved, setHasMoved] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
   const [dragOffset, setDragOffset] = useState({ x: 0, y: 0 });
+  const [draggedObject, setDraggedObject] = useState<{ id: string; x: number; y: number } | null>(null);
   const [localError, setLocalError] = useState('');
   const [isCreatingObject, setIsCreatingObject] = useState(false);
   const [showObjectIds, setShowObjectIds] = useState(false);
   const canvasRef = useRef<HTMLDivElement>(null);
+  const mouseMoveHandler = useRef<((e: MouseEvent) => void) | null>(null);
+  const mouseUpHandler = useRef<(() => void) | null>(null);
 
   const handleCanvasMouseDown = useCallback((e: React.MouseEvent) => {
     if (!currentScene || selectedTool === 'select' || isCreatingObject) return;
@@ -116,44 +119,74 @@ export const SceneEditor: React.FC<SceneEditorProps> = ({ sceneId }) => {
       y: mouseY - obj.y
     });
 
+    setDraggedObject({
+      id: objectId,
+      x: obj.x,
+      y: obj.y
+    });
+
     setIsDragging(true);
     setSelectedObject(objectId);
     e.stopPropagation();
   };
 
-  const handleObjectMouseMove = (e: React.MouseEvent) => {
-    if (!isDragging || !selectedObject || !currentScene) return;
+  const handleObjectMouseMove = useCallback((e: MouseEvent) => {
+    if (!isDragging || !selectedObject || !currentScene || !draggedObject || !canvasRef.current) return;
 
-    const rect = canvasRef.current?.getBoundingClientRect();
-    if (!rect) return;
-
+    const rect = canvasRef.current.getBoundingClientRect();
     const mouseX = e.clientX - rect.left;
     const mouseY = e.clientY - rect.top;
 
     const newX = Math.max(0, Math.min(mouseX - dragOffset.x, currentScene.width - 100));
     const newY = Math.max(0, Math.min(mouseY - dragOffset.y, currentScene.height - 100));
 
-    updateInteractiveObject(selectedObject, {
-      x: Math.round(newX),
-      y: Math.round(newY)
+    setDraggedObject(prev => {
+      if (!prev) return null;
+      return {
+        ...prev,
+        x: Math.round(newX),
+        y: Math.round(newY)
+      };
     });
-  };
+  }, [isDragging, selectedObject, currentScene, draggedObject, dragOffset]);
 
-  const handleObjectMouseUp = () => {
+  const handleObjectMouseUp = useCallback(async () => {
+    if (!draggedObject) return;
+
+    try {
+      const success = await updateInteractiveObject(draggedObject.id, {
+        x: draggedObject.x,
+        y: draggedObject.y
+      });
+      if (!success) {
+        setLocalError('Failed to update object position. Please try again.');
+      }
+    } catch (err) {
+      setLocalError('Network error. Please check your connection.');
+    }
+
     setIsDragging(false);
-  };
+    setDraggedObject(null);
+  }, [draggedObject]);
 
   useEffect(() => {
     if (isDragging) {
-      window.addEventListener('mousemove', handleObjectMouseMove as any);
-      window.addEventListener('mouseup', handleObjectMouseUp);
+      mouseMoveHandler.current = handleObjectMouseMove;
+      mouseUpHandler.current = handleObjectMouseUp;
+
+      window.addEventListener('mousemove', mouseMoveHandler.current);
+      window.addEventListener('mouseup', mouseUpHandler.current);
     }
 
     return () => {
-      window.removeEventListener('mousemove', handleObjectMouseMove as any);
-      window.removeEventListener('mouseup', handleObjectMouseUp);
+      if (mouseMoveHandler.current) {
+        window.removeEventListener('mousemove', mouseMoveHandler.current);
+      }
+      if (mouseUpHandler.current) {
+        window.removeEventListener('mouseup', mouseUpHandler.current);
+      }
     };
-  }, [isDragging, selectedObject, currentScene, dragOffset]);
+  }, [isDragging, handleObjectMouseMove, handleObjectMouseUp]);
 
   const handleObjectClick = (objectId: string) => {
     if (selectedTool === 'select') {
@@ -287,40 +320,48 @@ export const SceneEditor: React.FC<SceneEditorProps> = ({ sceneId }) => {
           onMouseMove={handleCanvasMouseMove}
         >
           {/* Interactive Objects */}
-          {currentScene.interactiveObjects.map((obj) => (
-            <div
-              key={obj.id}
-              className={`absolute border-2 transition-all ${
-                selectedObject === obj.id
-                  ? 'border-primary-500 bg-primary-100/50'
-                  : 'border-primary-300 bg-primary-50/30 hover:border-primary-400'
-              } ${
-                obj.shape === 'circle' ? 'rounded-full' : 'rounded'
-              } ${selectedTool === 'select' ? 'cursor-move' : 'pointer-events-none'}`}
-              style={{
-                left: obj.x,
-                top: obj.y,
-                width: obj.width,
-                height: obj.height,
-              }}
-              onMouseDown={(e) => handleObjectMouseDown(e, obj.id)}
-              onClick={() => handleObjectClick(obj.id)}
-            >
-              <div className="absolute -top-6 left-0 text-xs bg-primary-600 text-white px-2 py-1 rounded text-nowrap">
-                {obj.properties.name}
-              </div>
-              {/* Action type indicator */}
-              <div className="absolute -bottom-6 left-0 text-xs bg-gray-600 text-white px-2 py-1 rounded text-nowrap">
-                {obj.properties.actionType}
-              </div>
-              {/* Object ID display */}
-              {showObjectIds && (
-                <div className="absolute -right-2 -top-2 text-xs bg-purple-600 text-white px-2 py-1 rounded text-nowrap font-mono">
-                  {obj.id.slice(-8)}
+          {currentScene.interactiveObjects.map((obj) => {
+            const isDragged = draggedObject?.id === obj.id;
+            const displayX = isDragged ? draggedObject.x : obj.x;
+            const displayY = isDragged ? draggedObject.y : obj.y;
+
+            return (
+              <div
+                key={obj.id}
+                className={`absolute border-2 transition-all ${
+                  selectedObject === obj.id
+                    ? 'border-primary-500 bg-primary-100/50'
+                    : 'border-primary-300 bg-primary-50/30 hover:border-primary-400'
+                } ${
+                  obj.shape === 'circle' ? 'rounded-full' : 'rounded'
+                } ${selectedTool === 'select' ? 'cursor-move' : 'pointer-events-none'}`}
+                style={{
+                  left: displayX,
+                  top: displayY,
+                  width: obj.width,
+                  height: obj.height,
+                  transform: isDragging ? 'none' : undefined,
+                  transition: isDragging ? 'none' : undefined
+                }}
+                onMouseDown={(e) => handleObjectMouseDown(e, obj.id)}
+                onClick={() => handleObjectClick(obj.id)}
+              >
+                <div className="absolute -top-6 left-0 text-xs bg-primary-600 text-white px-2 py-1 rounded text-nowrap">
+                  {obj.properties.name}
                 </div>
-              )}
-            </div>
-          ))}
+                {/* Action type indicator */}
+                <div className="absolute -bottom-6 left-0 text-xs bg-gray-600 text-white px-2 py-1 rounded text-nowrap">
+                  {obj.properties.actionType}
+                </div>
+                {/* Object ID display */}
+                {showObjectIds && (
+                  <div className="absolute -right-2 -top-2 text-xs bg-purple-600 text-white px-2 py-1 rounded text-nowrap font-mono">
+                    {obj.id.slice(-8)}
+                  </div>
+                )}
+              </div>
+            );
+          })}
 
           {/* Preview Shape */}
           {isDrawing && selectedTool !== 'select' && hasMoved && (
