@@ -62,16 +62,23 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
     };
   }, [resetGameState]);
 
-  // Sound playing function
+  // Sound playing function with better error handling
   const playSound = useCallback((soundUrl: string) => {
     if (soundMuted || !soundUrl) return;
     
     try {
-      const audio = new Audio(soundUrl);
+      const audio = new Audio();
       audio.volume = soundVolume;
-      audio.play().catch(console.error);
+      audio.src = soundUrl;
+      
+      // Don't wait for the promise to resolve to avoid blocking
+      audio.play().catch(error => {
+        // Silently handle audio errors to prevent console spam
+        console.debug('Audio playback failed (this is normal for some URLs):', error.message);
+      });
     } catch (error) {
-      console.error('Error playing sound:', error);
+      // Silently handle audio creation errors
+      console.debug('Audio creation failed:', error);
     }
   }, [soundMuted, soundVolume]);
 
