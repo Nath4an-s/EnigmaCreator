@@ -78,6 +78,12 @@ export interface InteractiveObject {
       objectId: string;
       action: 'show' | 'hide' | 'enable' | 'disable';
     }>;
+
+    // Sound properties
+    clickSound?: string;
+    successSound?: string;
+    errorSound?: string;
+    collectSound?: string;
   };
   conditions?: {
     requiredItems?: string[];

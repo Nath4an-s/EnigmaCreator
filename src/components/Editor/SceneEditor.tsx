@@ -1,5 +1,5 @@
 import React, { useState, useRef, useCallback, useEffect } from 'react';
-import { Plus, Square, Circle, MousePointer, Save, Eye, Trash2, Settings, Copy, Check, Move, X } from 'lucide-react';
+import { Plus, Square, Circle, MousePointer, Save, Eye, Trash2, Settings, Copy, Check, Move, X, Volume2, VolumeX, Upload } from 'lucide-react';
 import { useGameStore } from '../../stores/gameStore';
 import { InteractiveObject } from '../../types';
 
@@ -506,6 +506,9 @@ const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({ objectId,
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [localProperties, setLocalProperties] = useState<any>(null);
+  const [soundMuted, setSoundMuted] = useState(false);
+  const [soundVolume, setSoundVolume] = useState(0.5);
+  const [uploadingSounds, setUploadingSounds] = useState<Set<string>>(new Set());
   const obj = currentScene?.interactiveObjects.find(o => o.id === objectId);
 
   useEffect(() => {
@@ -546,6 +549,73 @@ const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({ objectId,
     } catch (err) {
       console.error('Failed to copy to clipboard:', err);
     }
+  };
+
+  const handleSoundUpload = async (e: React.ChangeEvent<HTMLInputElement>, soundType: string) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    // Validate file type
+    const allowedTypes = ['audio/mp3', 'audio/wav', 'audio/ogg', 'audio/mpeg'];
+    if (!allowedTypes.includes(file.type)) {
+      setLocalError('Invalid file type. Please use MP3, WAV, or OGG files.');
+      return;
+    }
+
+    // Validate file size (1MB max)
+    if (file.size > 1024 * 1024) {
+      setLocalError('File too large. Maximum size is 1MB.');
+      return;
+    }
+
+    // Validate duration (3 seconds max)
+    const audio = new Audio();
+    const url = URL.createObjectURL(file);
+    
+    try {
+      setUploadingSounds(prev => new Set([...prev, soundType]));
+      
+      await new Promise((resolve, reject) => {
+        audio.onloadedmetadata = () => {
+          if (audio.duration > 3) {
+            reject(new Error('Audio file too long. Maximum duration is 3 seconds.'));
+          } else {
+            resolve(true);
+          }
+        };
+        audio.onerror = () => reject(new Error('Invalid audio file.'));
+        audio.src = url;
+      });
+
+      // Store the file URL in the object properties
+      const soundUrl = url;
+      handlePropertyChange(`${soundType}Sound`, soundUrl);
+      await handleBlur();
+      
+      setLocalError('');
+    } catch (error) {
+      setLocalError(error instanceof Error ? error.message : 'Failed to upload sound file.');
+    } finally {
+      setUploadingSounds(prev => {
+        const newSet = new Set(prev);
+        newSet.delete(soundType);
+        return newSet;
+      });
+      URL.revokeObjectURL(url);
+    }
+  };
+
+  const playSound = (soundUrl: string) => {
+    if (soundMuted || !soundUrl) return;
+    
+    const audio = new Audio(soundUrl);
+    audio.volume = soundVolume;
+    audio.play().catch(console.error);
+  };
+
+  const removeSoundFile = (soundType: string) => {
+    handlePropertyChange(`${soundType}Sound`, '');
+    handleBlur();
   };
 
   return (
@@ -805,6 +875,17 @@ const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({ objectId,
 
         {localProperties?.actionType === 'switch' && (
           <>
+            <div className="bg-blue-50 dark:bg-blue-900/20 p-3 rounded-lg">
+              <h4 className="text-sm font-medium text-blue-700 dark:text-blue-300 mb-2">
+                ℹ️ Switch Configuration
+              </h4>
+              <p className="text-xs text-blue-600 dark:text-blue-400 mb-2">
+                This switch uses its object ID automatically: <code className="bg-blue-100 dark:bg-blue-800 px-1 rounded">{obj.id.slice(-8)}</code>
+              </p>
+              <p className="text-xs text-blue-600 dark:text-blue-400">
+                Use this ID in other objects' "Required Switches" conditions.
+              </p>
+            </div>
             <div>
               <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                 Affected Objects (JSON)
@@ -953,6 +1034,269 @@ const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({ objectId,
                   placeholder="switch1, switch2, switch3"
                 />
               </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Sound Settings Section */}
+        <div className="border-t border-gray-200 dark:border-gray-700 pt-4">
+          <div className="bg-green-50 dark:bg-green-900/20 p-3 rounded-lg">
+            <div className="flex items-center justify-between mb-3">
+              <h4 className="text-sm font-medium text-green-700 dark:text-green-300">
+                🔊 Sound Settings
+              </h4>
+              <div className="flex items-center space-x-2">
+                <button
+                  onClick={() => setSoundMuted(!soundMuted)}
+                  className={`p-1 rounded transition-colors ${
+                    soundMuted 
+                      ? 'text-red-600 hover:bg-red-100 dark:hover:bg-red-900/20' 
+                      : 'text-green-600 hover:bg-green-100 dark:hover:bg-green-900/20'
+                  }`}
+                  title={soundMuted ? 'Unmute sounds' : 'Mute sounds'}
+                >
+                  {soundMuted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
+                </button>
+              </div>
+            </div>
+            
+            <div className="space-y-3">
+              {/* Volume Control */}
+              <div>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                  Volume: {Math.round(soundVolume * 100)}%
+                </label>
+                <input
+                  type="range"
+                  min="0"
+                  max="1"
+                  step="0.1"
+                  value={soundVolume}
+                  onChange={(e) => setSoundVolume(parseFloat(e.target.value))}
+                  className="w-full"
+                />
+              </div>
+
+              {/* Click Sound */}
+              <div>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                  Click Sound
+                </label>
+                <div className="flex items-center space-x-2">
+                  <div className="flex-1">
+                    {localProperties?.clickSound ? (
+                      <div className="flex items-center space-x-2 p-2 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-lg">
+                        <span className="text-sm text-gray-600 dark:text-gray-300 truncate">
+                          Sound uploaded
+                        </span>
+                        <button
+                          onClick={() => playSound(localProperties.clickSound)}
+                          disabled={soundMuted}
+                          className="p-1 text-green-600 hover:bg-green-100 dark:hover:bg-green-900/20 rounded transition-colors disabled:opacity-50"
+                          title="Test sound"
+                        >
+                          <Volume2 className="h-3 w-3" />
+                        </button>
+                        <button
+                          onClick={() => removeSoundFile('click')}
+                          className="p-1 text-red-600 hover:bg-red-100 dark:hover:bg-red-900/20 rounded transition-colors"
+                          title="Remove sound"
+                        >
+                          <X className="h-3 w-3" />
+                        </button>
+                      </div>
+                    ) : (
+                      <label className="flex items-center justify-center w-full p-2 border-2 border-dashed border-gray-300 dark:border-gray-600 rounded-lg cursor-pointer hover:border-green-500 transition-colors">
+                        <div className="flex items-center space-x-2">
+                          {uploadingSounds.has('click') ? (
+                            <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-green-500"></div>
+                          ) : (
+                            <Upload className="h-4 w-4 text-gray-400" />
+                          )}
+                          <span className="text-sm text-gray-600 dark:text-gray-300">
+                            {uploadingSounds.has('click') ? 'Uploading...' : 'Upload click sound'}
+                          </span>
+                        </div>
+                        <input
+                          type="file"
+                          accept=".mp3,.wav,.ogg,audio/*"
+                          onChange={(e) => handleSoundUpload(e, 'click')}
+                          className="hidden"
+                          disabled={uploadingSounds.has('click')}
+                        />
+                      </label>
+                    )}
+                  </div>
+                </div>
+                <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                  MP3, WAV, OGG • Max 1MB • Max 3 seconds
+                </p>
+              </div>
+
+              {/* Success Sound (for password, sequence, etc.) */}
+              {['password', 'sequence', 'use_item', 'switch'].includes(localProperties?.actionType) && (
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                    Success Sound
+                  </label>
+                  <div className="flex items-center space-x-2">
+                    <div className="flex-1">
+                      {localProperties?.successSound ? (
+                        <div className="flex items-center space-x-2 p-2 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-lg">
+                          <span className="text-sm text-gray-600 dark:text-gray-300 truncate">
+                            Success sound uploaded
+                          </span>
+                          <button
+                            onClick={() => playSound(localProperties.successSound)}
+                            disabled={soundMuted}
+                            className="p-1 text-green-600 hover:bg-green-100 dark:hover:bg-green-900/20 rounded transition-colors disabled:opacity-50"
+                            title="Test sound"
+                          >
+                            <Volume2 className="h-3 w-3" />
+                          </button>
+                          <button
+                            onClick={() => removeSoundFile('success')}
+                            className="p-1 text-red-600 hover:bg-red-100 dark:hover:bg-red-900/20 rounded transition-colors"
+                            title="Remove sound"
+                          >
+                            <X className="h-3 w-3" />
+                          </button>
+                        </div>
+                      ) : (
+                        <label className="flex items-center justify-center w-full p-2 border-2 border-dashed border-gray-300 dark:border-gray-600 rounded-lg cursor-pointer hover:border-green-500 transition-colors">
+                          <div className="flex items-center space-x-2">
+                            {uploadingSounds.has('success') ? (
+                              <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-green-500"></div>
+                            ) : (
+                              <Upload className="h-4 w-4 text-gray-400" />
+                            )}
+                            <span className="text-sm text-gray-600 dark:text-gray-300">
+                              {uploadingSounds.has('success') ? 'Uploading...' : 'Upload success sound'}
+                            </span>
+                          </div>
+                          <input
+                            type="file"
+                            accept=".mp3,.wav,.ogg,audio/*"
+                            onChange={(e) => handleSoundUpload(e, 'success')}
+                            className="hidden"
+                            disabled={uploadingSounds.has('success')}
+                          />
+                        </label>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* Error Sound (for password, sequence, etc.) */}
+              {['password', 'sequence', 'use_item'].includes(localProperties?.actionType) && (
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                    Error Sound
+                  </label>
+                  <div className="flex items-center space-x-2">
+                    <div className="flex-1">
+                      {localProperties?.errorSound ? (
+                        <div className="flex items-center space-x-2 p-2 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-lg">
+                          <span className="text-sm text-gray-600 dark:text-gray-300 truncate">
+                            Error sound uploaded
+                          </span>
+                          <button
+                            onClick={() => playSound(localProperties.errorSound)}
+                            disabled={soundMuted}
+                            className="p-1 text-green-600 hover:bg-green-100 dark:hover:bg-green-900/20 rounded transition-colors disabled:opacity-50"
+                            title="Test sound"
+                          >
+                            <Volume2 className="h-3 w-3" />
+                          </button>
+                          <button
+                            onClick={() => removeSoundFile('error')}
+                            className="p-1 text-red-600 hover:bg-red-100 dark:hover:bg-red-900/20 rounded transition-colors"
+                            title="Remove sound"
+                          >
+                            <X className="h-3 w-3" />
+                          </button>
+                        </div>
+                      ) : (
+                        <label className="flex items-center justify-center w-full p-2 border-2 border-dashed border-gray-300 dark:border-gray-600 rounded-lg cursor-pointer hover:border-red-500 transition-colors">
+                          <div className="flex items-center space-x-2">
+                            {uploadingSounds.has('error') ? (
+                              <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-red-500"></div>
+                            ) : (
+                              <Upload className="h-4 w-4 text-gray-400" />
+                            )}
+                            <span className="text-sm text-gray-600 dark:text-gray-300">
+                              {uploadingSounds.has('error') ? 'Uploading...' : 'Upload error sound'}
+                            </span>
+                          </div>
+                          <input
+                            type="file"
+                            accept=".mp3,.wav,.ogg,audio/*"
+                            onChange={(e) => handleSoundUpload(e, 'error')}
+                            className="hidden"
+                            disabled={uploadingSounds.has('error')}
+                          />
+                        </label>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* Collect Sound */}
+              {localProperties?.actionType === 'collect' && (
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                    Collect Sound
+                  </label>
+                  <div className="flex items-center space-x-2">
+                    <div className="flex-1">
+                      {localProperties?.collectSound ? (
+                        <div className="flex items-center space-x-2 p-2 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-lg">
+                          <span className="text-sm text-gray-600 dark:text-gray-300 truncate">
+                            Collect sound uploaded
+                          </span>
+                          <button
+                            onClick={() => playSound(localProperties.collectSound)}
+                            disabled={soundMuted}
+                            className="p-1 text-green-600 hover:bg-green-100 dark:hover:bg-green-900/20 rounded transition-colors disabled:opacity-50"
+                            title="Test sound"
+                          >
+                            <Volume2 className="h-3 w-3" />
+                          </button>
+                          <button
+                            onClick={() => removeSoundFile('collect')}
+                            className="p-1 text-red-600 hover:bg-red-100 dark:hover:bg-red-900/20 rounded transition-colors"
+                            title="Remove sound"
+                          >
+                            <X className="h-3 w-3" />
+                          </button>
+                        </div>
+                      ) : (
+                        <label className="flex items-center justify-center w-full p-2 border-2 border-dashed border-gray-300 dark:border-gray-600 rounded-lg cursor-pointer hover:border-green-500 transition-colors">
+                          <div className="flex items-center space-x-2">
+                            {uploadingSounds.has('collect') ? (
+                              <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-green-500"></div>
+                            ) : (
+                              <Upload className="h-4 w-4 text-gray-400" />
+                            )}
+                            <span className="text-sm text-gray-600 dark:text-gray-300">
+                              {uploadingSounds.has('collect') ? 'Uploading...' : 'Upload collect sound'}
+                            </span>
+                          </div>
+                          <input
+                            type="file"
+                            accept=".mp3,.wav,.ogg,audio/*"
+                            onChange={(e) => handleSoundUpload(e, 'collect')}
+                            className="hidden"
+                            disabled={uploadingSounds.has('collect')}
+                          />
+                        </label>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              )}
             </div>
           </div>
         </div>

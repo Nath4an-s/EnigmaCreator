@@ -41,6 +41,8 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
     object: InteractiveObject; 
   } | null>(null);
   const [collectedObjects, setCollectedObjects] = useState<Set<string>>(new Set());
+  const [soundMuted, setSoundMuted] = useState(false);
+  const [soundVolume, setSoundVolume] = useState(0.5);
 
   const currentScene = game.scenes.find(s => s.id === currentSceneId);
 
@@ -59,6 +61,19 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
       resetGameState();
     };
   }, [resetGameState]);
+
+  // Sound playing function
+  const playSound = useCallback((soundUrl: string) => {
+    if (soundMuted || !soundUrl) return;
+    
+    try {
+      const audio = new Audio(soundUrl);
+      audio.volume = soundVolume;
+      audio.play().catch(console.error);
+    } catch (error) {
+      console.error('Error playing sound:', error);
+    }
+  }, [soundMuted, soundVolume]);
 
   const checkConditions = useCallback((obj: InteractiveObject): boolean => {
     const { enableConditions } = obj.properties;
@@ -107,6 +122,11 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
 
   const handlePasswordSubmit = useCallback((password: string, obj: InteractiveObject) => {
     if (password === obj.properties.password) {
+      // Play success sound
+      if (obj.properties.successSound) {
+        playSound(obj.properties.successSound);
+      }
+      
       setDialog({
         title: 'Succès!',
         message: obj.properties.successMessage || 'Mot de passe correct!',
@@ -126,19 +146,29 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
         origin: { y: 0.6 }
       });
     } else {
+      // Play error sound
+      if (obj.properties.errorSound) {
+        playSound(obj.properties.errorSound);
+      }
+      
       setDialog({
         title: 'Échec',
         message: obj.properties.failureMessage || 'Mot de passe incorrect.',
       });
     }
     setPasswordDialog(null);
-  }, [addClickedObject, applyObjectEffects]);
+  }, [addClickedObject, applyObjectEffects, playSound]);
 
   const handleUseItem = useCallback((itemId: string, obj: InteractiveObject) => {
     if (itemId === obj.properties.requiredItem) {
       // Consume item if specified
       if (obj.properties.consumeItem) {
         removeFromInventory(itemId);
+      }
+      
+      // Play success sound
+      if (obj.properties.successSound) {
+        playSound(obj.properties.successSound);
       }
       
       setDialog({
@@ -159,13 +189,18 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
         origin: { y: 0.6 }
       });
     } else {
+      // Play error sound
+      if (obj.properties.errorSound) {
+        playSound(obj.properties.errorSound);
+      }
+      
       setDialog({
         title: 'Impossible',
         message: 'Cet objet ne peut pas être utilisé ici.',
       });
     }
     setUseItemDialog(null);
-  }, [removeFromInventory, addClickedObject, applyObjectEffects]);
+  }, [removeFromInventory, addClickedObject, applyObjectEffects, playSound]);
 
   const handleSequenceClick = useCallback((obj: InteractiveObject) => {
     const { sequenceId, sequencePosition, sequenceResetOnError } = obj.properties;
@@ -185,6 +220,11 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
       const maxPosition = Math.max(...allSequenceObjects.map(o => o.properties.sequencePosition || 0));
       
       if (sequencePosition === maxPosition) {
+        // Play success sound
+        if (obj.properties.successSound) {
+          playSound(obj.properties.successSound);
+        }
+        
         setDialog({
           title: 'Séquence complète!',
           message: 'Vous avez résolu l\'énigme!',
@@ -207,7 +247,11 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
         });
       }
     } else {
-      // Wrong step
+      // Wrong step - play error sound
+      if (obj.properties.errorSound) {
+        playSound(obj.properties.errorSound);
+      }
+      
       if (sequenceResetOnError) {
         resetSequence(sequenceId);
         setDialog({
@@ -221,10 +265,15 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
         });
       }
     }
-  }, [getSequenceProgress, updateSequenceProgress, addClickedObject, resetSequence, applyObjectEffects, currentScene]);
+  }, [getSequenceProgress, updateSequenceProgress, addClickedObject, resetSequence, applyObjectEffects, currentScene, playSound]);
 
   const handleObjectClick = useCallback((obj: InteractiveObject) => {
     console.log('🖱️ Object clicked:', obj.id, obj.properties.name);
+    
+    // Play click sound first (if available)
+    if (obj.properties.clickSound) {
+      playSound(obj.properties.clickSound);
+    }
     
     // FIXED: Check conditions properly - if object is hidden and conditions not met, don't respond
     if (obj.properties.isHidden && !checkConditions(obj)) {
@@ -283,6 +332,11 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
         addClickedObject(obj.id);
         applyObjectEffects(obj);
         
+        // Play success sound for switch activation
+        if (obj.properties.successSound) {
+          playSound(obj.properties.successSound);
+        }
+        
         console.log(`🔌 Switch ${obj.id} set to: ${newState}`);
         
         setDialog({
@@ -319,6 +373,11 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
         addToInventory(newItem);
         setCollectedObjects(prev => new Set([...prev, obj.id]));
         addClickedObject(obj.id);
+        
+        // Play collect sound
+        if (obj.properties.collectSound) {
+          playSound(obj.properties.collectSound);
+        }
         
         setDialog({
           title: 'Objet collecté!',
@@ -368,7 +427,7 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
         addClickedObject(obj.id);
         break;
     }
-  }, [collectedObjects, checkConditions, hasItem, addToInventory, addClickedObject, applyObjectEffects, handleSequenceClick, getSwitchState, setSwitchState, game.scenes]);
+  }, [collectedObjects, checkConditions, hasItem, addToInventory, addClickedObject, applyObjectEffects, handleSequenceClick, getSwitchState, setSwitchState, game.scenes, playSound]);
 
   const handleExit = () => {
     resetGameState();
@@ -487,6 +546,17 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
           </div>
           
           <div className="flex items-center space-x-4">
+            <button
+              onClick={() => setSoundMuted(!soundMuted)}
+              className={`p-2 rounded-lg transition-colors ${
+                soundMuted 
+                  ? 'text-red-400 hover:bg-red-900/20' 
+                  : 'text-green-400 hover:bg-green-900/20'
+              }`}
+              title={soundMuted ? 'Unmute sounds' : 'Mute sounds'}
+            >
+              {soundMuted ? '🔇' : '🔊'}
+            </button>
             <button
               onClick={() => setShowInventory(!showInventory)}
               className="flex items-center space-x-2 px-3 py-2 bg-gray-700 text-white rounded-lg hover:bg-gray-600 transition-colors"
