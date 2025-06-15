@@ -13,6 +13,7 @@ export const Dashboard: React.FC = () => {
   const [localError, setLocalError] = useState('');
   const [isCreatingGame, setIsCreatingGame] = useState(false);
   const [publishConfirmation, setPublishConfirmation] = useState<{ gameId: string; currentStatus: boolean } | null>(null);
+  const [deleteConfirmation, setDeleteConfirmation] = useState<{ gameId: string; title: string } | null>(null);
 
   useEffect(() => {
     const loadData = async () => {
@@ -51,15 +52,8 @@ export const Dashboard: React.FC = () => {
     }
   };
 
-  const handleDeleteGame = async (gameId: string) => {
-    if (window.confirm('Are you sure you want to delete this game? This action cannot be undone.')) {
-      clearError();
-      setLocalError('');
-      const success = await deleteGame(gameId);
-      if (!success) {
-        setLocalError('Failed to delete game. Please try again.');
-      }
-    }
+  const handleDeleteGame = async (gameId: string, title: string) => {
+    setDeleteConfirmation({ gameId, title });
   };
 
   const handleRetry = async () => {
@@ -85,6 +79,18 @@ export const Dashboard: React.FC = () => {
       setLocalError(`Failed to ${publishConfirmation.currentStatus ? 'unpublish' : 'publish'} game. Please try again.`);
     }
     setPublishConfirmation(null);
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!deleteConfirmation) return;
+    
+    clearError();
+    setLocalError('');
+    const success = await deleteGame(deleteConfirmation.gameId);
+    if (!success) {
+      setLocalError('Failed to delete game. Please try again.');
+    }
+    setDeleteConfirmation(null);
   };
 
   const userGames = games.filter(game => game.creatorId === profile?.id);
@@ -302,7 +308,7 @@ export const Dashboard: React.FC = () => {
                       <Play className="h-4 w-4" />
                     </button>
                     <button
-                      onClick={() => handleDeleteGame(game.id)}
+                      onClick={() => handleDeleteGame(game.id, game.title)}
                       className="flex items-center justify-center px-3 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors"
                       title="Delete Game"
                     >
@@ -412,6 +418,41 @@ export const Dashboard: React.FC = () => {
               </button>
               <button
                 onClick={() => setPublishConfirmation(null)}
+                className="px-4 py-2 text-gray-600 dark:text-gray-300 hover:text-gray-800 dark:hover:text-white transition-colors"
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Delete Confirmation Modal */}
+      {deleteConfirmation && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white dark:bg-gray-800 rounded-xl shadow-xl max-w-md w-full p-6 animate-bounce-in">
+            <div className="flex items-center space-x-3 mb-4">
+              <div className="p-2 bg-red-100 dark:bg-red-900/20 rounded-lg">
+                <AlertTriangle className="h-6 w-6 text-red-600 dark:text-red-400" />
+              </div>
+              <h3 className="text-xl font-semibold text-gray-900 dark:text-white">
+                Delete Game
+              </h3>
+            </div>
+            
+            <p className="text-gray-600 dark:text-gray-300 mb-6">
+              Are you sure you want to delete <span className="font-medium">{deleteConfirmation.title}</span>? This action cannot be undone and all game data will be permanently lost.
+            </p>
+            
+            <div className="flex items-center space-x-3">
+              <button
+                onClick={handleConfirmDelete}
+                className="flex-1 px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors"
+              >
+                Delete Game
+              </button>
+              <button
+                onClick={() => setDeleteConfirmation(null)}
                 className="px-4 py-2 text-gray-600 dark:text-gray-300 hover:text-gray-800 dark:hover:text-white transition-colors"
               >
                 Cancel
