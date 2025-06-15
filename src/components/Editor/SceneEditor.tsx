@@ -13,6 +13,8 @@ export const SceneEditor: React.FC<SceneEditorProps> = ({ sceneId }) => {
   const [selectedObject, setSelectedObject] = useState<string | null>(null);
   const [isDrawing, setIsDrawing] = useState(false);
   const [startPos, setStartPos] = useState({ x: 0, y: 0 });
+  const [currentPos, setCurrentPos] = useState({ x: 0, y: 0 });
+  const [hasMoved, setHasMoved] = useState(false);
   const [localError, setLocalError] = useState('');
   const [isCreatingObject, setIsCreatingObject] = useState(false);
   const [showObjectIds, setShowObjectIds] = useState(false);
@@ -29,7 +31,23 @@ export const SceneEditor: React.FC<SceneEditorProps> = ({ sceneId }) => {
 
     setStartPos({ x, y });
     setIsDrawing(true);
+    setHasMoved(false);
   }, [currentScene, selectedTool, isCreatingObject]);
+
+  const handleCanvasMouseMove = useCallback((e: React.MouseEvent) => {
+    if (!isDrawing || !currentScene || selectedTool === 'select' || isCreatingObject) return;
+
+    const rect = canvasRef.current?.getBoundingClientRect();
+    if (!rect) return;
+
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+
+    setCurrentPos({ x, y });
+    if (!hasMoved) {
+      setHasMoved(true);
+    }
+  }, [isDrawing, currentScene, selectedTool, isCreatingObject, hasMoved]);
 
   const handleCanvasMouseUp = useCallback(async (e: React.MouseEvent) => {
     if (!isDrawing || !currentScene || selectedTool === 'select' || isCreatingObject) return;
@@ -47,7 +65,7 @@ export const SceneEditor: React.FC<SceneEditorProps> = ({ sceneId }) => {
       setLocalError('');
       clearError();
       setIsCreatingObject(true);
-      
+
       const newObject: Omit<InteractiveObject, 'id' | 'sceneId'> = {
         type: 'clickable',
         x: Math.round(Math.min(startPos.x, endX)),
@@ -56,9 +74,9 @@ export const SceneEditor: React.FC<SceneEditorProps> = ({ sceneId }) => {
         height: Math.round(height),
         shape: selectedTool as 'rectangle' | 'circle',
         properties: {
-          name: `Objet ${currentScene.interactiveObjects.length + 1}`,
+          name: `Object ${currentScene.interactiveObjects.length + 1}`,
           actionType: 'message',
-          dialogText: 'Bonjour! Ceci est un objet interactif.',
+          dialogText: 'Hello! This is an interactive object.',
         },
         conditions: {},
       };
@@ -66,10 +84,10 @@ export const SceneEditor: React.FC<SceneEditorProps> = ({ sceneId }) => {
       try {
         const success = await addInteractiveObject(sceneId, newObject);
         if (!success) {
-          setLocalError('Échec de la création de l\'objet. Veuillez réessayer.');
+          setLocalError('Failed to create object. Please try again.');
         }
       } catch (err) {
-        setLocalError('Erreur réseau. Veuillez vérifier votre connexion.');
+        setLocalError('Network error. Please check your connection.');
       } finally {
         setIsCreatingObject(false);
       }
@@ -89,7 +107,7 @@ export const SceneEditor: React.FC<SceneEditorProps> = ({ sceneId }) => {
     return (
       <div className="flex-1 flex items-center justify-center">
         <div className="text-center">
-          <p className="text-gray-500 dark:text-gray-400">Aucune scène sélectionnée</p>
+          <p className="text-gray-500 dark:text-gray-400">No scene selected</p>
         </div>
       </div>
     );
@@ -108,11 +126,11 @@ export const SceneEditor: React.FC<SceneEditorProps> = ({ sceneId }) => {
             </h2>
             {isCreatingObject && (
               <span className="text-sm text-primary-600 dark:text-primary-400">
-                Création d'objet...
+                Creating object...
               </span>
             )}
           </div>
-          
+
           <div className="flex items-center space-x-2">
             {/* Tools */}
             <div className="flex items-center space-x-1 bg-gray-100 dark:bg-gray-700 rounded-lg p-1">
@@ -124,7 +142,7 @@ export const SceneEditor: React.FC<SceneEditorProps> = ({ sceneId }) => {
                     ? 'bg-primary-600 text-white'
                     : 'text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600'
                 }`}
-                title="Sélectionner"
+                title="Select"
               >
                 <MousePointer className="h-4 w-4" />
               </button>
@@ -148,7 +166,7 @@ export const SceneEditor: React.FC<SceneEditorProps> = ({ sceneId }) => {
                     ? 'bg-primary-600 text-white'
                     : 'text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600'
                 }`}
-                title="Cercle"
+                title="Circle"
               >
                 <Circle className="h-4 w-4" />
               </button>
@@ -162,25 +180,25 @@ export const SceneEditor: React.FC<SceneEditorProps> = ({ sceneId }) => {
                   ? 'bg-purple-600 text-white'
                   : 'bg-gray-200 dark:bg-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-300 dark:hover:bg-gray-500'
               }`}
-              title="Afficher/Masquer les IDs des objets"
+              title="Show/Hide object IDs"
             >
               IDs
             </button>
 
             <div className="flex items-center space-x-2">
-              <button 
+              <button
                 disabled={isCreatingObject}
                 className="px-3 py-1.5 text-sm bg-secondary-600 text-white rounded-lg hover:bg-secondary-700 transition-colors disabled:opacity-50"
               >
                 <Save className="h-4 w-4 inline mr-1" />
-                Sauvegarder
+                Save
               </button>
-              <button 
+              <button
                 disabled={isCreatingObject}
                 className="px-3 py-1.5 text-sm bg-accent-600 text-white rounded-lg hover:bg-accent-700 transition-colors disabled:opacity-50"
               >
                 <Eye className="h-4 w-4 inline mr-1" />
-                Aperçu
+                Preview
               </button>
             </div>
           </div>
@@ -208,6 +226,7 @@ export const SceneEditor: React.FC<SceneEditorProps> = ({ sceneId }) => {
           }}
           onMouseDown={handleCanvasMouseDown}
           onMouseUp={handleCanvasMouseUp}
+          onMouseMove={handleCanvasMouseMove}
         >
           {/* Interactive Objects */}
           {currentScene.interactiveObjects.map((obj) => (
@@ -244,13 +263,27 @@ export const SceneEditor: React.FC<SceneEditorProps> = ({ sceneId }) => {
             </div>
           ))}
 
+          {/* Preview Shape */}
+          {isDrawing && selectedTool !== 'select' && hasMoved && (
+            <div
+              className="absolute border-2 border-primary-500 bg-primary-100/50"
+              style={{
+                left: Math.min(startPos.x, currentPos.x),
+                top: Math.min(startPos.y, currentPos.y),
+                width: Math.abs(currentPos.x - startPos.x),
+                height: Math.abs(currentPos.y - startPos.y),
+                borderRadius: selectedTool === 'circle' ? '50%' : '0',
+              }}
+            />
+          )}
+
           {/* Empty state */}
           {currentScene.interactiveObjects.length === 0 && !isCreatingObject && (
             <div className="absolute inset-0 flex items-center justify-center">
               <div className="text-center">
                 <Plus className="h-12 w-12 text-gray-300 dark:text-gray-600 mx-auto mb-4" />
                 <p className="text-gray-400 dark:text-gray-500">
-                  Sélectionnez un outil et cliquez pour ajouter des objets interactifs
+                  Select a tool and click to add interactive objects
                 </p>
               </div>
             </div>
@@ -261,7 +294,7 @@ export const SceneEditor: React.FC<SceneEditorProps> = ({ sceneId }) => {
             <div className="absolute inset-0 bg-black/10 flex items-center justify-center">
               <div className="bg-white dark:bg-gray-800 p-4 rounded-lg shadow-lg">
                 <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-primary-500 mx-auto mb-2"></div>
-                <p className="text-sm text-gray-600 dark:text-gray-300">Création d'objet...</p>
+                <p className="text-sm text-gray-600 dark:text-gray-300">Creating object...</p>
               </div>
             </div>
           )}
@@ -279,7 +312,7 @@ export const SceneEditor: React.FC<SceneEditorProps> = ({ sceneId }) => {
               if (success) {
                 setSelectedObject(null);
               } else {
-                setLocalError('Échec de la suppression de l\'objet. Veuillez réessayer.');
+                setLocalError('Failed to delete object. Please try again.');
               }
             }}
           />
@@ -306,35 +339,35 @@ const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({ objectId,
   const handlePropertyChange = async (property: string, value: any) => {
     setLocalError('');
     clearError();
-    
+
     const success = await updateInteractiveObject(objectId, {
       properties: { ...obj.properties, [property]: value },
     });
-    
+
     if (!success) {
-      setLocalError('Échec de la mise à jour de la propriété. Veuillez réessayer.');
+      setLocalError('Failed to update property. Please try again.');
     }
   };
 
   const handlePositionChange = async (field: 'x' | 'y' | 'width' | 'height', value: number) => {
     setLocalError('');
     clearError();
-    
+
     const success = await updateInteractiveObject(objectId, { [field]: Math.round(value) });
-    
+
     if (!success) {
-      setLocalError('Échec de la mise à jour de la position. Veuillez réessayer.');
+      setLocalError('Failed to update position. Please try again.');
     }
   };
 
   const handleConditionsChange = async (conditions: any) => {
     setLocalError('');
     clearError();
-    
+
     const success = await updateInteractiveObject(objectId, { conditions });
-    
+
     if (!success) {
-      setLocalError('Échec de la mise à jour des conditions. Veuillez réessayer.');
+      setLocalError('Failed to update conditions. Please try again.');
     }
   };
 
@@ -352,7 +385,7 @@ const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({ objectId,
     <div className="space-y-4 max-h-full overflow-y-auto">
       <div className="flex items-center justify-between">
         <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
-          Propriétés de l'objet
+          Object Properties
         </h3>
         <button
           onClick={onDelete}
@@ -366,21 +399,21 @@ const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({ objectId,
       <div className="bg-purple-50 dark:bg-purple-900/20 p-3 rounded-lg">
         <div className="flex items-center justify-between mb-2">
           <label className="text-sm font-medium text-purple-700 dark:text-purple-300">
-            ID de l'objet
+            Object ID
           </label>
           <button
             onClick={() => copyToClipboard(obj.id, 'full')}
             className="flex items-center space-x-1 px-2 py-1 text-xs bg-purple-600 text-white rounded hover:bg-purple-700 transition-colors"
           >
             {copiedId === 'full' ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
-            <span>{copiedId === 'full' ? 'Copié!' : 'Copier'}</span>
+            <span>{copiedId === 'full' ? 'Copied!' : 'Copy'}</span>
           </button>
         </div>
         <div className="font-mono text-sm text-purple-800 dark:text-purple-200 bg-white dark:bg-gray-800 p-2 rounded border break-all">
           {obj.id}
         </div>
         <p className="text-xs text-purple-600 dark:text-purple-400 mt-1">
-          Utilisez cet ID pour référencer cet objet dans les conditions ou actions
+          Use this ID to reference this object in conditions or actions
         </p>
       </div>
 
@@ -388,7 +421,7 @@ const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({ objectId,
       {currentScene?.interactiveObjects.length > 1 && (
         <div className="bg-blue-50 dark:bg-blue-900/20 p-3 rounded-lg">
           <h4 className="text-sm font-medium text-blue-700 dark:text-blue-300 mb-2">
-            Objets disponibles dans cette scène
+            Available Objects in this Scene
           </h4>
           <div className="space-y-1 max-h-32 overflow-y-auto">
             {currentScene?.interactiveObjects
@@ -420,7 +453,7 @@ const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({ objectId,
         {/* Basic Properties */}
         <div>
           <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-            Nom
+            Name
           </label>
           <input
             type="text"
@@ -432,21 +465,21 @@ const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({ objectId,
 
         <div>
           <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-            Type d'action
+            Action Type
           </label>
           <select
             value={obj.properties.actionType || 'message'}
             onChange={(e) => handlePropertyChange('actionType', e.target.value)}
             className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
           >
-            <option value="message">Afficher un message</option>
-            <option value="collect">Collecter un objet</option>
-            <option value="scene_change">Changer de scène</option>
-            <option value="dialog">Afficher un dialogue</option>
-            <option value="password">Vérifier un mot de passe</option>
-            <option value="use_item">Utiliser un objet</option>
-            <option value="sequence">Séquence d'objets</option>
-            <option value="switch">Interrupteur</option>
+            <option value="message">Display a message</option>
+            <option value="collect">Collect an object</option>
+            <option value="scene_change">Change scene</option>
+            <option value="dialog">Display a dialog</option>
+            <option value="password">Check a password</option>
+            <option value="use_item">Use an item</option>
+            <option value="sequence">Sequence of objects</option>
+            <option value="switch">Switch</option>
           </select>
         </div>
 
@@ -454,14 +487,14 @@ const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({ objectId,
         {(obj.properties.actionType === 'message' || obj.properties.actionType === 'dialog') && (
           <div>
             <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-              {obj.properties.actionType === 'message' ? 'Message' : 'Texte du dialogue'}
+              {obj.properties.actionType === 'message' ? 'Message' : 'Dialog Text'}
             </label>
             <textarea
               value={obj.properties.dialogText || ''}
               onChange={(e) => handlePropertyChange('dialogText', e.target.value)}
               className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
               rows={3}
-              placeholder="Entrez le texte..."
+              placeholder="Enter the text..."
             />
           </div>
         )}
@@ -470,50 +503,50 @@ const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({ objectId,
           <>
             <div>
               <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                Mot de passe
+                Password
               </label>
               <input
                 type="text"
                 value={obj.properties.password || ''}
                 onChange={(e) => handlePropertyChange('password', e.target.value)}
                 className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
-                placeholder="Mot de passe requis"
+                placeholder="Password required"
               />
             </div>
             <div>
               <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                Invite de saisie
+                Input Prompt
               </label>
               <input
                 type="text"
                 value={obj.properties.passwordPrompt || ''}
                 onChange={(e) => handlePropertyChange('passwordPrompt', e.target.value)}
                 className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
-                placeholder="Entrez le mot de passe:"
+                placeholder="Enter the password:"
               />
             </div>
             <div>
               <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                Message de succès
+                Success Message
               </label>
               <input
                 type="text"
                 value={obj.properties.successMessage || ''}
                 onChange={(e) => handlePropertyChange('successMessage', e.target.value)}
                 className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
-                placeholder="Mot de passe correct!"
+                placeholder="Correct password!"
               />
             </div>
             <div>
               <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                Message d'échec
+                Failure Message
               </label>
               <input
                 type="text"
                 value={obj.properties.failureMessage || ''}
                 onChange={(e) => handlePropertyChange('failureMessage', e.target.value)}
                 className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
-                placeholder="Mot de passe incorrect."
+                placeholder="Incorrect password."
               />
             </div>
           </>
@@ -523,14 +556,14 @@ const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({ objectId,
           <>
             <div>
               <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                Objet requis (ID)
+                Required Item (ID)
               </label>
               <input
                 type="text"
                 value={obj.properties.requiredItem || ''}
                 onChange={(e) => handlePropertyChange('requiredItem', e.target.value)}
                 className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
-                placeholder="ID de l'objet requis"
+                placeholder="ID of the required item"
               />
             </div>
             <div className="flex items-center">
@@ -540,18 +573,18 @@ const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({ objectId,
                 onChange={(e) => handlePropertyChange('consumeItem', e.target.checked)}
                 className="mr-2"
               />
-              <span className="text-sm text-gray-700 dark:text-gray-300">Consommer l'objet après utilisation</span>
+              <span className="text-sm text-gray-700 dark:text-gray-300">Consume the item after use</span>
             </div>
             <div>
               <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                Message d'utilisation
+                Use Item Message
               </label>
               <input
                 type="text"
                 value={obj.properties.useItemMessage || ''}
                 onChange={(e) => handlePropertyChange('useItemMessage', e.target.value)}
                 className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
-                placeholder="Objet utilisé avec succès!"
+                placeholder="Item used successfully!"
               />
             </div>
           </>
@@ -561,7 +594,7 @@ const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({ objectId,
           <>
             <div>
               <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                ID de séquence
+                Sequence ID
               </label>
               <input
                 type="text"
@@ -573,7 +606,7 @@ const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({ objectId,
             </div>
             <div>
               <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                Position dans la séquence
+                Position in Sequence
               </label>
               <input
                 type="number"
@@ -590,7 +623,7 @@ const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({ objectId,
                 onChange={(e) => handlePropertyChange('sequenceResetOnError', e.target.checked)}
                 className="mr-2"
               />
-              <span className="text-sm text-gray-700 dark:text-gray-300">Réinitialiser en cas d'erreur</span>
+              <span className="text-sm text-gray-700 dark:text-gray-300">Reset on error</span>
             </div>
           </>
         )}
@@ -599,7 +632,7 @@ const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({ objectId,
           <>
             <div>
               <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                Objets affectés (JSON)
+                Affected Objects (JSON)
               </label>
               <textarea
                 value={JSON.stringify(obj.properties.affectedObjects || [], null, 2)}
@@ -623,26 +656,26 @@ const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({ objectId,
           <>
             <div>
               <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                ID de l'objet (optionnel)
+                Object ID (optional)
               </label>
               <input
                 type="text"
                 value={obj.properties.collectibleId || ''}
                 onChange={(e) => handlePropertyChange('collectibleId', e.target.value)}
                 className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
-                placeholder="Laisser vide pour utiliser le nom de l'objet"
+                placeholder="Leave blank to use the object name"
               />
             </div>
             <div>
               <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                Description de l'objet
+                Object Description
               </label>
               <textarea
                 value={obj.properties.description || ''}
                 onChange={(e) => handlePropertyChange('description', e.target.value)}
                 className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
                 rows={2}
-                placeholder="Décrivez l'objet..."
+                placeholder="Describe the object..."
               />
             </div>
           </>
@@ -651,14 +684,14 @@ const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({ objectId,
         {obj.properties.actionType === 'scene_change' && (
           <div>
             <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-              Scène cible
+              Target Scene
             </label>
             <select
               value={obj.properties.targetSceneId || ''}
               onChange={(e) => handlePropertyChange('targetSceneId', e.target.value)}
               className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
             >
-              <option value="">Sélectionnez une scène...</option>
+              <option value="">Select a scene...</option>
               {currentGame?.scenes.map((scene) => (
                 <option key={scene.id} value={scene.id}>
                   {scene.name}
@@ -672,12 +705,12 @@ const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({ objectId,
         <div className="border-t border-gray-200 dark:border-gray-700 pt-4">
           <div className="bg-orange-50 dark:bg-orange-900/20 p-3 rounded-lg">
             <h4 className="text-sm font-medium text-orange-700 dark:text-orange-300 mb-3">
-              🔒 Paramètres conditionnels
+              🔒 Conditional Settings
             </h4>
             <p className="text-xs text-orange-600 dark:text-orange-400 mb-3">
-              Définissez des conditions pour que cette action soit disponible
+              Set conditions for this action to be available
             </p>
-            
+
             <div className="space-y-3">
               {/* Visibility */}
               <div className="flex items-center">
@@ -688,14 +721,14 @@ const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({ objectId,
                     onChange={(e) => handlePropertyChange('isHidden', e.target.checked)}
                     className="mr-2"
                   />
-                  <span className="text-sm text-gray-700 dark:text-gray-300">Caché par défaut</span>
+                  <span className="text-sm text-gray-700 dark:text-gray-300">Hidden by default</span>
                 </label>
               </div>
 
               {/* Required Items */}
               <div>
                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                  Objets requis dans l'inventaire (IDs séparés par des virgules)
+                  Required Items in Inventory (IDs separated by commas)
                 </label>
                 <input
                   type="text"
@@ -712,7 +745,7 @@ const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({ objectId,
               {/* Required Clicks */}
               <div>
                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                  Objets qui doivent avoir été cliqués (IDs séparés par des virgules)
+                  Objects that must have been clicked (IDs separated by commas)
                 </label>
                 <input
                   type="text"
@@ -729,7 +762,7 @@ const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({ objectId,
               {/* Required Switches */}
               <div>
                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                  Interrupteurs qui doivent être activés (IDs séparés par des virgules)
+                  Switches that must be activated (IDs separated by commas)
                 </label>
                 <input
                   type="text"
@@ -753,9 +786,9 @@ const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({ objectId,
             className="flex items-center space-x-2 text-sm text-gray-600 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200 transition-colors"
           >
             <Settings className="h-4 w-4" />
-            <span>Paramètres avancés</span>
+            <span>Advanced Settings</span>
           </button>
-          
+
           {showAdvanced && (
             <div className="mt-3 space-y-3">
               <div className="grid grid-cols-2 gap-3">
@@ -786,7 +819,7 @@ const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({ objectId,
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                    Largeur
+                    Width
                   </label>
                   <input
                     type="number"
@@ -797,7 +830,7 @@ const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({ objectId,
                 </div>
                 <div>
                   <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                    Hauteur
+                    Height
                   </label>
                   <input
                     type="number"
