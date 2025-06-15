@@ -28,7 +28,9 @@ export const Editor: React.FC = () => {
 
   const [showCreateSceneModal, setShowCreateSceneModal] = useState(false);
   const [showEditSceneModal, setShowEditSceneModal] = useState(false);
+  const [showDeleteSceneModal, setShowDeleteSceneModal] = useState(false);
   const [editingScene, setEditingScene] = useState<{ id: string; name: string } | null>(null);
+  const [sceneToDelete, setSceneToDelete] = useState<string | null>(null);
   const [newSceneData, setNewSceneData] = useState({ name: '', backgroundImage: '' });
   const [localError, setLocalError] = useState('');
   const [isCreatingScene, setIsCreatingScene] = useState(false);
@@ -167,8 +169,8 @@ export const Editor: React.FC = () => {
       upsert: false,
     });
     if (error) {
-      console.error("Supabase upload error:", error); // Ajoute ce log
-      throw new Error("Erreur lors de l'upload du fichier : " + error.message);
+      console.error("Supabase upload error:", error);
+      throw new Error("Error uploading file: " + error.message);
     }
     const { data } = supabase.storage.from('gameassets').getPublicUrl(filePath);
     return data.publicUrl;
@@ -185,8 +187,7 @@ export const Editor: React.FC = () => {
         const publicUrl = await handleFileUpload(file);
         setNewSceneData(prev => ({ ...prev, backgroundImage: publicUrl }));
       } catch (err) {
-        // Gère l'erreur d'upload ici
-        setLocalError("Erreur lors de l'upload de l'image.");
+        setLocalError("Error uploading image.");
       }
     }
   }, []);
@@ -199,7 +200,7 @@ export const Editor: React.FC = () => {
         const publicUrl = await handleFileUpload(file);
         setNewSceneData(prev => ({ ...prev, backgroundImage: publicUrl }));
       } catch (err) {
-        setLocalError("Erreur lors de l'upload de l'image.");
+        setLocalError("Error uploading image.");
       }
     }
   }, []);
@@ -224,7 +225,7 @@ export const Editor: React.FC = () => {
         setNewSceneData({ name: '', backgroundImage: '' });
       }
     };
-    
+
     window.addEventListener('keydown', handleEscape);
     return () => window.removeEventListener('keydown', handleEscape);
   }, [showCreateSceneModal]);
@@ -237,7 +238,7 @@ export const Editor: React.FC = () => {
         setEditingScene(null);
       }
     };
-    
+
     window.addEventListener('keydown', handleEscape);
     return () => window.removeEventListener('keydown', handleEscape);
   }, [showEditSceneModal]);
@@ -387,7 +388,8 @@ export const Editor: React.FC = () => {
                       <button
                         onClick={(e) => {
                           e.stopPropagation();
-                          handleDeleteScene(scene.id);
+                          setSceneToDelete(scene.id);
+                          setShowDeleteSceneModal(true);
                         }}
                         className="text-red-600 hover:text-red-800"
                         title="Delete scene"
@@ -643,6 +645,42 @@ export const Editor: React.FC = () => {
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {showDeleteSceneModal && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white dark:bg-gray-800 rounded-xl shadow-xl max-w-md w-full p-6 animate-bounce-in">
+            <h3 className="text-xl font-semibold text-gray-900 dark:text-white mb-4">
+              Delete Scene
+            </h3>
+            <p className="text-gray-600 dark:text-gray-400 mb-6">
+              Are you sure you want to delete this scene? This action cannot be undone.
+            </p>
+            <div className="flex items-center space-x-3 pt-4">
+              <button
+                onClick={async () => {
+                  if (sceneToDelete) {
+                    await handleDeleteScene(sceneToDelete);
+                    setShowDeleteSceneModal(false);
+                    setSceneToDelete(null);
+                  }
+                }}
+                className="flex-1 px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors"
+              >
+                Delete
+              </button>
+              <button
+                onClick={() => {
+                  setShowDeleteSceneModal(false);
+                  setSceneToDelete(null);
+                }}
+                className="px-4 py-2 text-gray-600 dark:text-gray-300 hover:text-gray-800 dark:hover:text-white transition-colors"
+              >
+                Cancel
+              </button>
+            </div>
           </div>
         </div>
       )}
