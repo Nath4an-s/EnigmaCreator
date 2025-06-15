@@ -86,40 +86,6 @@ export const SoundManager: React.FC<SoundManagerProps> = ({ onSoundSelect, selec
   }
 ];
 
-// Alternative suggestions with different types of sounds:
-const getAlternativeSoundSuggestions = () => [
-  {
-    name: "Water Drop",
-    url: "https://archive.org/download/water-drop-1/water-drop-1.mp3",
-    description: "Single water drop"
-  },
-  {
-    name: "Glass Clink",
-    url: "https://archive.org/download/glass-clink/glass-clink.mp3", 
-    description: "Glass clinking sound"
-  },
-  {
-    name: "Wood Knock",
-    url: "https://archive.org/download/wood-knocking/wood-knocking.mp3",
-    description: "Wooden knock sound"
-  },
-  {
-    name: "Coin Drop",
-    url: "https://archive.org/download/coin-drop/coin-drop.mp3",
-    description: "Coin dropping sound"
-  },
-  {
-    name: "Paper Rustle",
-    url: "https://archive.org/download/paper-rustle/paper-rustle.mp3",
-    description: "Paper rustling"
-  },
-  {
-    name: "Snap",
-    url: "https://archive.org/download/finger-snap/finger-snap.mp3",
-    description: "Finger snap sound"
-  }
-];
-
   // Create and cache audio element with better error handling
   const getAudioElement = useCallback((sound: SoundItem): HTMLAudioElement => {
     let audio = audioRefs.current.get(sound.id);
