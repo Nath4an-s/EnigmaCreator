@@ -83,7 +83,7 @@ export const Header: React.FC = () => {
               <span>Games</span>
             </Link>
             
-            {isAuthenticated && profile?.role === 'creator' && (
+            {isAuthenticated && (profile?.role === 'creator' || profile?.role === 'admin') && (
               <Link
                 to="/dashboard"
                 className={`flex items-center space-x-1 px-3 py-2 rounded-md text-sm font-medium transition-colors ${

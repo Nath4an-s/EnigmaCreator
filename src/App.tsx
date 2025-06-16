@@ -53,7 +53,7 @@ function App() {
                   <Route
                     path="/dashboard"
                     element={
-                      isAuthenticated && profile?.role === 'creator' ? (
+                      isAuthenticated && (profile?.role === 'creator' || profile?.role === 'admin') ? (
                         <Dashboard />
                       ) : (
                         <Navigate to="/login" />
@@ -63,7 +63,7 @@ function App() {
                   <Route
                     path="/editor/:gameId"
                     element={
-                      isAuthenticated && profile?.role === 'creator' ? (
+                      isAuthenticated && (profile?.role === 'creator' || profile?.role === 'admin') ? (
                         <Editor />
                       ) : (
                         <Navigate to="/login" />
