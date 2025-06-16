@@ -130,7 +130,7 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
         message: obj.properties.successMessage || 'Mot de passe correct!',
       });
 
-      addClickedObject(obj.id);
+      addClickedObject(obj.id); // This will now trigger the object to disappear if deleteWhenComplete is true
       applyObjectEffects(obj);
 
       if (obj.properties.targetSceneId) {
@@ -170,7 +170,7 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
         message: obj.properties.useItemMessage || `Vous avez utilisé ${itemId} avec succès!`,
       });
 
-      addClickedObject(obj.id);
+      addClickedObject(obj.id); // This will now trigger the object to disappear if deleteWhenComplete is true
       applyObjectEffects(obj);
 
       if (obj.properties.targetSceneId) {
@@ -417,7 +417,13 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
     onExit();
   };
 
+  // First, modify the isObjectVisible function to check for completed actions
   const isObjectVisible = useCallback((obj: InteractiveObject): boolean => {
+    // Check if object should be deleted after completion and has been clicked/completed
+    if (obj.properties.deleteWhenComplete && hasClickedObject(obj.id)) {
+      return false;
+    }
+
     const hideEffect = getCustomFlag(`object_${obj.id}_hide`);
     const showEffect = getCustomFlag(`object_${obj.id}_show`);
 
@@ -431,6 +437,22 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
     return true;
   }, [getCustomFlag, checkConditions]);
 
+  /*const isObjectEnabled = useCallback((obj: InteractiveObject): boolean => {
+    // Check if object is affected by switches from other scenes
+    const disableEffect = getCustomFlag(`object_${obj.id}_disable`);
+    const enableEffect = getCustomFlag(`object_${obj.id}_enable`);
+    
+    if (disableEffect) return false;
+    if (enableEffect) return true;
+    
+    // REMOVED: isDisabled check since we removed this parameter
+    // Objects are always enabled unless affected by switches
+    
+    return true;
+  }, [getCustomFlag]);
+  */
+
+  // Pour la modale de mot de passe
   useEffect(() => {
     const handleEscape = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && passwordDialog) {
@@ -527,25 +549,17 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
             </button>
             <h1 className="text-xl font-bold text-white">{game.title}</h1>
           </div>
-
           <div className="flex items-center space-x-4">
             <button
               onClick={() => setSoundMuted(!soundMuted)}
               className={`p-2 rounded-lg transition-colors ${
-                soundMuted
-                  ? 'text-red-400 hover:bg-red-900/20'
+                soundMuted 
+                  ? 'text-red-400 hover:bg-red-900/20' 
                   : 'text-green-400 hover:bg-green-900/20'
               }`}
               title={soundMuted ? 'Unmute sounds' : 'Mute sounds'}
             >
               {soundMuted ? '🔇' : '🔊'}
-            </button>
-            <button
-              onClick={() => setShowInventory(!showInventory)}
-              className="flex items-center space-x-2 px-3 py-2 bg-gray-700 text-white rounded-lg hover:bg-gray-600 transition-colors"
-            >
-              <Package className="h-4 w-4" />
-              <span>Inventaire ({inventory.length})</span>
             </button>
           </div>
         </div>
@@ -632,6 +646,81 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
               )}
             </button>
 
+            {/* Inventory Floating Button (scène/canvas seulement) */}
+            {!showInventory && (
+              <button
+                onClick={() => setShowInventory(true)}
+                className="absolute bottom-8 right-8 z-50 bg-gray-800 hover:bg-gray-700 text-white rounded-full shadow-lg p-4 flex items-center justify-center transition-colors border border-gray-700"
+                style={{ boxShadow: '0 4px 24px rgba(0,0,0,0.25)' }}
+                title="Ouvrir l'inventaire"
+              >
+                <Package className="h-6 w-6" />
+              </button>
+            )}
+
+            {/* Inventory Sidebar (slide, transparent, overlay écran) */}
+            {showInventory && (
+              <div
+                className="fixed right-0 z-50 bg-gray-800 bg-opacity-80 border-l border-gray-700 p-4 transition-transform duration-300"
+                style={{
+                  top: isFullscreen ? 0 : '64px',
+                  height: isFullscreen ? '100vh' : 'calc(100vh - 64px)',
+                  width: '20rem',
+                  transform: showInventory ? 'translateX(0)' : 'translateX(100%)'
+                }}
+              >
+                <div className="flex items-center justify-between mb-4">
+                  <h3 className="text-lg font-semibold text-white">Inventaire</h3>
+                  <button
+                    onClick={() => setShowInventory(false)}
+                    className="p-1 text-gray-400 hover:text-white transition-colors"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                </div>
+                <div className="space-y-2">
+                  {inventory.length === 0 ? (
+                    <p className="text-gray-400 text-center py-8">Aucun objet collecté</p>
+                  ) : (
+                    inventory.map((item, index) => (
+                      <div
+                        key={`${item.id}-${index}`}
+                        className="flex items-center space-x-3 p-3 bg-gray-700 rounded-lg hover:bg-gray-600 transition-colors"
+                      >
+                        {item.sprite ? (
+                          <div 
+                            className="w-10 h-10 flex-shrink-0 rounded overflow-hidden bg-gray-600"
+                            style={{
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'center'
+                            }}
+                          >
+                            <img
+                              src={item.sprite}
+                              alt=""
+                              className="object-contain w-full h-full"
+                              style={{
+                                transform: item.spriteScale ? `scale(${item.spriteScale})` : undefined
+                              }}
+                            />
+                          </div>
+                        ) : (
+                          <span className="text-2xl">{item.icon}</span>
+                        )}
+                        <div className="flex-1 min-w-0">
+                          <p className="text-white font-medium truncate">{item.name}</p>
+                          {item.description && (
+                            <p className="text-gray-400 text-sm truncate">{item.description}</p>
+                          )}
+                        </div>
+                      </div>
+                    ))
+                  )}
+                </div>
+              </div>
+            )}
+
             {/* Dialog Modal (déplacé ici) */}
             {dialog && (
               <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
@@ -682,109 +771,7 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
             )}
           </div>
         </div>
-
-        {showInventory && (
-          <div className="w-80 bg-gray-800 border-l border-gray-700 p-4">
-            <div className="flex items-center justify-between mb-4">
-              <h3 className="text-lg font-semibold text-white">Inventaire</h3>
-              <button
-                onClick={() => setShowInventory(false)}
-                className="p-1 text-gray-400 hover:text-white transition-colors"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-
-            <div className="space-y-2">
-              {inventory.length === 0 ? (
-                <p className="text-gray-400 text-center py-8">Aucun objet collecté</p>
-              ) : (
-                inventory.map((item, index) => (
-                  <div
-                    key={`${item.id}-${index}`}
-                    className="flex items-center space-x-3 p-3 bg-gray-700 rounded-lg hover:bg-gray-600 transition-colors"
-                  >
-                    {item.sprite ? (
-                      <div
-                        className="w-10 h-10 flex-shrink-0 rounded overflow-hidden bg-gray-600"
-                        style={{
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'center'
-                        }}
-                      >
-                        <img
-                          src={item.sprite}
-                          alt=""
-                          className="object-contain w-full h-full"
-                          style={{
-                            transform: item.spriteScale ? `scale(${item.spriteScale})` : undefined
-                          }}
-                        />
-                      </div>
-                    ) : (
-                      <span className="text-2xl">{item.icon}</span>
-                    )}
-                    <div className="flex-1 min-w-0">
-                      <p className="text-white font-medium truncate">{item.name}</p>
-                      {item.description && (
-                        <p className="text-gray-400 text-sm truncate">{item.description}</p>
-                      )}
-                    </div>
-                  </div>
-                ))
-              )}
-            </div>
-          </div>
-        )}
       </div>
-      {dialog && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white dark:bg-gray-800 rounded-lg shadow-xl max-w-md w-full p-6 animate-bounce-in">
-            <div className="flex items-center justify-between mb-4">
-              <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
-                {dialog.title}
-              </h3>
-              <button
-                onClick={() => setDialog(null)}
-                className="p-1 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 transition-colors"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-
-            <p className="text-gray-700 dark:text-gray-300 mb-6 leading-relaxed">
-              {dialog.message}
-            </p>
-
-            <div className="flex justify-end">
-              <button
-                onClick={() => setDialog(null)}
-                className="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors"
-              >
-                OK
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {passwordDialog && (
-        <PasswordModal
-          prompt={passwordDialog.prompt}
-          onSubmit={(password) => handlePasswordSubmit(password, passwordDialog.object)}
-          onCancel={() => setPasswordDialog(null)}
-        />
-      )}
-
-      {useItemDialog && (
-        <UseItemModal
-          object={useItemDialog.object}
-          inventory={inventory}
-          onUseItem={(itemId) => handleUseItem(itemId, useItemDialog.object)}
-          onCancel={() => setUseItemDialog(null)}
-        />
-      )}
     </div>
   );
 };
