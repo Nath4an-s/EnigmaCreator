@@ -11,11 +11,11 @@ interface GameEngineProps {
 }
 
 export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
-  const { 
-    inventory, 
-    addToInventory, 
+  const {
+    inventory,
+    addToInventory,
     removeFromInventory,
-    hasItem, 
+    hasItem,
     addClickedObject,
     hasClickedObject,
     setSwitchState,
@@ -25,20 +25,21 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
     resetSequence,
     setCustomFlag,
     getCustomFlag,
-    startGame, 
-    resetGameState 
+    startGame,
+    resetGameState
   } = usePlayerStore();
+
   const { profile } = useAuthStore();
   const [currentSceneId, setCurrentSceneId] = useState(game.scenes[0]?.id || '');
   const [sceneHistory, setSceneHistory] = useState<string[]>([]);
   const [showInventory, setShowInventory] = useState(false);
   const [dialog, setDialog] = useState<{ message: string; title: string } | null>(null);
-  const [passwordDialog, setPasswordDialog] = useState<{ 
-    object: InteractiveObject; 
-    prompt: string; 
+  const [passwordDialog, setPasswordDialog] = useState<{
+    object: InteractiveObject;
+    prompt: string;
   } | null>(null);
-  const [useItemDialog, setUseItemDialog] = useState<{ 
-    object: InteractiveObject; 
+  const [useItemDialog, setUseItemDialog] = useState<{
+    object: InteractiveObject;
   } | null>(null);
   const [collectedObjects, setCollectedObjects] = useState<Set<string>>(new Set());
   const [soundMuted, setSoundMuted] = useState(false);
@@ -48,7 +49,6 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
 
   const currentScene = game.scenes.find(s => s.id === currentSceneId);
 
-  // Initialize fresh game session
   useEffect(() => {
     console.log('🎮 Initializing fresh game session for:', game.title);
     startGame(game.id);
@@ -57,29 +57,24 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
     setCollectedObjects(new Set());
   }, [game.id, game.title, startGame]);
 
-  // Clean up on exit
   useEffect(() => {
     return () => {
       resetGameState();
     };
   }, [resetGameState]);
 
-  // Sound playing function with better error handling
   const playSound = useCallback((soundUrl: string) => {
     if (soundMuted || !soundUrl) return;
-    
+
     try {
       const audio = new Audio();
       audio.volume = soundVolume;
       audio.src = soundUrl;
-      
-      // Don't wait for the promise to resolve to avoid blocking
+
       audio.play().catch(error => {
-        // Silently handle audio errors to prevent console spam
-        console.debug('Audio playback failed (this is normal for some URLs):', error.message);
+        console.debug('Audio playback failed:', error.message);
       });
     } catch (error) {
-      // Silently handle audio creation errors
       console.debug('Audio creation failed:', error);
     }
   }, [soundMuted, soundVolume]);
@@ -88,19 +83,16 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
     const { enableConditions } = obj.properties;
     if (!enableConditions) return true;
 
-    // Check required items
     if (enableConditions.requiredItems?.length) {
       const hasAllItems = enableConditions.requiredItems.every(itemId => hasItem(itemId));
       if (!hasAllItems) return false;
     }
 
-    // Check required clicks
     if (enableConditions.requiredClicks?.length) {
       const hasAllClicks = enableConditions.requiredClicks.every(objectId => hasClickedObject(objectId));
       if (!hasAllClicks) return false;
     }
 
-    // Check required switches - FIXED: Check if switch state is true
     if (enableConditions.requiredSwitches?.length) {
       const hasAllSwitches = enableConditions.requiredSwitches.every(switchId => {
         const switchState = getSwitchState(switchId);
@@ -114,14 +106,12 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
   }, [hasItem, hasClickedObject, getSwitchState]);
 
   const applyObjectEffects = useCallback((obj: InteractiveObject) => {
-    // Apply switch effects to other objects
     if (obj.properties.affectedObjects?.length) {
       obj.properties.affectedObjects.forEach(effect => {
         const targetScene = game.scenes.find(s => s.id === effect.sceneId);
         if (targetScene) {
           const targetObject = targetScene.interactiveObjects.find(o => o.id === effect.objectId);
           if (targetObject) {
-            // Store the effect in game state for persistence across scenes
             setCustomFlag(`object_${effect.objectId}_${effect.action}`, true);
           }
         }
@@ -131,35 +121,32 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
 
   const handlePasswordSubmit = useCallback((password: string, obj: InteractiveObject) => {
     if (password === obj.properties.password) {
-      // Play success sound
       if (obj.properties.successSound) {
         playSound(obj.properties.successSound);
       }
-      
+
       setDialog({
         title: 'Succès!',
         message: obj.properties.successMessage || 'Mot de passe correct!',
       });
-      
-      // Execute the object's main action
+
       addClickedObject(obj.id);
       applyObjectEffects(obj);
-      
+
       if (obj.properties.targetSceneId) {
         setCurrentSceneId(obj.properties.targetSceneId);
       }
-      
+
       confetti({
         particleCount: 50,
         spread: 70,
         origin: { y: 0.6 }
       });
     } else {
-      // Play error sound
       if (obj.properties.errorSound) {
         playSound(obj.properties.errorSound);
       }
-      
+
       setDialog({
         title: 'Échec',
         message: obj.properties.failureMessage || 'Mot de passe incorrect.',
@@ -170,39 +157,36 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
 
   const handleUseItem = useCallback((itemId: string, obj: InteractiveObject) => {
     if (itemId === obj.properties.requiredItem) {
-      // Consume item if specified
       if (obj.properties.consumeItem) {
         removeFromInventory(itemId);
       }
-      
-      // Play success sound
+
       if (obj.properties.successSound) {
         playSound(obj.properties.successSound);
       }
-      
+
       setDialog({
         title: 'Succès!',
         message: obj.properties.useItemMessage || `Vous avez utilisé ${itemId} avec succès!`,
       });
-      
+
       addClickedObject(obj.id);
       applyObjectEffects(obj);
-      
+
       if (obj.properties.targetSceneId) {
         setCurrentSceneId(obj.properties.targetSceneId);
       }
-      
+
       confetti({
         particleCount: 50,
         spread: 70,
         origin: { y: 0.6 }
       });
     } else {
-      // Play error sound
       if (obj.properties.errorSound) {
         playSound(obj.properties.errorSound);
       }
-      
+
       setDialog({
         title: 'Impossible',
         message: 'Cet objet ne peut pas être utilisé ici.',
@@ -216,34 +200,31 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
     if (!sequenceId || sequencePosition === undefined) return;
 
     const currentProgress = getSequenceProgress(sequenceId);
-    
+
     if (sequencePosition === currentProgress + 1) {
-      // Correct next step
       updateSequenceProgress(sequenceId, sequencePosition);
       addClickedObject(obj.id);
-      
-      // Check if sequence is complete
+
       const allSequenceObjects = currentScene?.interactiveObjects.filter(
         o => o.properties.sequenceId === sequenceId
       ) || [];
       const maxPosition = Math.max(...allSequenceObjects.map(o => o.properties.sequencePosition || 0));
-      
+
       if (sequencePosition === maxPosition) {
-        // Play success sound
         if (obj.properties.successSound) {
           playSound(obj.properties.successSound);
         }
-        
+
         setDialog({
           title: 'Séquence complète!',
           message: 'Vous avez résolu l\'énigme!',
         });
         applyObjectEffects(obj);
-        
+
         if (obj.properties.targetSceneId) {
           setCurrentSceneId(obj.properties.targetSceneId);
         }
-        
+
         confetti({
           particleCount: 100,
           spread: 70,
@@ -256,11 +237,10 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
         });
       }
     } else {
-      // Wrong step - play error sound
       if (obj.properties.errorSound) {
         playSound(obj.properties.errorSound);
       }
-      
+
       if (sequenceResetOnError) {
         resetSequence(sequenceId);
         setDialog({
@@ -278,19 +258,16 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
 
   const handleObjectClick = useCallback((obj: InteractiveObject) => {
     console.log('🖱️ Object clicked:', obj.id, obj.properties.name);
-    
-    // Play click sound first (if available)
+
     if (obj.properties.clickSound) {
       playSound(obj.properties.clickSound);
     }
-    
-    // FIXED: Check conditions properly - if object is hidden and conditions not met, don't respond
+
     if (obj.properties.isHidden && !checkConditions(obj)) {
       console.log('🙈 Object is hidden and conditions not met');
-      return; // Object is hidden, don't respond to clicks
+      return;
     }
-    
-    // FIXED: Pour non-hidden objects, always check conditions before allowing action
+
     if (!checkConditions(obj)) {
       console.log('❌ Conditions not met for object:', obj.id);
       setDialog({
@@ -299,18 +276,16 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
       });
       return;
     }
-    
-    // Check if object was already collected
+
     if (obj.properties.actionType === 'collect' && collectedObjects.has(obj.id)) {
       console.log('⚠️ Object already collected:', obj.id);
-      setDialog({ 
-        title: 'Déjà collecté', 
-        message: `Vous avez déjà collecté: ${obj.properties.name}` 
+      setDialog({
+        title: 'Déjà collecté',
+        message: `Vous avez déjà collecté: ${obj.properties.name}`
       });
       return;
     }
 
-    // Execute action based on type
     switch (obj.properties.actionType) {
       case 'password':
         setPasswordDialog({
@@ -335,19 +310,17 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
         break;
 
       case 'switch':
-        // FIXED: Use object ID directly as switch ID instead of separate switchId property
         const newState = !getSwitchState(obj.id);
         setSwitchState(obj.id, newState);
         addClickedObject(obj.id);
         applyObjectEffects(obj);
-        
-        // Play success sound for switch activation
+
         if (obj.properties.successSound) {
           playSound(obj.properties.successSound);
         }
-        
+
         console.log(`🔌 Switch ${obj.id} set to: ${newState}`);
-        
+
         setDialog({
           title: obj.properties.name,
           message: `Interrupteur ${newState ? 'activé' : 'désactivé'}.`,
@@ -365,36 +338,35 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
       case 'collect':
         const itemId = obj.properties.collectibleId || obj.id;
         const itemName = obj.properties.name;
-        
+
         if (collectedObjects.has(obj.id)) {
           console.log('⚠️ Object already collected:', obj.id);
           return;
         }
-        
+
         const newItem: InventoryItem = {
           id: itemId,
           name: itemName,
           description: obj.properties.description || '',
           icon: '📦',
-          sprite: obj.properties.sprite, // Ajout du sprite à l'objet d'inventaire
-          spriteScale: obj.properties.spriteScale || 1, // Ajout de l'échelle du sprite
+          sprite: obj.properties.sprite,
+          spriteScale: obj.properties.spriteScale || 1,
         };
-        
+
         console.log('✅ Collecting item:', newItem);
         addToInventory(newItem);
         setCollectedObjects(prev => new Set([...prev, obj.id]));
         addClickedObject(obj.id);
-        
-        // Play collect sound
+
         if (obj.properties.collectSound) {
           playSound(obj.properties.collectSound);
         }
-        
+
         setDialog({
           title: 'Objet collecté!',
           message: `Vous avez trouvé: ${itemName}`,
         });
-        
+
         confetti({
           particleCount: 50,
           spread: 70,
@@ -446,68 +418,48 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
   };
 
   const isObjectVisible = useCallback((obj: InteractiveObject): boolean => {
-    // Check if object is affected by switches from other scenes
     const hideEffect = getCustomFlag(`object_${obj.id}_hide`);
     const showEffect = getCustomFlag(`object_${obj.id}_show`);
-    
+
     if (hideEffect) return false;
     if (showEffect) return true;
-    
-    // Check if object is hidden by conditions
+
     if (obj.properties.isHidden && !checkConditions(obj)) {
       return false;
     }
-    
+
     return true;
   }, [getCustomFlag, checkConditions]);
 
-  /*const isObjectEnabled = useCallback((obj: InteractiveObject): boolean => {
-    // Check if object is affected by switches from other scenes
-    const disableEffect = getCustomFlag(`object_${obj.id}_disable`);
-    const enableEffect = getCustomFlag(`object_${obj.id}_enable`);
-    
-    if (disableEffect) return false;
-    if (enableEffect) return true;
-    
-    // REMOVED: isDisabled check since we removed this parameter
-    // Objects are always enabled unless affected by switches
-    
-    return true;
-  }, [getCustomFlag]);
-  */
-
-  // Pour la modale de mot de passe
   useEffect(() => {
     const handleEscape = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && passwordDialog) {
         setPasswordDialog(null);
       }
     };
-    
+
     window.addEventListener('keydown', handleEscape);
     return () => window.removeEventListener('keydown', handleEscape);
   }, [passwordDialog]);
 
-  // Pour la modale d'utilisation d'objets
   useEffect(() => {
     const handleEscape = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && useItemDialog) {
         setUseItemDialog(null);
       }
     };
-    
+
     window.addEventListener('keydown', handleEscape);
     return () => window.removeEventListener('keydown', handleEscape);
   }, [useItemDialog]);
 
-  // Pour la modale de dialogue
   useEffect(() => {
     const handleEscape = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && dialog) {
         setDialog(null);
       }
     };
-    
+
     window.addEventListener('keydown', handleEscape);
     return () => window.removeEventListener('keydown', handleEscape);
   }, [dialog]);
@@ -563,7 +515,6 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
 
   return (
     <div className="min-h-screen bg-gray-900 flex flex-col">
-      {/* Game Header */}
       <div className="bg-gray-800 border-b border-gray-700 p-4">
         <div className="flex items-center justify-between">
           <div className="flex items-center space-x-4">
@@ -576,13 +527,13 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
             </button>
             <h1 className="text-xl font-bold text-white">{game.title}</h1>
           </div>
-          
+
           <div className="flex items-center space-x-4">
             <button
               onClick={() => setSoundMuted(!soundMuted)}
               className={`p-2 rounded-lg transition-colors ${
-                soundMuted 
-                  ? 'text-red-400 hover:bg-red-900/20' 
+                soundMuted
+                  ? 'text-red-400 hover:bg-red-900/20'
                   : 'text-green-400 hover:bg-green-900/20'
               }`}
               title={soundMuted ? 'Unmute sounds' : 'Mute sounds'}
@@ -600,9 +551,7 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
         </div>
       </div>
 
-      {/* Game Area */}
       <div className="flex-1 flex">
-        {/* Game Canvas */}
         <div className="flex-1 flex items-center justify-center p-4">
           <div
             ref={gameContainerRef}
@@ -620,7 +569,6 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
               borderRadius: isFullscreen ? 0 : '0.5rem',
             }}
           >
-            {/* Interactive Objects */}
             {currentScene.interactiveObjects.map((obj) => {
               const isVisible = isObjectVisible(obj);
               if (!isVisible) return null;
@@ -628,7 +576,7 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
               return (
                 <div
                   key={obj.id}
-                  className={`absolute transition-all cursor-pointer ${
+                  className={`absolute transition-all cursor-pointer hover-effect ${
                     obj.shape === 'circle' ? 'rounded-full overflow-hidden' : 'rounded overflow-hidden'
                   }`}
                   style={{
@@ -655,13 +603,11 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
                 </div>
               );
             })}
-            
-            {/* Scene Name */}
+
             <div className="absolute top-4 left-4 bg-black/50 text-white px-3 py-1 rounded-lg">
               {currentScene.name}
             </div>
 
-            {/* Back Button */}
             {sceneHistory.length > 0 && (
               <button
                 onClick={handleGoBack}
@@ -737,7 +683,6 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
           </div>
         </div>
 
-        {/* Inventory Sidebar */}
         {showInventory && (
           <div className="w-80 bg-gray-800 border-l border-gray-700 p-4">
             <div className="flex items-center justify-between mb-4">
@@ -749,7 +694,7 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
                 <X className="h-4 w-4" />
               </button>
             </div>
-            
+
             <div className="space-y-2">
               {inventory.length === 0 ? (
                 <p className="text-gray-400 text-center py-8">Aucun objet collecté</p>
@@ -760,7 +705,7 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
                     className="flex items-center space-x-3 p-3 bg-gray-700 rounded-lg hover:bg-gray-600 transition-colors"
                   >
                     {item.sprite ? (
-                      <div 
+                      <div
                         className="w-10 h-10 flex-shrink-0 rounded overflow-hidden bg-gray-600"
                         style={{
                           display: 'flex',
@@ -793,11 +738,57 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
           </div>
         )}
       </div>
+      {dialog && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white dark:bg-gray-800 rounded-lg shadow-xl max-w-md w-full p-6 animate-bounce-in">
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
+                {dialog.title}
+              </h3>
+              <button
+                onClick={() => setDialog(null)}
+                className="p-1 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 transition-colors"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <p className="text-gray-700 dark:text-gray-300 mb-6 leading-relaxed">
+              {dialog.message}
+            </p>
+
+            <div className="flex justify-end">
+              <button
+                onClick={() => setDialog(null)}
+                className="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors"
+              >
+                OK
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {passwordDialog && (
+        <PasswordModal
+          prompt={passwordDialog.prompt}
+          onSubmit={(password) => handlePasswordSubmit(password, passwordDialog.object)}
+          onCancel={() => setPasswordDialog(null)}
+        />
+      )}
+
+      {useItemDialog && (
+        <UseItemModal
+          object={useItemDialog.object}
+          inventory={inventory}
+          onUseItem={(itemId) => handleUseItem(itemId, useItemDialog.object)}
+          onCancel={() => setUseItemDialog(null)}
+        />
+      )}
     </div>
   );
 };
 
-// Password Modal Component
 interface PasswordModalProps {
   prompt: string;
   onSubmit: (password: string) => void;
@@ -828,11 +819,11 @@ const PasswordModal: React.FC<PasswordModalProps> = ({ prompt, onSubmit, onCance
             <X className="h-4 w-4" />
           </button>
         </div>
-        
+
         <p className="text-gray-700 dark:text-gray-300 mb-4">
           {prompt}
         </p>
-        
+
         <form onSubmit={handleSubmit} className="space-y-4">
           <input
             type="password"
@@ -842,7 +833,7 @@ const PasswordModal: React.FC<PasswordModalProps> = ({ prompt, onSubmit, onCance
             placeholder="Entrez le mot de passe..."
             autoFocus
           />
-          
+
           <div className="flex justify-end space-x-3">
             <button
               type="button"
@@ -864,7 +855,6 @@ const PasswordModal: React.FC<PasswordModalProps> = ({ prompt, onSubmit, onCance
   );
 };
 
-// Use Item Modal Component
 interface UseItemModalProps {
   object: InteractiveObject;
   inventory: InventoryItem[];
@@ -888,11 +878,11 @@ const UseItemModal: React.FC<UseItemModalProps> = ({ object, inventory, onUseIte
             <X className="h-4 w-4" />
           </button>
         </div>
-        
+
         <p className="text-gray-700 dark:text-gray-300 mb-4">
           Choisissez un objet à utiliser avec: {object.properties.name}
         </p>
-        
+
         <div className="space-y-2 max-h-60 overflow-y-auto">
           {inventory.map((item) => (
             <button
@@ -910,7 +900,7 @@ const UseItemModal: React.FC<UseItemModalProps> = ({ object, inventory, onUseIte
             </button>
           ))}
         </div>
-        
+
         <div className="flex justify-end mt-4">
           <button
             onClick={onCancel}
