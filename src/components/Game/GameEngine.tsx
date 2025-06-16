@@ -497,6 +497,17 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
     };
   }, []);
 
+  useEffect(() => {
+    if (!isFullscreen) {
+      document.body.style.overflow = 'hidden';
+    } else {
+      document.body.style.overflow = '';
+    }
+    return () => {
+      document.body.style.overflow = '';
+    };
+  }, [isFullscreen]);
+
   if (!currentScene) {
     return (
       <div className="min-h-screen bg-gray-900 flex items-center justify-center">
@@ -549,8 +560,8 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
             ref={gameContainerRef}
             className="relative bg-gray-800 rounded-lg shadow-2xl"
             style={{
-              width: isFullscreen ? '100vw' : Math.min(currentScene.width, window.innerWidth - 100),
-              height: isFullscreen ? '100vh' : Math.min(currentScene.height, window.innerHeight - 200),
+              width: isFullscreen ? '100vw' : `min(90vw, ${currentScene.width}px)`,
+              height: isFullscreen ? '100vh' : `min(80vh, ${currentScene.height}px)`,
               backgroundImage: currentScene.backgroundImage ? `url(${currentScene.backgroundImage})` : undefined,
               backgroundSize: 'cover',
               backgroundPosition: 'center',
