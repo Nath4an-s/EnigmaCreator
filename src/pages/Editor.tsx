@@ -415,66 +415,73 @@ export const Editor: React.FC = () => {
                 {[...currentGame.scenes]
                   .sort((a, b) => (a.position ?? 0) - (b.position ?? 0))
                   .map((scene, index, arr) => (
-                  <div
-                    key={scene.id}
-                    className={`flex justify-between items-center p-3 rounded-lg transition-colors ${
-                      currentScene?.id === scene.id
-                        ? 'bg-primary-100 dark:bg-primary-900/20 text-primary-900 dark:text-primary-100'
-                        : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700'
-                    }`}
-                  >
-                    <div className="flex flex-col items-center mr-2">
-                      <button
-                        onClick={() => moveScene(scene.id, 'up')}
-                        disabled={index === 0}
-                        className="p-1 text-gray-400 hover:text-primary-600 disabled:opacity-30"
-                        title="Move up"
-                      >
-                        <ArrowUp className="h-4 w-4" />
-                      </button>
-                      <button
-                        onClick={() => moveScene(scene.id, 'down')}
-                        disabled={index === arr.length - 1}
-                        className="p-1 text-gray-400 hover:text-primary-600 disabled:opacity-30"
-                        title="Move down"
-                      >
-                        <ArrowDown className="h-4 w-4" />
-                      </button>
-                    </div>
+                <div
+                  key={scene.id}
+                  className={`flex justify-between items-center p-3 rounded-lg transition-colors cursor-pointer ${
+                    currentScene?.id === scene.id
+                      ? 'bg-primary-100 dark:bg-primary-900/20 text-primary-900 dark:text-primary-100'
+                      : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700'
+                  }`}
+                  onClick={() => setCurrentScene(scene)}
+                  tabIndex={0}
+                  role="button"
+                  onKeyDown={e => {
+                    if (e.key === 'Enter' || e.key === ' ') setCurrentScene(scene);
+                  }}
+                >
+                  <div className="flex flex-col items-center mr-2">
                     <button
-                      onClick={() => setCurrentScene(scene)}
-                      className="flex-1 text-left px-2"
+                      onClick={e => { e.stopPropagation(); moveScene(scene.id, 'up'); }}
+                      disabled={index === 0}
+                      className="p-1 text-gray-400 hover:text-primary-600 disabled:opacity-30"
+                      title="Move up"
+                      tabIndex={-1}
                     >
-                      <div className="font-medium">{scene.name}</div>
-                      <div className="text-sm opacity-75">
-                        {scene.interactiveObjects.length} objects
-                      </div>
+                      <ArrowUp className="h-4 w-4" />
                     </button>
-                    <div className="flex space-x-2">
-                      <button
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setEditingScene({ id: scene.id, name: scene.name });
-                          setShowEditSceneModal(true);
-                        }}
-                        className="text-blue-600 hover:text-blue-800"
-                        title="Edit scene"
-                      >
-                        <Pencil className="h-4 w-4" />
-                      </button>
-                      <button
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setSceneToDelete(scene.id);
-                          setShowDeleteSceneModal(true);
-                        }}
-                        className="text-red-600 hover:text-red-800"
-                        title="Delete scene"
-                      >
-                        <X className="h-4 w-4" />
-                      </button>
+                    <button
+                      onClick={e => { e.stopPropagation(); moveScene(scene.id, 'down'); }}
+                      disabled={index === arr.length - 1}
+                      className="p-1 text-gray-400 hover:text-primary-600 disabled:opacity-30"
+                      title="Move down"
+                      tabIndex={-1}
+                    >
+                      <ArrowDown className="h-4 w-4" />
+                    </button>
+                  </div>
+                  <div className="flex-1 text-left px-2">
+                    <div className="font-medium">{scene.name}</div>
+                    <div className="text-sm opacity-75">
+                      {scene.interactiveObjects.length} objects
                     </div>
                   </div>
+                  <div className="flex space-x-2">
+                    <button
+                      onClick={e => {
+                        e.stopPropagation();
+                        setEditingScene({ id: scene.id, name: scene.name });
+                        setShowEditSceneModal(true);
+                      }}
+                      className="text-blue-600 hover:text-blue-800"
+                      title="Edit scene"
+                      tabIndex={-1}
+                    >
+                      <Pencil className="h-4 w-4" />
+                    </button>
+                    <button
+                      onClick={e => {
+                        e.stopPropagation();
+                        setSceneToDelete(scene.id);
+                        setShowDeleteSceneModal(true);
+                      }}
+                      className="text-red-600 hover:text-red-800"
+                      title="Delete scene"
+                      tabIndex={-1}
+                    >
+                      <X className="h-4 w-4" />
+                    </button>
+                  </div>
+                </div>
                 ))}
               </div>
             )}
