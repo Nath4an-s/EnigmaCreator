@@ -50,7 +50,11 @@ export const Dashboard: React.FC = () => {
       if (profile) {
         clearError();
         setLocalError("");
-        await loadGames(profile.id);
+        if (profile.role === 'admin') {
+          await loadGames(undefined, { all: true }); // Loads all games for admin, including unpublished
+        } else {
+          await loadGames(profile.id); // Loads only user's games for creators
+        }
       }
     };
 
@@ -148,7 +152,7 @@ export const Dashboard: React.FC = () => {
     setDeleteConfirmation(null);
   };
 
-  const userGames = games.filter((game) => game.creatorId === profile?.id);
+  const userGames = profile?.role === 'admin' ? games : games.filter((game) => game.creatorId === profile?.id);
   const displayError = error || localError;
 
   useEffect(() => {

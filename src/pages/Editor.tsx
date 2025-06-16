@@ -55,7 +55,7 @@ export const Editor: React.FC = () => {
           return;
         }
 
-        if (game.creatorId !== profile?.id) {
+        if (game.creatorId !== profile?.id && profile?.role !== 'admin') {
           navigate('/dashboard');
           return;
         }

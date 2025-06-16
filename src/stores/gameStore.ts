@@ -28,7 +28,7 @@ interface GameState {
   deleteInteractiveObject: (objectId: string) => Promise<boolean>;
   
   // Data loading
-  loadGames: (creatorId?: string) => Promise<void>;
+  loadGames: (creatorId?: string, options?: { all?: boolean }) => Promise<void>;
   loadPublishedGames: () => Promise<void>;
   clearError: () => void;
   resetStore: () => void;
@@ -611,8 +611,8 @@ export const useGameStore = create<GameState>((set, get) => ({
     }
   },
 
-  loadGames: async (creatorId) => {
-    console.log('📚 Loading games', creatorId ? `for creator: ${creatorId}` : '(published only)');
+  loadGames: async (creatorId, options) => {
+    console.log('📚 Loading games', creatorId ? `for creator: ${creatorId}` : (options?.all ? '(all games for admin)' : '(published only)'));
     try {
       set({ isLoading: true, error: null });
 
@@ -628,7 +628,7 @@ export const useGameStore = create<GameState>((set, get) => ({
 
       if (creatorId) {
         query = query.eq('creator_id', creatorId);
-      } else {
+      } else if (!options?.all) {
         query = query.eq('published', true);
       }
 
