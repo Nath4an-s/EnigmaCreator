@@ -283,8 +283,9 @@ export const Editor: React.FC = () => {
   const displayError = error || localError;
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-900 flex flex-col">
-      <div className="bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 p-4">
+    <div className="h-screen bg-gray-50 dark:bg-gray-900 flex flex-col overflow-hidden">
+      {/* Header - hauteur fixe */}
+      <div className="bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 p-4 shrink-0">
         <div className="flex items-center justify-between">
           <div className="flex items-center space-x-4">
             <button
@@ -329,97 +330,99 @@ export const Editor: React.FC = () => {
         )}
       </div>
 
-      <div className="flex-1 flex">
+      {/* Main content - reste de l'espace disponible */}
+      <div className="flex-1 flex min-h-0">
+        {/* Sidebar */}
         <div className="w-80 bg-white dark:bg-gray-800 border-r border-gray-200 dark:border-gray-700 flex flex-col">
-          {/* Section des scènes avec hauteur fixe et défilement */}
-          <div className="h-[calc(100vh-8rem)] flex flex-col">
-            <div className="p-4">
-              <div className="flex items-center justify-between mb-4">
-                <h3 className="font-semibold text-gray-900 dark:text-white flex items-center">
-                  <Layers className="h-4 w-4 mr-2" />
-                  Scenes
-                </h3>
-                <button
-                  onClick={() => setShowCreateSceneModal(true)}
-                  className="p-1 text-primary-600 dark:text-primary-400 hover:bg-primary-50 dark:hover:bg-primary-900/20 rounded transition-colors"
-                  title="Create new scene"
-                  disabled={isCreatingScene}
-                >
-                  <Plus className="h-4 w-4" />
-                </button>
-              </div>
+          {/* En-tête des scènes - hauteur fixe */}
+          <div className="p-4 border-b border-gray-200 dark:border-gray-700">
+            <div className="flex items-center justify-between">
+              <h3 className="font-semibold text-gray-900 dark:text-white flex items-center">
+                <Layers className="h-4 w-4 mr-2" />
+                Scenes
+              </h3>
+              <button
+                onClick={() => setShowCreateSceneModal(true)}
+                className="p-1 text-primary-600 dark:text-primary-400 hover:bg-primary-50 dark:hover:bg-primary-900/20 rounded transition-colors"
+                title="Create new scene"
+                disabled={isCreatingScene}
+              >
+                <Plus className="h-4 w-4" />
+              </button>
             </div>
+          </div>
 
-            {/* Liste des scènes avec défilement */}
-            <div className="flex-1 overflow-y-auto px-4 pb-4">
-              <div className="space-y-2">
-                {currentGame.scenes.length === 0 ? (
-                  <div className="text-center py-8">
-                    <Image className="h-12 w-12 text-gray-300 dark:text-gray-600 mx-auto mb-2" />
-                    <p className="text-gray-500 dark:text-gray-400 text-sm mb-4">
-                      No scenes yet
-                    </p>
+          {/* Liste des scènes - défilement si nécessaire */}
+          <div className="flex-1 overflow-y-auto">
+            <div className="p-4 space-y-2">
+              {currentGame.scenes.length === 0 ? (
+                <div className="text-center py-8">
+                  <Image className="h-12 w-12 text-gray-300 dark:text-gray-600 mx-auto mb-2" />
+                  <p className="text-gray-500 dark:text-gray-400 text-sm mb-4">
+                    No scenes yet
+                  </p>
+                  <button
+                    onClick={() => setShowCreateSceneModal(true)}
+                    disabled={isCreatingScene}
+                    className="text-primary-600 dark:text-primary-400 hover:underline text-sm disabled:opacity-50"
+                  >
+                    {isCreatingScene ? 'Creating...' : 'Create your first scene'}
+                  </button>
+                </div>
+              ) : (
+                currentGame.scenes.map((scene) => (
+                  <div
+                    key={scene.id}
+                    className={`flex justify-between items-center p-3 rounded-lg transition-colors ${
+                      currentScene?.id === scene.id
+                        ? 'bg-primary-100 dark:bg-primary-900/20 text-primary-900 dark:text-primary-100'
+                        : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700'
+                    }`}
+                  >
                     <button
-                      onClick={() => setShowCreateSceneModal(true)}
-                      disabled={isCreatingScene}
-                      className="text-primary-600 dark:text-primary-400 hover:underline text-sm disabled:opacity-50"
+                      onClick={() => setCurrentScene(scene)}
+                      className="w-full text-left"
                     >
-                      {isCreatingScene ? 'Creating...' : 'Create your first scene'}
-                    </button>
-                  </div>
-                ) : (
-                  currentGame.scenes.map((scene) => (
-                    <div
-                      key={scene.id}
-                      className={`flex justify-between items-center p-3 rounded-lg transition-colors ${
-                        currentScene?.id === scene.id
-                          ? 'bg-primary-100 dark:bg-primary-900/20 text-primary-900 dark:text-primary-100'
-                          : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700'
-                      }`}
-                    >
-                      <button
-                        onClick={() => setCurrentScene(scene)}
-                        className="w-full text-left"
-                      >
-                        <div className="font-medium">{scene.name}</div>
-                        <div className="text-sm opacity-75">
-                          {scene.interactiveObjects.length} objects
-                        </div>
-                      </button>
-                      <div className="flex space-x-2">
-                        <button
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setEditingScene({ id: scene.id, name: scene.name });
-                            setShowEditSceneModal(true);
-                          }}
-                          className="text-blue-600 hover:text-blue-800"
-                          title="Edit scene"
-                        >
-                          <Pencil className="h-4 w-4" />
-                        </button>
-                        <button
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setSceneToDelete(scene.id);
-                            setShowDeleteSceneModal(true);
-                          }}
-                          className="text-red-600 hover:text-red-800"
-                          title="Delete scene"
-                        >
-                          <X className="h-4 w-4" />
-                        </button>
+                      <div className="font-medium">{scene.name}</div>
+                      <div className="text-sm opacity-75">
+                        {scene.interactiveObjects.length} objects
                       </div>
+                    </button>
+                    <div className="flex space-x-2">
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setEditingScene({ id: scene.id, name: scene.name });
+                          setShowEditSceneModal(true);
+                        }}
+                        className="text-blue-600 hover:text-blue-800"
+                        title="Edit scene"
+                      >
+                        <Pencil className="h-4 w-4" />
+                      </button>
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setSceneToDelete(scene.id);
+                          setShowDeleteSceneModal(true);
+                        }}
+                        className="text-red-600 hover:text-red-800"
+                        title="Delete scene"
+                      >
+                        <X className="h-4 w-4" />
+                      </button>
                     </div>
-                  ))
-                )}
-              </div>
+                  </div>
+                ))
+              )}
             </div>
+          </div>
 
-            {/* Bouton des paramètres en bas */}
+          {/* Bouton des paramètres en bas - hauteur fixe */}
+          <div className="border-t border-gray-200 dark:border-gray-700 mt-auto">
             <button
               onClick={() => setIsSettingsExpanded(!isSettingsExpanded)}
-              className="w-full px-4 py-3 flex items-center justify-between text-gray-900 dark:text-white hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors border-y border-gray-200 dark:border-gray-700"
+              className="w-full px-4 py-3 flex items-center justify-between text-gray-900 dark:text-white hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
             >
               <div className="flex items-center">
                 <Settings className="h-4 w-4 mr-2" />
@@ -432,10 +435,10 @@ export const Editor: React.FC = () => {
               )}
             </button>
 
-            {/* Paramètres du jeu avec défilement si nécessaire */}
+            {/* Panneau des paramètres - s'ouvre vers le haut */}
             {isSettingsExpanded && (
-              <div className="overflow-y-auto">
-                <div className="p-4 space-y-3 border-b border-gray-200 dark:border-gray-700">
+              <div className="absolute bottom-0 left-0 w-80 bg-white dark:bg-gray-800 border-t border-gray-200 dark:border-gray-700 shadow-lg">
+                <div className="p-4 space-y-3">
                   <div>
                     <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                       Title
@@ -471,7 +474,8 @@ export const Editor: React.FC = () => {
           </div>
         </div>
 
-        <div className="flex-1 flex flex-col">
+        {/* Zone d'édition principale */}
+        <div className="flex-1 overflow-hidden">
           {currentScene ? (
             <SceneEditor sceneId={currentScene.id} />
           ) : (
