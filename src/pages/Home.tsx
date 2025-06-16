@@ -15,7 +15,7 @@ export const Home: React.FC = () => {
           <div className="text-center space-y-8">
             <div className="animate-bounce-in">
               <h1 className="text-5xl md:text-7xl font-bold text-white mb-6 leading-tight">
-                Créez Interactif
+                Jeux Interactifs
                 <span className="block bg-gradient-to-r from-yellow-300 to-orange-300 bg-clip-text text-transparent">
                   Aventures Point & Click
                 </span>
