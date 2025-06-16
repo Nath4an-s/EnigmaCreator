@@ -1,5 +1,5 @@
-import React, { useState, useCallback, useEffect } from 'react';
-import { ArrowLeft, Package, MessageCircle, X, Key, Lock } from 'lucide-react';
+import React, { useState, useCallback, useEffect, useRef } from 'react';
+import { ArrowLeft, Package, MessageCircle, X, Key, Lock, Maximize2, Minimize2 } from 'lucide-react';
 import { usePlayerStore } from '../../stores/playerStore';
 import { useAuthStore } from '../../stores/authStore';
 import { Game, Scene, InteractiveObject, InventoryItem } from '../../types';
@@ -43,6 +43,8 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
   const [collectedObjects, setCollectedObjects] = useState<Set<string>>(new Set());
   const [soundMuted, setSoundMuted] = useState(false);
   const [soundVolume, setSoundVolume] = useState(0.5);
+  const [isFullscreen, setIsFullscreen] = useState(false);
+  const gameContainerRef = useRef<HTMLDivElement>(null);
 
   const currentScene = game.scenes.find(s => s.id === currentSceneId);
 
@@ -523,6 +525,26 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
     }
   };
 
+  const toggleFullscreen = useCallback(() => {
+    if (!document.fullscreenElement) {
+      gameContainerRef.current?.requestFullscreen();
+      setIsFullscreen(true);
+    } else {
+      document.exitFullscreen();
+      setIsFullscreen(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    const handleFullscreenChange = () => {
+      setIsFullscreen(!!document.fullscreenElement);
+    };
+    document.addEventListener('fullscreenchange', handleFullscreenChange);
+    return () => {
+      document.removeEventListener('fullscreenchange', handleFullscreenChange);
+    };
+  }, []);
+
   if (!currentScene) {
     return (
       <div className="min-h-screen bg-gray-900 flex items-center justify-center">
@@ -583,23 +605,26 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
         {/* Game Canvas */}
         <div className="flex-1 flex items-center justify-center p-4">
           <div
+            ref={gameContainerRef}
             className="relative bg-gray-800 rounded-lg shadow-2xl"
             style={{
-              width: Math.min(currentScene.width, window.innerWidth - 100),
-              height: Math.min(currentScene.height, window.innerHeight - 200),
+              width: isFullscreen ? '100vw' : Math.min(currentScene.width, window.innerWidth - 100),
+              height: isFullscreen ? '100vh' : Math.min(currentScene.height, window.innerHeight - 200),
               backgroundImage: currentScene.backgroundImage ? `url(${currentScene.backgroundImage})` : undefined,
               backgroundSize: 'cover',
               backgroundPosition: 'center',
+              position: isFullscreen ? 'fixed' : 'relative',
+              top: isFullscreen ? 0 : 'auto',
+              left: isFullscreen ? 0 : 'auto',
+              zIndex: isFullscreen ? 9999 : 'auto',
+              borderRadius: isFullscreen ? 0 : '0.5rem',
             }}
           >
             {/* Interactive Objects */}
             {currentScene.interactiveObjects.map((obj) => {
-              const displayX = obj.x;
-              const displayY = obj.y;
               const isVisible = isObjectVisible(obj);
-
               if (!isVisible) return null;
-
+              const isCollected = collectedObjects.has(obj.id);
               return (
                 <div
                   key={obj.id}
@@ -607,14 +632,12 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
                     obj.shape === 'circle' ? 'rounded-full overflow-hidden' : 'rounded overflow-hidden'
                   }`}
                   style={{
-                    left: displayX,
-                    top: displayY,
-                    width: obj.width,
-                    height: obj.height,
-                    background: obj.properties.sprite
-                      ? 'transparent'
-                      : 'transparent',
-                    opacity: collectedObjects.has(obj.id) ? 0.5 : 1,
+                    left: isFullscreen ? `${(obj.x / currentScene.width) * 100}%` : obj.x,
+                    top: isFullscreen ? `${(obj.y / currentScene.height) * 100}%` : obj.y,
+                    width: isFullscreen ? `${(obj.width / currentScene.width) * 100}%` : obj.width,
+                    height: isFullscreen ? `${(obj.height / currentScene.height) * 100}%` : obj.height,
+                    background: obj.properties.sprite ? 'transparent' : 'transparent',
+                    opacity: isCollected ? 0.5 : 1,
                   }}
                   onClick={() => handleObjectClick(obj)}
                 >
@@ -648,6 +671,68 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
                 <ArrowLeft className="h-4 w-4" />
                 <span>Retour</span>
               </button>
+            )}
+
+            {/* Fullscreen Button */}
+            <button
+              onClick={toggleFullscreen}
+              className="absolute top-4 right-4 flex items-center space-x-2 px-4 py-2 bg-black/50 text-white rounded-lg hover:bg-black/70 transition-colors"
+              title={isFullscreen ? "Quitter le mode plein écran" : "Mode plein écran"}
+            >
+              {isFullscreen ? (
+                <Minimize2 className="h-4 w-4" />
+              ) : (
+                <Maximize2 className="h-4 w-4" />
+              )}
+            </button>
+
+            {/* Dialog Modal (déplacé ici) */}
+            {dialog && (
+              <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+                <div className="bg-white dark:bg-gray-800 rounded-lg shadow-xl max-w-md w-full p-6 animate-bounce-in">
+                  <div className="flex items-center justify-between mb-4">
+                    <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
+                      {dialog.title}
+                    </h3>
+                    <button
+                      onClick={() => setDialog(null)}
+                      className="p-1 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 transition-colors"
+                    >
+                      <X className="h-4 w-4" />
+                    </button>
+                  </div>
+                  <p className="text-gray-700 dark:text-gray-300 mb-6 leading-relaxed">
+                    {dialog.message}
+                  </p>
+                  <div className="flex justify-end">
+                    <button
+                      onClick={() => setDialog(null)}
+                      className="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors"
+                    >
+                      OK
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Password Dialog (déplacé ici) */}
+            {passwordDialog && (
+              <PasswordModal
+                prompt={passwordDialog.prompt}
+                onSubmit={(password) => handlePasswordSubmit(password, passwordDialog.object)}
+                onCancel={() => setPasswordDialog(null)}
+              />
+            )}
+
+            {/* Use Item Dialog (déplacé ici) */}
+            {useItemDialog && (
+              <UseItemModal
+                object={useItemDialog.object}
+                inventory={inventory}
+                onUseItem={(itemId) => handleUseItem(itemId, useItemDialog.object)}
+                onCancel={() => setUseItemDialog(null)}
+              />
             )}
           </div>
         </div>
@@ -708,57 +793,6 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
           </div>
         )}
       </div>
-
-      {/* Dialog Modal */}
-      {dialog && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white dark:bg-gray-800 rounded-lg shadow-xl max-w-md w-full p-6 animate-bounce-in">
-            <div className="flex items-center justify-between mb-4">
-              <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
-                {dialog.title}
-              </h3>
-              <button
-                onClick={() => setDialog(null)}
-                className="p-1 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 transition-colors"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-            
-            <p className="text-gray-700 dark:text-gray-300 mb-6 leading-relaxed">
-              {dialog.message}
-            </p>
-            
-            <div className="flex justify-end">
-              <button
-                onClick={() => setDialog(null)}
-                className="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors"
-              >
-                OK
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Password Dialog */}
-      {passwordDialog && (
-        <PasswordModal
-          prompt={passwordDialog.prompt}
-          onSubmit={(password) => handlePasswordSubmit(password, passwordDialog.object)}
-          onCancel={() => setPasswordDialog(null)}
-        />
-      )}
-
-      {/* Use Item Dialog */}
-      {useItemDialog && (
-        <UseItemModal
-          object={useItemDialog.object}
-          inventory={inventory}
-          onUseItem={(itemId) => handleUseItem(itemId, useItemDialog.object)}
-          onCancel={() => setUseItemDialog(null)}
-        />
-      )}
     </div>
   );
 };
