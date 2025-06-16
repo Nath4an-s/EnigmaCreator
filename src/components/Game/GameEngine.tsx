@@ -3,6 +3,7 @@ import { ArrowLeft, Package, MessageCircle, X, Key, Lock, Maximize2, Minimize2 }
 import { usePlayerStore } from '../../stores/playerStore';
 import { useAuthStore } from '../../stores/authStore';
 import { Game, Scene, InteractiveObject, InventoryItem } from '../../types';
+import { useLocation } from 'react-router-dom';
 import confetti from 'canvas-confetti';
 
 interface GameEngineProps {
@@ -11,6 +12,8 @@ interface GameEngineProps {
 }
 
 export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
+  const location = useLocation();
+  const startSceneId = location.state?.startSceneId;
   const {
     inventory,
     addToInventory,
@@ -30,7 +33,7 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
   } = usePlayerStore();
 
   const { profile } = useAuthStore();
-  const [currentSceneId, setCurrentSceneId] = useState(game.scenes[0]?.id || '');
+  const [currentSceneId, setCurrentSceneId] = useState(startSceneId || game.scenes[0]?.id || '');
   const [sceneHistory, setSceneHistory] = useState<string[]>([]);
   const [showInventory, setShowInventory] = useState(false);
   const [dialog, setDialog] = useState<{ message: string; title: string } | null>(null);
@@ -56,10 +59,10 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
   useEffect(() => {
     console.log('🎮 Initializing fresh game session for:', game.title);
     startGame(game.id);
-    setCurrentSceneId(game.scenes[0]?.id || '');
+    setCurrentSceneId(startSceneId || game.scenes[0]?.id || '');
     setSceneHistory([]);
     setCollectedObjects(new Set());
-  }, [game.id, game.title, startGame]);
+  }, [game.id, game.title, startGame, startSceneId]);
 
   useEffect(() => {
     return () => {
