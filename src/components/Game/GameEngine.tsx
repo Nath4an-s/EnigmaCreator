@@ -63,16 +63,31 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
     };
   }, [resetGameState]);
 
+  // Update the playSound function to respect both mute and volume settings
   const playSound = useCallback((soundUrl: string) => {
-    if (soundMuted || !soundUrl) return;
+    if (soundMuted || !soundUrl) {
+      console.log('🔇 Sound muted or no sound URL provided');
+      return;
+    }
 
     try {
       const audio = new Audio();
       audio.volume = soundVolume;
       audio.src = soundUrl;
 
+      // Add volume controls
+      const handleVolumeChange = () => {
+        audio.volume = soundMuted ? 0 : soundVolume;
+      };
+      audio.addEventListener('volumechange', handleVolumeChange);
+
       audio.play().catch(error => {
         console.debug('Audio playback failed:', error.message);
+      });
+
+      // Cleanup
+      audio.addEventListener('ended', () => {
+        audio.removeEventListener('volumechange', handleVolumeChange);
       });
     } catch (error) {
       console.debug('Audio creation failed:', error);
@@ -561,17 +576,31 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
             <h1 className="text-xl font-bold text-white">{game.title}</h1>
           </div>
           <div className="flex items-center space-x-4">
-            <button
-              onClick={() => setSoundMuted(!soundMuted)}
-              className={`p-2 rounded-lg transition-colors ${
-                soundMuted 
-                  ? 'text-red-400 hover:bg-red-900/20' 
-                  : 'text-green-400 hover:bg-green-900/20'
-              }`}
-              title={soundMuted ? 'Unmute sounds' : 'Mute sounds'}
-            >
-              {soundMuted ? '🔇' : '🔊'}
-            </button>
+            <div className="flex items-center space-x-2">
+              <button
+                onClick={() => setSoundMuted(!soundMuted)}
+                className={`p-2 rounded-lg transition-colors ${
+                  soundMuted 
+                    ? 'text-red-400 hover:bg-red-900/20' 
+                    : 'text-green-400 hover:bg-green-900/20'
+                }`}
+                title={soundMuted ? 'Unmute sounds' : 'Mute sounds'}
+              >
+                {soundMuted ? '🔇' : '🔊'}
+              </button>
+              {!soundMuted && (
+                <input
+                  type="range"
+                  min="0"
+                  max="1"
+                  step="0.1"
+                  value={soundVolume}
+                  onChange={(e) => setSoundVolume(Number(e.target.value))}
+                  className="w-24 h-2 bg-gray-200 dark:bg-gray-600 rounded-lg appearance-none cursor-pointer"
+                  title={`Volume: ${Math.round(soundVolume * 100)}%`}
+                />
+              )}
+            </div>
           </div>
         </div>
       </div>

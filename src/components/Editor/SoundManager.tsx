@@ -82,8 +82,11 @@ export const SoundManager: React.FC<SoundManagerProps> = ({ onSoundSelect, selec
       }
       
       const audio = new Audio();
+      // Set volume before starting playback
       audio.volume = globalVolume;
       audio.src = `${GITHUB_REPO_URL}/${soundFile}`;
+      
+      // Store reference to audio element
       audioRef.current = audio;
       
       setPlayingSound(soundFile);
@@ -92,9 +95,14 @@ export const SoundManager: React.FC<SoundManagerProps> = ({ onSoundSelect, selec
         setPlayingSound(null);
       });
       
-      audio.addEventListener('error', () => {
+      audio.addEventListener('error', (e) => {
         setPlayingSound(null);
-        console.error('Failed to play sound:', soundFile);
+        console.error('Failed to play sound:', soundFile, e);
+      });
+      
+      // Add volume change listener
+      audio.addEventListener('volumechange', () => {
+        console.log('Volume changed to:', audio.volume);
       });
       
       await audio.play();
@@ -144,6 +152,13 @@ export const SoundManager: React.FC<SoundManagerProps> = ({ onSoundSelect, selec
     return parts[parts.length - 1];
   };
 
+  // Add this effect to handle volume changes
+  useEffect(() => {
+    if (audioRef.current) {
+      audioRef.current.volume = globalVolume;
+    }
+  }, [globalVolume]);
+
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
@@ -164,7 +179,14 @@ export const SoundManager: React.FC<SoundManagerProps> = ({ onSoundSelect, selec
               max="1"
               step="0.1"
               value={globalVolume}
-              onChange={(e) => setGlobalVolume(parseFloat(e.target.value))}
+              onChange={(e) => {
+                const newVolume = parseFloat(e.target.value);
+                setGlobalVolume(newVolume);
+                // Update current audio element volume immediately
+                if (audioRef.current) {
+                  audioRef.current.volume = newVolume;
+                }
+              }}
               className="w-16 h-2 bg-gray-200 dark:bg-gray-600 rounded-lg appearance-none cursor-pointer"
               title={`Volume: ${Math.round(globalVolume * 100)}%`}
             />
@@ -178,7 +200,7 @@ export const SoundManager: React.FC<SoundManagerProps> = ({ onSoundSelect, selec
             title="Refresh sound list"
           >
             <RefreshCw className={`h-3 w-3 ${isLoadingSounds ? 'animate-spin' : ''}`} />
-            <span>Refresh</span>
+            <span>Actualiser</span>
           </button>
         </div>
       </div>
@@ -188,10 +210,10 @@ export const SoundManager: React.FC<SoundManagerProps> = ({ onSoundSelect, selec
         <div className="flex items-center justify-between">
           <div>
             <p className="text-sm font-medium text-blue-800 dark:text-blue-200">
-              🎵 Sound Repository
+              🎵 R&eacute;pertoire de sons
             </p>
             <p className="text-xs text-blue-600 dark:text-blue-400">
-              Loading sounds from: {GITHUB_REPO_URL}
+              Chargement des sons depuis : {GITHUB_REPO_URL}
             </p>
           </div>
           <a
@@ -212,7 +234,7 @@ export const SoundManager: React.FC<SoundManagerProps> = ({ onSoundSelect, selec
           <div className="flex items-center justify-between">
             <div>
               <p className="text-sm font-medium text-green-800 dark:text-green-200">
-                ✅ Current Selection
+                ✅ S&eacute;lection actuelle
               </p>
               <p className="text-xs text-green-600 dark:text-green-400">
                 {getFilenameFromUrl(selectedSound) ? 
@@ -261,7 +283,7 @@ export const SoundManager: React.FC<SoundManagerProps> = ({ onSoundSelect, selec
             onClick={loadAvailableSounds}
             className="mt-2 text-sm text-red-600 dark:text-red-400 hover:underline"
           >
-            Try again
+            Essayer de nouveau
           </button>
         </div>
       )}
@@ -306,7 +328,7 @@ export const SoundManager: React.FC<SoundManagerProps> = ({ onSoundSelect, selec
                       </p>
                       {selectedSound === `${GITHUB_REPO_URL}/${soundFile}` && (
                         <span className="text-xs bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-300 px-2 py-0.5 rounded-full">
-                          Selected
+                          S&eacute;lectionn&eacute;
                         </span>
                       )}
                     </div>
@@ -339,8 +361,8 @@ export const SoundManager: React.FC<SoundManagerProps> = ({ onSoundSelect, selec
       {!isLoadingSounds && !loadError && availableSounds.length === 0 && (
         <div className="text-center py-8 text-gray-500 dark:text-gray-400">
           <Volume2 className="h-8 w-8 mx-auto mb-2 opacity-50" />
-          <p className="text-sm">No sounds found in repository</p>
-          <p className="text-xs">Make sure your GitHub repository contains audio files</p>
+          <p className="text-sm">Pas de sons disponibles dans ce r&eacute;pertoire</p>
+          <p className="text-xs">Assurez-vous que votre d&eacute;p&ocirc;t GitHub contient des fichiers audio</p>
         </div>
       )}
     </div>

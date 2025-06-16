@@ -111,7 +111,7 @@ export const SceneEditor: React.FC<SceneEditorProps> = ({ sceneId }) => {
         height: Math.round(height),
         shape: selectedTool as 'rectangle' | 'circle',
         properties: {
-          name: `Object ${currentScene.interactiveObjects.length + 1}`,
+          name: `Objet ${currentScene.interactiveObjects.length + 1}`,
           actionType: 'message',
           dialogText: 'Hello! This is an interactive object.',
         },
@@ -236,7 +236,7 @@ export const SceneEditor: React.FC<SceneEditorProps> = ({ sceneId }) => {
     return (
       <div className="flex-1 flex items-center justify-center">
         <div className="text-center">
-          <p className="text-gray-500 dark:text-gray-400">No scene selected</p>
+          <p className="text-gray-500 dark:text-gray-400">Aucune scène sélectionnée</p>
         </div>
       </div>
     );
@@ -433,7 +433,7 @@ export const SceneEditor: React.FC<SceneEditorProps> = ({ sceneId }) => {
                 <div className="text-center">
                   <Plus className="h-12 w-12 text-gray-300 dark:text-gray-600 mx-auto mb-4" />
                   <p className="text-gray-400 dark:text-gray-500">
-                    Select a tool and click to add interactive objects
+                    S &eacute;lectionnez un outil et cliquez pour ajouter des objets interactifs
                   </p>
                 </div>
               </div>
@@ -443,7 +443,7 @@ export const SceneEditor: React.FC<SceneEditorProps> = ({ sceneId }) => {
               <div className="absolute inset-0 bg-black/10 flex items-center justify-center">
                 <div className="bg-white dark:bg-gray-800 p-4 rounded-lg shadow-lg">
                   <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-primary-500 mx-auto mb-2"></div>
-                  <p className="text-sm text-gray-600 dark:text-gray-300">Creating object...</p>
+                  <p className="text-sm text-gray-600 dark:text-gray-300">Objet en cours de cr &eacute;ation...</p>
                 </div>
               </div>
             )}
@@ -477,10 +477,10 @@ export const SceneEditor: React.FC<SceneEditorProps> = ({ sceneId }) => {
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
           <div className="bg-white dark:bg-gray-800 rounded-lg p-6 max-w-sm w-full mx-4">
             <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">
-              Delete Object
+              Supprimer l'objet
             </h3>
             <p className="text-gray-600 dark:text-gray-300 mb-6">
-              Are you sure you want to delete this object? This action cannot be undone.
+              &ecirc;tes-vous s&ucirc;r de vouloir supprimer cet objet ? Cette action ne peut pas &ecirc;tre annul&eacute;e.
             </p>
             <div className="flex justify-end space-x-3">
               <button
@@ -601,7 +601,7 @@ const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({ objectId,
     <div className="space-y-4 max-h-full overflow-y-auto">
       <div className="flex items-center justify-between">
         <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
-          Object Properties
+          Propri&eacute;t&eacute;s de l'objet
         </h3>
         <div className="flex items-center space-x-2">
           <button
@@ -623,7 +623,7 @@ const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({ objectId,
       <div className="bg-purple-50 dark:bg-purple-900/20 p-3 rounded-lg">
         <div className="flex items-center justify-between mb-2">
           <label className="text-sm font-medium text-purple-700 dark:text-purple-300">
-            Object ID
+            ID de l'objet
           </label>
           <button
             onClick={() => copyToClipboard(obj.id, 'full')}
@@ -637,14 +637,14 @@ const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({ objectId,
           {obj.id}
         </div>
         <p className="text-xs text-purple-600 dark:text-purple-400 mt-1">
-          Use this ID to reference this object in conditions or actions
+          Utilisez cet ID pour r&eacute;f&eacute;rencer cet objet dans les conditions ou les actions
         </p>
       </div>
 
       {currentScene?.interactiveObjects && currentScene.interactiveObjects.length > 1 && (
         <div className="bg-blue-50 dark:bg-blue-900/20 p-3 rounded-lg">
           <h4 className="text-sm font-medium text-blue-700 dark:text-blue-300 mb-2">
-            Available Objects in this Scene
+            Objets disponibles dans cette scène
           </h4>
           <div className="space-y-1 max-h-32 overflow-y-auto">
             {currentScene?.interactiveObjects
@@ -675,7 +675,7 @@ const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({ objectId,
       <div className="space-y-3">
         <div>
           <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-            Name
+            Nom de l'objet
           </label>
           <input
             type="text"
@@ -688,7 +688,7 @@ const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({ objectId,
 
         <div>
           <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-            Action Type
+            Type d'action
           </label>
           <select
             value={localProperties?.actionType || 'message'}
@@ -696,13 +696,13 @@ const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({ objectId,
             onBlur={handleBlur}
             className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
           >
-            <option value="message">Display a message</option>
-            <option value="collect">Collect an object</option>
-            <option value="scene_change">Change scene</option>
-            <option value="dialog">Display a dialog</option>
-            <option value="password">Check a password</option>
-            <option value="use_item">Use an item</option>
-            <option value="sequence">Sequence of objects</option>
+            <option value="message">Afficher un message</option>
+            <option value="collect">Collecter un objet</option>
+            <option value="scene_change">Changer de scène</option>
+            <option value="dialog">Afficher un dialogue</option>
+            <option value="password">Tester un mot-de-passe</option>
+            <option value="use_item">Utiliser un objet</option>
+            <option value="sequence">S&eacute;quence d'objets</option>
             <option value="switch">Switch</option>
           </select>
         </div>
@@ -721,10 +721,10 @@ const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({ objectId,
             htmlFor="deleteWhenComplete" 
             className="ml-2 block text-sm text-gray-700 dark:text-gray-300"
           >
-            Delete when complete
+            Supprimer l'objet lorsque l'action est compl&eacute;t&eacute;e
             {localProperties?.actionType === 'password' && (
               <span className="ml-1 text-xs text-primary-600 dark:text-primary-400">
-                (Recommended for password objects)
+                (Recommand&eacute; pour les actions de mot de passe)
               </span>
             )}
           </label>
@@ -749,7 +749,7 @@ const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({ objectId,
           <>
             <div>
               <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                Password
+                Mot-de-Passe
               </label>
               <input
                 type="text"
@@ -762,7 +762,7 @@ const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({ objectId,
             </div>
             <div>
               <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                Input Prompt
+                Invitation &agrave; saisir
               </label>
               <input
                 type="text"
@@ -775,7 +775,7 @@ const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({ objectId,
             </div>
             <div>
               <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                Success Message
+                Message de Succ&egrave;s
               </label>
               <input
                 type="text"
@@ -788,7 +788,7 @@ const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({ objectId,
             </div>
             <div>
               <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                Failure Message
+                Message d'&eacute;chec
               </label>
               <input
                 type="text"
@@ -806,7 +806,7 @@ const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({ objectId,
           <>
             <div>
               <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                Required Item (ID)
+                Objet requis (ID)
               </label>
               <input
                 type="text"
@@ -825,11 +825,11 @@ const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({ objectId,
                 onBlur={handleBlur}
                 className="mr-2"
               />
-              <span className="text-sm text-gray-700 dark:text-gray-300">Consume the item after use</span>
+              <span className="text-sm text-gray-700 dark:text-gray-300">Consumer l'objet utilisé</span>
             </div>
             <div>
               <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                Use Item Message
+                Message d'utilisation de l'objet
               </label>
               <input
                 type="text"
@@ -847,7 +847,7 @@ const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({ objectId,
           <>
             <div>
               <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                Sequence ID
+                ID de la S&eacute;quence
               </label>
               <input
                 type="text"
@@ -860,7 +860,7 @@ const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({ objectId,
             </div>
             <div>
               <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                Position in Sequence
+                Position de la S&eacute;quence dans la S&eacute;quence
               </label>
               <input
                 type="number"
@@ -879,32 +879,7 @@ const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({ objectId,
                 onBlur={handleBlur}
                 className="mr-2"
               />
-              <span className="text-sm text-gray-700 dark:text-gray-300">Reset on error</span>
-            </div>
-          </>
-        )}
-
-        {localProperties?.actionType === 'switch' && (
-          <>
-            <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                Affected Objects (JSON)
-              </label>
-              <textarea
-                value={JSON.stringify(localProperties?.affectedObjects || [], null, 2)}
-                onChange={(e) => {
-                  try {
-                    const parsed = JSON.parse(e.target.value);
-                    handlePropertyChange('affectedObjects', parsed);
-                  } catch (err) {
-                    // Invalid JSON, don't update
-                  }
-                }}
-                onBlur={handleBlur}
-                className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent font-mono text-sm"
-                rows={4}
-                placeholder='[{"sceneId": "scene1", "objectId": "obj1", "action": "show"}]'
-              />
+              <span className="text-sm text-gray-700 dark:text-gray-300">R&eacute;initialiser la S&eacute;quence en cas d'erreur</span>
             </div>
           </>
         )}
@@ -913,7 +888,7 @@ const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({ objectId,
           <>
             <div>
               <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                Object ID (optional)
+                ID de l'objet (optionnel)
               </label>
               <input
                 type="text"
@@ -926,7 +901,7 @@ const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({ objectId,
             </div>
             <div>
               <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                Object Description
+                Description de l'objet
               </label>
               <textarea
                 value={localProperties?.description || ''}
@@ -949,7 +924,7 @@ const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({ objectId,
         {localProperties?.actionType === 'scene_change' && (
           <div>
             <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-              Target Scene
+              Sc&egrave;ne cible
             </label>
             <select
               value={localProperties?.targetSceneId || ''}
@@ -957,7 +932,7 @@ const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({ objectId,
               onBlur={handleBlur}
               className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
             >
-              <option value="">Select a scene...</option>
+              <option value="">Selectionnez une sc&egrave;ne...</option>
               {currentGame?.scenes.map((scene) => (
                 <option key={scene.id} value={scene.id}>
                   {scene.name}
@@ -970,10 +945,10 @@ const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({ objectId,
         <div className="border-t border-gray-200 dark:border-gray-700 pt-4">
           <div className="bg-orange-50 dark:bg-orange-900/20 p-3 rounded-lg">
             <h4 className="text-sm font-medium text-orange-700 dark:text-orange-300 mb-3">
-              🔒 Conditional Settings
+              🔒 Paramètres Conditionnels
             </h4>
             <p className="text-xs text-orange-600 dark:text-orange-400 mb-3">
-              Set conditions for this action to be available
+              D&eacute;finissez les conditions pour que cette action soit disponible
             </p>
 
             <div className="space-y-3">
@@ -986,13 +961,13 @@ const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({ objectId,
                     onBlur={handleBlur}
                     className="mr-2"
                   />
-                  <span className="text-sm text-gray-700 dark:text-gray-300">Hidden by default</span>
+                  <span className="text-sm text-gray-700 dark:text-gray-300">Cach&eacute; par d&eacute;faut</span>
                 </label>
               </div>
 
               <div>
                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                  Required Items in Inventory (IDs separated by commas)
+                  Objets requis dans l'inventaire (ID séparés par des virgules)
                 </label>
                 <input
                   type="text"
@@ -1009,7 +984,7 @@ const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({ objectId,
 
               <div>
                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                  Objects that must have been clicked (IDs separated by commas)
+                  Objets qui doivent avoir &eacute;t&eacute; cliqu&eacute;s (ID s&eacute;par&eacute;s par des virgules)
                 </label>
                 <input
                   type="text"
@@ -1026,7 +1001,7 @@ const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({ objectId,
 
               <div>
                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                  Switches that must be activated (IDs separated by commas)
+                  Interrupteurs qui doivent &ecirc;tre activ&eacute;s (ID s&eacute;par&eacute;s par des virgules)
                 </label>
                 <input
                   type="text"
@@ -1065,10 +1040,10 @@ const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({ objectId,
         <div className="border-t border-gray-200 dark:border-gray-700 pt-4">
           <div className="bg-blue-50 dark:bg-blue-900/20 p-3 rounded-lg">
             <h4 className="text-sm font-medium text-blue-700 dark:text-blue-300 mb-3">
-              🔊 Sound Settings
+              🔊 R&eacute;glages sonores
             </h4>
             <p className="text-xs text-blue-600 dark:text-blue-400 mb-3">
-              Add audio feedback for different actions
+              Ajouter un retour audio pour différentes actions
             </p>
 
             <div className="space-y-4">
@@ -1123,7 +1098,7 @@ const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({ objectId,
             className="flex items-center space-x-2 text-sm text-gray-600 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200 transition-colors"
           >
             <Settings className="h-4 w-4" />
-            <span>Advanced Settings</span>
+            <span>R&eacute;glages avanc&eacute;s</span>
           </button>
 
           {showAdvanced && (
@@ -1156,7 +1131,7 @@ const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({ objectId,
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                    Width
+                    Largeur
                   </label>
                   <input
                     type="number"
@@ -1167,7 +1142,7 @@ const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({ objectId,
                 </div>
                 <div>
                   <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                    Height
+                    Hauteur
                   </label>
                   <input
                     type="number"
@@ -1185,13 +1160,13 @@ const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({ objectId,
         <div className="border-t border-gray-200 dark:border-gray-700 pt-4">
           <div className="bg-green-50 dark:bg-green-900/20 p-3 rounded-lg">
             <h4 className="text-sm font-medium text-green-700 dark:text-green-300 mb-3">
-              🎨 Sprite Settings
+              🎨 Param&egrave;tres du Sprite
             </h4>
             
             <div className="space-y-3">
               <div>
                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                  Sprite URL
+                  URL du Sprite
                 </label>
                 <input
                   type="text"
@@ -1249,12 +1224,12 @@ const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({ objectId,
                 <Trash2 className="h-6 w-6 text-red-600 dark:text-red-400" />
               </div>
               <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
-                Delete Object
+                Supprimer l'objet
               </h3>
             </div>
             
             <p className="text-gray-600 dark:text-gray-300 mb-6">
-              Are you sure you want to delete "{obj.properties.name}"? This action cannot be undone.
+              &#234;tes-vous s&#251;r de vouloir supprimer "{obj.properties.name}" ? Cette action ne peut pas &#234;tre annul&#233;e.
             </p>
             
             <div className="flex items-center space-x-3">
@@ -1262,13 +1237,13 @@ const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({ objectId,
                 onClick={handleConfirmDelete}
                 className="flex-1 px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors"
               >
-                Delete Object
+                Supprimer l'objet
               </button>
               <button
                 onClick={() => setShowDeleteConfirm(false)}
                 className="px-4 py-2 text-gray-600 dark:text-gray-300 hover:text-gray-800 dark:hover:text-white transition-colors"
               >
-                Cancel
+                Annuler
               </button>
             </div>
           </div>
