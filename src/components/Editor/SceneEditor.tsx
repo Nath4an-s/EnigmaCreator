@@ -3,12 +3,14 @@ import { Plus, Square, Circle, MousePointer, Save, Eye, Trash2, Settings, Copy, 
 import { useGameStore } from '../../stores/gameStore';
 import { InteractiveObject } from '../../types';
 import { SoundManager } from './SoundManager';
+import { useNavigate } from 'react-router-dom';
 
 interface SceneEditorProps {
   sceneId: string;
 }
 
 export const SceneEditor: React.FC<SceneEditorProps> = ({ sceneId }) => {
+  const navigate = useNavigate();
   const { currentScene, addInteractiveObject, updateInteractiveObject, deleteInteractiveObject, error, clearError } = useGameStore();
   const [selectedTool, setSelectedTool] = useState<'select' | 'rectangle' | 'circle' | 'drag'>('select');
   const [selectedObject, setSelectedObject] = useState<string | null>(null);
@@ -237,6 +239,17 @@ export const SceneEditor: React.FC<SceneEditorProps> = ({ sceneId }) => {
     setSelectedObject(null);
   };
 
+  const handlePreview = () => {
+    if (currentScene) {
+      navigate(`/play/${currentScene.gameId}`, { 
+        state: { 
+          from: 'editor',
+          startSceneId: currentScene.id 
+        } 
+      });
+    }
+  };
+
   if (!currentScene) {
     return (
       <div className="flex-1 flex items-center justify-center">
@@ -316,18 +329,6 @@ export const SceneEditor: React.FC<SceneEditorProps> = ({ sceneId }) => {
               </button>
             </div>
 
-            <button
-              onClick={() => setShowObjectIds(!showObjectIds)}
-              className={`px-3 py-1.5 text-sm rounded-lg transition-colors ${
-                showObjectIds
-                  ? 'bg-purple-600 text-white'
-                  : 'bg-gray-200 dark:bg-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-300 dark:hover:bg-gray-500'
-              }`}
-              title="Show/Hide object IDs"
-            >
-              IDs
-            </button>
-
             <div className="flex items-center space-x-2">
               <button
                 disabled={isCreatingObject}
@@ -339,6 +340,7 @@ export const SceneEditor: React.FC<SceneEditorProps> = ({ sceneId }) => {
               <button
                 disabled={isCreatingObject}
                 className="px-3 py-1.5 text-sm bg-accent-600 text-white rounded-lg hover:bg-accent-700 transition-colors disabled:opacity-50"
+                onClick={handlePreview}
               >
                 <Eye className="h-4 w-4 inline mr-1" />
                 Preview
@@ -411,11 +413,6 @@ export const SceneEditor: React.FC<SceneEditorProps> = ({ sceneId }) => {
                   <div className="absolute -bottom-6 left-0 text-xs bg-gray-600 text-white px-2 py-1 rounded text-nowrap">
                     {obj.properties.actionType}
                   </div>
-                  {showObjectIds && (
-                    <div className="absolute -right-2 -top-2 text-xs bg-purple-600 text-white px-2 py-1 rounded text-nowrap font-mono">
-                      {obj.id.slice(-8)}
-                    </div>
-                  )}
                 </div>
               );
             })}
