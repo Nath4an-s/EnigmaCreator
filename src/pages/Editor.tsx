@@ -301,7 +301,7 @@ export const Editor: React.FC = () => {
       <div className="min-h-screen bg-gray-50 dark:bg-gray-900 flex items-center justify-center">
         <div className="text-center">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-500 mx-auto mb-4"></div>
-          <p className="text-gray-600 dark:text-gray-300">Loading game...</p>
+          <p className="text-gray-600 dark:text-gray-300">Jeu en chargement...</p>
         </div>
       </div>
     );
@@ -318,7 +318,7 @@ export const Editor: React.FC = () => {
             onClick={() => navigate('/dashboard')}
             className="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors"
           >
-            Back to Dashboard
+            Retour au dashboard
           </button>
         </div>
       </div>
@@ -352,7 +352,7 @@ export const Editor: React.FC = () => {
               className="flex items-center gap-1 px-3 py-1.5 text-secondary-600 dark:text-secondary-400 hover:bg-secondary-50 dark:hover:bg-secondary-900/20 rounded-lg transition-colors"
             >
               <Eye className="h-4 w-4" />
-              <span>Test Play</span>
+              <span>Tester le jeu</span>
             </button>
             <button
               onClick={handlePublish}
@@ -381,7 +381,7 @@ export const Editor: React.FC = () => {
             <div className="flex items-center justify-between">
               <h3 className="font-semibold text-gray-900 dark:text-white flex items-center">
                 <Layers className="h-4 w-4 mr-2" />
-                Scenes
+                Sc&egrave;nes
               </h3>
               <button
                 onClick={() => setShowCreateSceneModal(true)}
@@ -400,7 +400,7 @@ export const Editor: React.FC = () => {
               <div className="text-center py-8">
                 <Image className="h-12 w-12 text-gray-300 dark:text-gray-600 mx-auto mb-2" />
                 <p className="text-gray-500 dark:text-gray-400 text-sm mb-4">
-                  No scenes yet
+                  Pas de sc&egrave;nes cr&eacute;&eacute;es pour ce jeu.
                 </p>
                 <button
                   onClick={() => setShowCreateSceneModal(true)}
@@ -452,7 +452,7 @@ export const Editor: React.FC = () => {
                   <div className="flex-1 text-left px-2">
                     <div className="font-medium">{scene.name}</div>
                     <div className="text-sm opacity-75">
-                      {scene.interactiveObjects.length} objects
+                      {scene.interactiveObjects.length} objets
                     </div>
                   </div>
                   <div className="flex space-x-2">
@@ -495,7 +495,7 @@ export const Editor: React.FC = () => {
             >
               <div className="flex items-center">
                 <Settings className="h-4 w-4 mr-2" />
-                <span className="font-medium">Game Settings</span>
+                <span className="font-medium">Param&egrave;tres du jeu</span>
               </div>
               {isSettingsExpanded ? (
                 <ChevronDown className="h-4 w-4" />
@@ -510,7 +510,7 @@ export const Editor: React.FC = () => {
                 <div className="p-4 space-y-3">
                   <div>
                     <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                      Title
+                      Titre
                     </label>
                     <input
                       type="text"
@@ -552,10 +552,10 @@ export const Editor: React.FC = () => {
               <div className="text-center">
                 <Image className="h-16 w-16 text-gray-300 dark:text-gray-600 mx-auto mb-4" />
                 <h3 className="text-lg font-medium text-gray-900 dark:text-white mb-2">
-                  No Scene Selected
+                  Aucun sc&egrave;ne s&eacute;lectionn&eacute;e
                 </h3>
                 <p className="text-gray-600 dark:text-gray-400 mb-6">
-                  Create or select a scene to start editing your game.
+                  Cr&eacute;ez ou s&eacute;lectionnez une sc&egrave;ne pour commencer &agrave; &eacute;diter votre jeu.
                 </p>
                 <button
                   onClick={() => setShowCreateSceneModal(true)}
@@ -574,12 +574,12 @@ export const Editor: React.FC = () => {
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
           <div className="bg-white dark:bg-gray-800 rounded-xl shadow-xl max-w-md w-full p-6 animate-bounce-in">
             <h3 className="text-xl font-semibold text-gray-900 dark:text-white mb-4">
-              Create New Scene
+              Cr&eacute;er une Sc&egrave;ne
             </h3>
             <form onSubmit={handleCreateScene} className="space-y-4">
                 <div>
                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                  Scene Name *
+                  Nom de la sc&egrave;ne *
                 </label>
                 <input
                   type="text"
@@ -597,7 +597,7 @@ export const Editor: React.FC = () => {
                 </div>
               <div>
                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                  Background Image
+                  Image de fond
                 </label>
                 <div
                   className={`mt-1 flex justify-center px-6 pt-5 pb-6 border-2 border-dashed rounded-lg ${
@@ -652,11 +652,11 @@ export const Editor: React.FC = () => {
                         <p className="pl-1">or drag and drop</p>
                       </div>
                       <p className="text-xs text-gray-500 dark:text-gray-400">
-                        PNG, JPG, GIF up to 10MB
+                        PNG, JPG, GIF jusqu'&agrave; 10MB
                       </p>
                       {selectedFile && (
                         <p className="text-sm text-primary-600 dark:text-primary-400">
-                          Selected: {selectedFile.name}
+                          S&eacute;lectionn&eacute;: {selectedFile.name}
                         </p>
                       )}
                     </div>
@@ -696,7 +696,7 @@ export const Editor: React.FC = () => {
                   disabled={isCreatingScene}
                   className="px-4 py-2 text-gray-600 dark:text-gray-300 hover:text-gray-800 dark:hover:text-white transition-colors disabled:opacity-50"
                 >
-                  Cancel
+                  Annuler
                 </button>
               </div>
             </form>
@@ -713,14 +713,14 @@ export const Editor: React.FC = () => {
                 <AlertTriangle className="h-6 w-6 text-yellow-600 dark:text-yellow-400" />
               </div>
               <h3 className="text-xl font-semibold text-gray-900 dark:text-white">
-                Edit Scene
+                Editer la sc&egrave;ne
               </h3>
             </div>
 
             <form onSubmit={handleEditScene} className="space-y-4">
               <div>
                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                  Scene Name *
+                  Nom de la sc&egrave;ne *
                 </label>
                 <input
                   type="text"
@@ -743,7 +743,7 @@ export const Editor: React.FC = () => {
                   type="submit"
                   className="flex-1 px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors"
                 >
-                  Update Scene
+                  Mettre &agrave; jour la sc&egrave;ne
                 </button>
                 <button
                   type="button"
@@ -771,11 +771,11 @@ export const Editor: React.FC = () => {
                 <AlertTriangle className="h-6 w-6 text-red-600 dark:text-red-400" />
               </div>
               <h3 className="text-xl font-semibold text-gray-900 dark:text-white">
-                Delete Scene
+                Supprimer la sc&egrave;ne
               </h3>
             </div>
             <p className="text-gray-600 dark:text-gray-400 mb-6">
-              Are you sure you want to delete this scene? This action cannot be undone.
+              Etes-vous sur de vouloir supprimer cette sc&egrave;ne ? Cette action ne peut pas etre annul&eacute;e.
             </p>
             <div className="flex items-center space-x-3 pt-4">
               <button
@@ -788,7 +788,7 @@ export const Editor: React.FC = () => {
                 }}
                 className="flex-1 px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors"
               >
-                Delete
+                Supprimer
               </button>
               <button
                 onClick={() => {
@@ -797,7 +797,7 @@ export const Editor: React.FC = () => {
                 }}
                 className="px-4 py-2 text-gray-600 dark:text-gray-300 hover:text-gray-800 dark:hover:text-white transition-colors"
               >
-                Cancel
+                Annuler
               </button>
             </div>
           </div>
@@ -825,7 +825,7 @@ export const Editor: React.FC = () => {
             {currentGame?.scenes.length === 0 && (
               <div className="bg-yellow-50 dark:bg-yellow-900/20 p-4 rounded-lg mb-6">
                 <p className="text-yellow-800 dark:text-yellow-200 text-sm">
-                  ⚠️ Your game needs at least one scene before publishing.
+                  ⚠️ Votre jeu a besoin d'au moins une sc&egrave;ne avant de &ecirc;tre publi&eacute;.
                 </p>
               </div>
             )}
@@ -842,7 +842,7 @@ export const Editor: React.FC = () => {
                 onClick={() => setShowUpdateModal(false)}
                 className="px-4 py-2 text-gray-600 dark:text-gray-300 hover:text-gray-800 dark:hover:text-white transition-colors"
               >
-                Cancel
+                Annuler
               </button>
             </div>
           </div>

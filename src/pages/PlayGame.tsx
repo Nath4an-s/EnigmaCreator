@@ -90,7 +90,7 @@ export const PlayGame: React.FC = () => {
       <div className="min-h-screen bg-gray-900 flex items-center justify-center">
         <div className="text-center">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-500 mx-auto mb-4"></div>
-          <p className="text-white">Loading game...</p>
+          <p className="text-white">Chargement des jeux...</p>
         </div>
       </div>
     );
@@ -128,12 +128,12 @@ export const PlayGame: React.FC = () => {
     return (
       <div className="min-h-screen bg-gray-900 flex items-center justify-center">
         <div className="text-center">
-          <p className="text-white text-xl mb-4">Game not found</p>
+          <p className="text-white text-xl mb-4">Jeu introuvable</p>
           <button
             onClick={() => isFromDashboard ? navigate('/dashboard') : navigate('/games')}
             className="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors"
           >
-            Back to {isFromDashboard ? 'Dashboard' : 'Games'}
+            Retour au {isFromDashboard ? 'Tableau de bord' : 'Jeux'}
           </button>
         </div>
       </div>

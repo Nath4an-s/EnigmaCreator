@@ -15,14 +15,14 @@ export const Home: React.FC = () => {
           <div className="text-center space-y-8">
             <div className="animate-bounce-in">
               <h1 className="text-5xl md:text-7xl font-bold text-white mb-6 leading-tight">
-                Create Interactive
+                Créez Interactif
                 <span className="block bg-gradient-to-r from-yellow-300 to-orange-300 bg-clip-text text-transparent">
-                  Point & Click Adventures
+                  Aventures Point & Click
                 </span>
               </h1>
               <p className="text-xl md:text-2xl text-blue-100 max-w-3xl mx-auto leading-relaxed">
-                Build condition-based puzzle games with our visual editor. 
-                Design scenes, create interactive objects, and craft engaging storylines.
+                Cr&eacute;ez des jeux de puzzle bas&eacute;s sur des conditions avec notre &eacute;diteur visuel. 
+                Concevez des sc&egrave;nes, cr&eacute;ez des objets interactifs et cr&eacute;ez des intrigues captivantes.
               </p>
             </div>
             
@@ -38,12 +38,12 @@ export const Home: React.FC = () => {
                 to="/games"
                 className="px-8 py-4 border-2 border-white text-white font-semibold rounded-xl hover:bg-white hover:text-blue-700 transition-colors"
               >
-                Play Games
+                Jouer aux jeux
               </Link>
             </div>
             
             <div className="text-blue-200 text-sm">
-              A student project by INSA Centre Val de Loire
+              Un projet par des &eacute;tudiants de l'INSA Centre Val de Loire
             </div>
           </div>
         </div>
@@ -62,10 +62,10 @@ export const Home: React.FC = () => {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-16">
             <h2 className="text-4xl font-bold text-gray-900 dark:text-white mb-4">
-              Condition-Based Game Creation
+              Cr&eacute;ation de jeux bas&eacute;s sur des conditions
             </h2>
             <p className="text-xl text-gray-600 dark:text-gray-300 max-w-2xl mx-auto">
-              Create complex interactive stories where every action has consequences and unlocks new possibilities
+              Cr&eacute;ez des histoires interactives complexes o&ugrave; chaque action a des cons&eacute;quences et d&eacute;bloque de nouvelles possibilit&eacute;s
             </p>
           </div>
           
@@ -73,38 +73,38 @@ export const Home: React.FC = () => {
             {[
               {
                 icon: <Puzzle className="h-8 w-8" />,
-                title: 'Scene Editor',
-                description: 'Create scenes with fixed background images and add interactive clickable objects with drag-and-drop simplicity.',
+                title: 'Éditeur de scène',
+                description: 'Créez des scènes avec des images de fond fixes et ajoutez des objets interactifs cliquables avec une simplicité de drag-and-drop.',
                 color: 'blue',
               },
               {
                 icon: <Lock className="h-8 w-8" />,
-                title: 'Condition System',
-                description: 'Set up password locks, item combinations, and sequential puzzles that unlock new areas and content.',
+                title: 'Système de conditions',
+                description: 'Configurez des serrures à mots de passe, des combinaisons d\'objets et des puzzles séquentiels qui débloquent de nouveaux domaines et du contenu.',
                 color: 'orange',
               },
               {
                 icon: <Key className="h-8 w-8" />,
-                title: 'Object Interactions',
-                description: 'Use items on other objects, activate switches across different zones, and create complex puzzle chains.',
+                title: 'Interactions d\'objets',
+                description: 'Utilisez des objets sur d\'autres objets, activez des interrupteurs dans des zones différentes et créez des chaînes de puzzles complexes.',
                 color: 'green',
               },
               {
                 icon: <FileText className="h-8 w-8" />,
-                title: 'Text & Dialogue',
-                description: 'Add pop-up text bubbles, create dialogue trees with multiple choice responses and branching stories.',
+                title: 'Texte & Dialogue',
+                description: 'Ajoutez des bulles de texte contextuelles, créez des arbres de dialogue avec des réponses multiples et des histoires ramifiées.',
                 color: 'purple',
               },
               {
                 icon: <Gamepad2 className="h-8 w-8" />,
-                title: 'Player Inventory',
-                description: 'Manage player items, currency system, health/lives, and track game progress with persistent status.',
+                title: 'Inventaire du joueur',
+                description: 'Gérez les objets du joueur, le système de monnaie, la santé/les vies et suivez la progression du jeu avec un statut persistant.',
                 color: 'red',
               },
               {
                 icon: <Save className="h-8 w-8" />,
-                title: 'Auto-Save System',
-                description: 'Built-in save functionality ensures players never lose progress in your complex adventure games.',
+                title: 'Système d\'enregistrement automatique',
+                description: 'Le système d\'enregistrement intégré assure que les joueurs ne perdent jamais de progrès dans vos jeux d\'aventure complexes.',
                 color: 'indigo',
               },
             ].map((feature, index) => (
@@ -132,37 +132,37 @@ export const Home: React.FC = () => {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-16">
             <h2 className="text-3xl font-bold text-gray-900 dark:text-white mb-4">
-              What You Can Create
+              Ce Que Vous Pouvez Créer
             </h2>
           </div>
           
           <div className="grid grid-cols-1 md:grid-cols-2 gap-12 items-center">
             <div className="space-y-6">
-              <h3 className="text-2xl font-bold text-gray-900 dark:text-white">Interactive Puzzle Mechanics</h3>
+              <h3 className="text-2xl font-bold text-gray-900 dark:text-white">Mécaniques de puzzle interactives</h3>
               <ul className="space-y-4 text-gray-600 dark:text-gray-300">
                 <li className="flex items-start">
                   <span className="flex-shrink-0 w-2 h-2 bg-blue-500 rounded-full mt-2 mr-3"></span>
-                  Password-protected doors, chests, and secret areas
+                  Portes, coffres et zones secrètes protégés par mot de passe
                 </li>
                 <li className="flex items-start">
                   <span className="flex-shrink-0 w-2 h-2 bg-orange-500 rounded-full mt-2 mr-3"></span>
-                  Sequential clicking puzzles that unlock rewards
+                  Puzzles de clics séquentiels qui débloquent des récompenses
                 </li>
                 <li className="flex items-start">
                   <span className="flex-shrink-0 w-2 h-2 bg-green-500 rounded-full mt-2 mr-3"></span>
-                  Item combination system (keys, tools, ingredients)
+                  Système de combinaison d'objets (clés, outils, ingrédients)
                 </li>
                 <li className="flex items-start">
                   <span className="flex-shrink-0 w-2 h-2 bg-purple-500 rounded-full mt-2 mr-3"></span>
-                  Multi-zone switch activation challenges
+                  Défis d'activation de commutateurs multi-zones
                 </li>
                 <li className="flex items-start">
                   <span className="flex-shrink-0 w-2 h-2 bg-red-500 rounded-full mt-2 mr-3"></span>
-                  Economic systems with money and shops
+                  Systèmes économiques avec argent et magasins
                 </li>
                 <li className="flex items-start">
                   <span className="flex-shrink-0 w-2 h-2 bg-indigo-500 rounded-full mt-2 mr-3"></span>
-                  Failure consequences and life systems
+                  Cons&eacute;quences d'&eacute;chec et syst&egrave;mes de vie
                 </li>
               </ul>
             </div>
@@ -172,19 +172,19 @@ export const Home: React.FC = () => {
                 <div className="bg-white dark:bg-gray-800 p-4 rounded-lg shadow-sm">
                   <div className="flex items-center mb-2">
                     <Lock className="h-5 w-5 text-blue-500 mr-2" />
-                    <span className="font-semibold">Scene Navigation</span>
+                    <span className="font-semibold">Navigation entre les sc&egrave;nes</span>
                   </div>
                   <p className="text-sm text-gray-600 dark:text-gray-300">
-                    Connect scenes with clickable arrows and conditional transitions
+                    Connectez des sc&egrave;nes avec des fl&egrave;ches cliquables et des transitions conditionnelles
                   </p>
                 </div>
                 <div className="bg-white dark:bg-gray-800 p-4 rounded-lg shadow-sm">
                   <div className="flex items-center mb-2">
                     <FileText className="h-5 w-5 text-green-500 mr-2" />
-                    <span className="font-semibold">Rich Storytelling</span>
+                    <span className="font-semibold">R&eacute;cits enrichis</span>
                   </div>
                   <p className="text-sm text-gray-600 dark:text-gray-300">
-                    Create immersive narratives with text bubbles and dialogue choices
+                    Créez des récits immersifs avec des bulles de texte et des choix de dialogue
                   </p>
                 </div>
                 <div className="bg-white dark:bg-gray-800 p-4 rounded-lg shadow-sm">
@@ -193,7 +193,7 @@ export const Home: React.FC = () => {
                     <span className="font-semibold">Real-time Testing</span>
                   </div>
                   <p className="text-sm text-gray-600 dark:text-gray-300">
-                    Play-test your game instantly as you build it
+                    Testez votre jeu en direct &agrave; mesure que vous le construisez
                   </p>
                 </div>
               </div>
@@ -207,11 +207,11 @@ export const Home: React.FC = () => {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-12">
             <h2 className="text-3xl font-bold text-gray-900 dark:text-white mb-4">
-              Built for Learning & Creativity
+              Conçu pour l'apprentissage et la créativité
             </h2>
             <p className="text-lg text-gray-600 dark:text-gray-300 max-w-2xl mx-auto">
-              This project was developed as part of our studies at INSA Centre Val de Loire, 
-              focusing on web-based game development and interactive media creation.
+              Ce projet a été développé dans le cadre de nos études à l'INSA Centre Val de Loire, 
+              en mettant l'accent sur le développement de jeux web et la création de médias interactifs.
             </p>
           </div>
           
@@ -220,9 +220,9 @@ export const Home: React.FC = () => {
               <div className="w-16 h-16 bg-blue-100 dark:bg-blue-900/20 rounded-full flex items-center justify-center mx-auto">
                 <Users className="h-8 w-8 text-blue-600 dark:text-blue-400" />
               </div>
-              <h3 className="text-xl font-semibold text-gray-900 dark:text-white">Student Project</h3>
+              <h3 className="text-xl font-semibold text-gray-900 dark:text-white">Projet &eacute;tudiant</h3>
               <p className="text-gray-600 dark:text-gray-300">
-                Developed by engineering students to explore interactive media and game development
+                D&eacute;velopp&eacute; par des &eacute;tudiants en ing&eacute;nierie pour explorer les m&eacute;dias interactifs et le d&eacute;veloppement de jeux
               </p>
             </div>
             
@@ -230,9 +230,9 @@ export const Home: React.FC = () => {
               <div className="w-16 h-16 bg-orange-100 dark:bg-orange-900/20 rounded-full flex items-center justify-center mx-auto">
                 <Lightbulb className="h-8 w-8 text-orange-600 dark:text-orange-400" />
               </div>
-              <h3 className="text-xl font-semibold text-gray-900 dark:text-white">Learning Focus</h3>
+              <h3 className="text-xl font-semibold text-gray-900 dark:text-white">Accent sur l'apprentissage</h3>
               <p className="text-gray-600 dark:text-gray-300">
-                Emphasis on database design, web technologies, and user experience design
+                Accent sur la conception de base de donn&eacute;es, les technologies web et la conception d'exp&eacute;rience utilisateur
               </p>
             </div>
             
@@ -242,7 +242,7 @@ export const Home: React.FC = () => {
               </div>
               <h3 className="text-xl font-semibold text-gray-900 dark:text-white">Open Source</h3>
               <p className="text-gray-600 dark:text-gray-300">
-                Built with modern web technologies and available for educational purposes
+                Construit avec des technologies web modernes et disponible à des fins éducatives
               </p>
             </div>
           </div>
@@ -253,11 +253,11 @@ export const Home: React.FC = () => {
       <section className="py-24 bg-gradient-to-r from-blue-600 to-indigo-700">
         <div className="max-w-4xl mx-auto text-center px-4 sm:px-6 lg:px-8">
           <h2 className="text-4xl md:text-5xl font-bold text-white mb-6">
-            Ready to Create Your Adventure?
+            Prêt à créer votre aventure ?
           </h2>
           <p className="text-xl text-blue-100 mb-8 leading-relaxed">
-            Start building your own condition-based point-and-click game. 
-            Design puzzles, create interactions, and bring your story to life.
+            Commencez &agrave; construire votre propre aventure de point-and-click bas&eacute;e sur des conditions. 
+            Concevez des &eacute;nigmes, cr&eacute;ez des interactions, et faites vivre votre histoire.
           </p>
           <Link
             to={isAuthenticated ? "/dashboard" : "/editor"}

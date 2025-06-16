@@ -114,7 +114,7 @@ export const Dashboard: React.FC = () => {
       <div className="min-h-screen bg-gray-50 dark:bg-gray-900 flex items-center justify-center">
         <div className="text-center">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-500 mx-auto mb-4"></div>
-          <p className="text-gray-600 dark:text-gray-300">Loading your games...</p>
+          <p className="text-gray-600 dark:text-gray-300">Chargement de vos jeux...</p>
         </div>
       </div>
     );
@@ -126,10 +126,10 @@ export const Dashboard: React.FC = () => {
         {/* Header */}
         <div className="mb-8">
           <h1 className="text-3xl font-bold text-gray-900 dark:text-white mb-2">
-            Creator Dashboard
+            Dashboard de {profile?.username}
           </h1>
           <p className="text-gray-600 dark:text-gray-300">
-            Welcome back, {profile?.username}! Manage your games and create new adventures.
+            Bienvenue, {profile?.username}! G&eacute;rez vos jeux, cr&eacute;ez-en de nouveaux et explorez vos statistiques.
           </p>
         </div>
 
@@ -161,7 +161,7 @@ export const Dashboard: React.FC = () => {
                   {userGames.length}
                 </p>
                 <p className="text-gray-600 dark:text-gray-300 text-sm">
-                  Total Games
+                  Nombre de Jeux
                 </p>
               </div>
             </div>
@@ -177,7 +177,7 @@ export const Dashboard: React.FC = () => {
                   {userGames.filter(g => g.published).length}
                 </p>
                 <p className="text-gray-600 dark:text-gray-300 text-sm">
-                  Published
+                  Publi&eacute;s
                 </p>
               </div>
             </div>
@@ -193,7 +193,7 @@ export const Dashboard: React.FC = () => {
                   {userGames.filter(g => !g.published).length}
                 </p>
                 <p className="text-gray-600 dark:text-gray-300 text-sm">
-                  In Progress
+                  En cours
                 </p>
               </div>
             </div>
@@ -209,7 +209,7 @@ export const Dashboard: React.FC = () => {
                   {Math.round(userGames.reduce((acc, game) => acc + game.scenes.length, 0) / Math.max(userGames.length, 1))}
                 </p>
                 <p className="text-gray-600 dark:text-gray-300 text-sm">
-                  Avg. Scenes
+                  Moy. de Sc&egrave;nes
                 </p>
               </div>
             </div>
@@ -238,10 +238,10 @@ export const Dashboard: React.FC = () => {
                 <Play className="h-12 w-12 text-gray-400" />
               </div>
               <h3 className="text-lg font-medium text-gray-900 dark:text-white mb-2">
-                No games yet
+                Aucun jeu pour l'instant
               </h3>
               <p className="text-gray-600 dark:text-gray-300 mb-6">
-                Create your first point-and-click adventure game to get started.
+                Cr&eacute;ez votre premier jeu d'aventure en point-and-click.
               </p>
               <button
                 onClick={() => setShowCreateModal(true)}
@@ -327,12 +327,12 @@ export const Dashboard: React.FC = () => {
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
           <div className="bg-white dark:bg-gray-800 rounded-xl shadow-xl max-w-md w-full p-6 animate-bounce-in">
             <h3 className="text-xl font-semibold text-gray-900 dark:text-white mb-4">
-              Create New Game
+              Cr&eacuteer un nouveau jeu
             </h3>
             <form onSubmit={handleCreateGame} className="space-y-4">
               <div>
                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                  Game Title *
+                  Titre du jeu *
                 </label>
                 <input
                   type="text"
@@ -436,26 +436,25 @@ export const Dashboard: React.FC = () => {
                 <AlertTriangle className="h-6 w-6 text-red-600 dark:text-red-400" />
               </div>
               <h3 className="text-xl font-semibold text-gray-900 dark:text-white">
-                Delete Game
+                Supprimer le jeu
               </h3>
             </div>
             
             <p className="text-gray-600 dark:text-gray-300 mb-6">
-              Are you sure you want to delete <span className="font-medium">{deleteConfirmation.title}</span>? This action cannot be undone and all game data will be permanently lost.
-            </p>
-            
+              &Etes-vous s&uuml;r de vouloir supprimer <span className="font-medium">{deleteConfirmation.title}</span>? Cette action ne peut pas &ecirc;tre annul&eacute;e et toutes les donn&eacute;es du jeu seront perdues d&eacute;finitivement.
+            </p>            
             <div className="flex items-center space-x-3">
               <button
                 onClick={handleConfirmDelete}
                 className="flex-1 px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors"
               >
-                Delete Game
+                Supprimer le jeu
               </button>
               <button
                 onClick={() => setDeleteConfirmation(null)}
                 className="px-4 py-2 text-gray-600 dark:text-gray-300 hover:text-gray-800 dark:hover:text-white transition-colors"
               >
-                Cancel
+                Annuler
               </button>
             </div>
           </div>

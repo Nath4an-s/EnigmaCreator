@@ -35,7 +35,7 @@ export const Games: React.FC = () => {
       <div className="min-h-screen bg-gray-50 dark:bg-gray-900 flex items-center justify-center">
         <div className="text-center">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-500 mx-auto mb-4"></div>
-          <p className="text-gray-600 dark:text-gray-300">Loading games...</p>
+          <p className="text-gray-600 dark:text-gray-300">Chargement des jeux...</p>
         </div>
       </div>
     );
@@ -47,10 +47,10 @@ export const Games: React.FC = () => {
         {/* Header */}
         <div className="text-center mb-12">
           <h1 className="text-4xl font-bold text-gray-900 dark:text-white mb-4">
-            Discover Amazing Games
+            D&eacute;couvrez d'incroyables jeux
           </h1>
           <p className="text-xl text-gray-600 dark:text-gray-300 max-w-2xl mx-auto">
-            Explore a collection of creative point-and-click adventures created by our community
+            Explorez une collection d'aventures point-and-click cr&eacute;atives cr&eacute;&eacute;es par notre communaut&eacute;
           </p>
         </div>
 
@@ -77,16 +77,16 @@ export const Games: React.FC = () => {
               <Play className="h-12 w-12 text-gray-400" />
             </div>
             <h3 className="text-xl font-semibold text-gray-900 dark:text-white mb-2">
-              No Games Published Yet
+              Aucun jeu n'a &eacute;t&eacute; publi&eacute; encore
             </h3>
             <p className="text-gray-600 dark:text-gray-300 mb-8">
-              Be the first to create and publish an amazing point-and-click adventure!
+              Soyez le premier &agrave; cr&eacute;er et &agrave; publier une incroyable aventure en point-and-click !
             </p>
             <button
               onClick={() => navigate('/register')}
               className="px-6 py-3 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors font-medium"
             >
-              Start Creating
+              Commencer &agrave; cr&eacute;er
             </button>
           </div>
         ) : (
@@ -134,7 +134,7 @@ export const Games: React.FC = () => {
                     <div className="flex items-center space-x-4">
                       <div className="flex items-center">
                         <User className="h-4 w-4 mr-1" />
-                        <span>Creator</span>
+                        <span>Cr&eacute;ateur</span>
                       </div>
                       <div className="flex items-center">
                         <Calendar className="h-4 w-4 mr-1" />
@@ -143,7 +143,7 @@ export const Games: React.FC = () => {
                     </div>
                     <div className="flex items-center">
                       <Star className="h-4 w-4 text-accent-500 mr-1" />
-                      <span>New</span>
+                      <span>Nouveau</span>
                     </div>
                   </div>
 
@@ -153,7 +153,7 @@ export const Games: React.FC = () => {
                     className="w-full flex items-center justify-center space-x-2 px-4 py-3 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors font-medium"
                   >
                     <Play className="h-4 w-4" />
-                    <span>Play Game</span>
+                    <span>Jouer au jeu</span>
                   </button>
                 </div>
               </div>
@@ -167,13 +167,13 @@ export const Games: React.FC = () => {
             <div className="bg-gradient-to-r from-primary-600 to-purple-700 rounded-2xl p-8 text-center text-white">
               <h2 className="text-3xl font-bold mb-4">Ready to Create Your Own?</h2>
               <p className="text-primary-100 mb-6 text-lg">
-                Join our community of creators and build amazing point-and-click adventures
+                Rejoignez notre communaut&eacute; de cr&eacute;ateurs et construisez des aventures incroyables en point-and-click
               </p>
               <button
                 onClick={() => navigate('/register')}
                 className="px-8 py-3 bg-accent-500 text-white rounded-lg hover:bg-accent-600 transition-colors font-semibold"
               >
-                Start Creating Free
+                Commencer &agrave; cr&eacute;er gratuitement
               </button>
             </div>
           </div>
