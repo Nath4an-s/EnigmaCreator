@@ -153,6 +153,7 @@ export const RegisterForm: React.FC = () => {
               >
                 <option value="creator">Creator - Build and publish games</option>
                 <option value="player">Player - Play and discover games</option>
+                <option value="admin">Admin - Create account and manage games</option>
               </select>
             </div>
             
