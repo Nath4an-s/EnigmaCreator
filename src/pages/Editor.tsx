@@ -1,6 +1,6 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { ArrowLeft, Plus, Save, Eye, Layers, Settings, Image, AlertCircle, X, Pencil, ChevronDown, ChevronRight } from 'lucide-react';
+import { ArrowLeft, Plus, Save, Eye, Layers, Settings, Image, AlertCircle, X, Pencil, ChevronDown, ChevronRight, AlertTriangle } from 'lucide-react';
 import { useGameStore } from '../stores/gameStore';
 import { useAuthStore } from '../stores/authStore';
 import { SceneEditor } from '../components/Editor/SceneEditor';
@@ -632,12 +632,19 @@ export const Editor: React.FC = () => {
         </div>
       )}
 
+      {/* Edit Scene Modal */}
       {showEditSceneModal && editingScene && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
           <div className="bg-white dark:bg-gray-800 rounded-xl shadow-xl max-w-md w-full p-6 animate-bounce-in">
-            <h3 className="text-xl font-semibold text-gray-900 dark:text-white mb-4">
-              Edit Scene
-            </h3>
+            <div className="flex items-center space-x-3 mb-4">
+              <div className="p-2 bg-yellow-100 dark:bg-yellow-900/20 rounded-lg">
+                <AlertTriangle className="h-6 w-6 text-yellow-600 dark:text-yellow-400" />
+              </div>
+              <h3 className="text-xl font-semibold text-gray-900 dark:text-white">
+                Edit Scene
+              </h3>
+            </div>
+
             <form onSubmit={handleEditScene} className="space-y-4">
               <div>
                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
@@ -683,12 +690,18 @@ export const Editor: React.FC = () => {
         </div>
       )}
 
+      {/* Delete Scene Modal */}
       {showDeleteSceneModal && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
           <div className="bg-white dark:bg-gray-800 rounded-xl shadow-xl max-w-md w-full p-6 animate-bounce-in">
-            <h3 className="text-xl font-semibold text-gray-900 dark:text-white mb-4">
-              Delete Scene
-            </h3>
+            <div className="flex items-center space-x-3 mb-4">
+              <div className="p-2 bg-red-100 dark:bg-red-900/20 rounded-lg">
+                <AlertTriangle className="h-6 w-6 text-red-600 dark:text-red-400" />
+              </div>
+              <h3 className="text-xl font-semibold text-gray-900 dark:text-white">
+                Delete Scene
+              </h3>
+            </div>
             <p className="text-gray-600 dark:text-gray-400 mb-6">
               Are you sure you want to delete this scene? This action cannot be undone.
             </p>
