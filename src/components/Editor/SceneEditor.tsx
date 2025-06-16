@@ -316,18 +316,6 @@ export const SceneEditor: React.FC<SceneEditorProps> = ({ sceneId }) => {
               </button>
             </div>
 
-            <button
-              onClick={() => setShowObjectIds(!showObjectIds)}
-              className={`px-3 py-1.5 text-sm rounded-lg transition-colors ${
-                showObjectIds
-                  ? 'bg-purple-600 text-white'
-                  : 'bg-gray-200 dark:bg-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-300 dark:hover:bg-gray-500'
-              }`}
-              title="Show/Hide object IDs"
-            >
-              IDs
-            </button>
-
             <div className="flex items-center space-x-2">
               <button
                 disabled={isCreatingObject}
@@ -411,11 +399,6 @@ export const SceneEditor: React.FC<SceneEditorProps> = ({ sceneId }) => {
                   <div className="absolute -bottom-6 left-0 text-xs bg-gray-600 text-white px-2 py-1 rounded text-nowrap">
                     {obj.properties.actionType}
                   </div>
-                  {showObjectIds && (
-                    <div className="absolute -right-2 -top-2 text-xs bg-purple-600 text-white px-2 py-1 rounded text-nowrap font-mono">
-                      {obj.id.slice(-8)}
-                    </div>
-                  )}
                 </div>
               );
             })}
