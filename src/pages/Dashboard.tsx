@@ -1,29 +1,59 @@
-import React, { useState, useEffect } from 'react';
-import { Plus, Edit, Play, Trash2, Eye, Settings, Calendar, Clock, AlertCircle, RefreshCw, AlertTriangle } from 'lucide-react';
-import { useAuthStore } from '../stores/authStore';
-import { useGameStore } from '../stores/gameStore';
-import { useNavigate } from 'react-router-dom';
+import React, { useState, useEffect } from "react";
+import {
+  Plus,
+  Edit,
+  Play,
+  Trash2,
+  Eye,
+  Settings,
+  Calendar,
+  Clock,
+  AlertCircle,
+  RefreshCw,
+  AlertTriangle,
+} from "lucide-react";
+import { useAuthStore } from "../stores/authStore";
+import { useGameStore } from "../stores/gameStore";
+import { useNavigate } from "react-router-dom";
 
 export const Dashboard: React.FC = () => {
   const { profile, refreshSession } = useAuthStore();
-  const { games, createGame, deleteGame, loadGames, isLoading, error, clearError, updateGame } = useGameStore();
+  const {
+    games,
+    createGame,
+    deleteGame,
+    loadGames,
+    isLoading,
+    error,
+    clearError,
+    updateGame,
+  } = useGameStore();
   const navigate = useNavigate();
   const [showCreateModal, setShowCreateModal] = useState(false);
-  const [newGameData, setNewGameData] = useState({ title: '', description: '' });
-  const [localError, setLocalError] = useState('');
+  const [newGameData, setNewGameData] = useState({
+    title: "",
+    description: "",
+  });
+  const [localError, setLocalError] = useState("");
   const [isCreatingGame, setIsCreatingGame] = useState(false);
-  const [publishConfirmation, setPublishConfirmation] = useState<{ gameId: string; currentStatus: boolean } | null>(null);
-  const [deleteConfirmation, setDeleteConfirmation] = useState<{ gameId: string; title: string } | null>(null);
+  const [publishConfirmation, setPublishConfirmation] = useState<{
+    gameId: string;
+    currentStatus: boolean;
+  } | null>(null);
+  const [deleteConfirmation, setDeleteConfirmation] = useState<{
+    gameId: string;
+    title: string;
+  } | null>(null);
 
   useEffect(() => {
     const loadData = async () => {
       if (profile) {
         clearError();
-        setLocalError('');
+        setLocalError("");
         await loadGames(profile.id);
       }
     };
-    
+
     loadData();
   }, [profile, loadGames, clearError]);
 
@@ -31,22 +61,26 @@ export const Dashboard: React.FC = () => {
     e.preventDefault();
     if (!profile || !newGameData.title.trim() || isCreatingGame) return;
 
-    setLocalError('');
+    setLocalError("");
     clearError();
     setIsCreatingGame(true);
-    
+
     try {
-      const game = await createGame(newGameData.title.trim(), newGameData.description.trim(), profile.id);
-      
+      const game = await createGame(
+        newGameData.title.trim(),
+        newGameData.description.trim(),
+        profile.id,
+      );
+
       if (game) {
-        setNewGameData({ title: '', description: '' });
+        setNewGameData({ title: "", description: "" });
         setShowCreateModal(false);
         navigate(`/editor/${game.id}`);
       } else {
-        setLocalError('Failed to create game. Please try again.');
+        setLocalError("Failed to create game. Please try again.");
       }
     } catch (err) {
-      setLocalError('Network error. Please check your connection.');
+      setLocalError("Network error. Please check your connection.");
     } finally {
       setIsCreatingGame(false);
     }
@@ -57,7 +91,7 @@ export const Dashboard: React.FC = () => {
   };
 
   const handleRetry = async () => {
-    setLocalError('');
+    setLocalError("");
     clearError();
     await refreshSession();
     if (profile) {
@@ -65,48 +99,69 @@ export const Dashboard: React.FC = () => {
     }
   };
 
-  const handleTogglePublish = async (gameId: string, currentStatus: boolean) => {
+  const handleTogglePublish = async (
+    gameId: string,
+    currentStatus: boolean,
+  ) => {
     setPublishConfirmation({ gameId, currentStatus });
   };
 
   const handleConfirmPublish = async () => {
     if (!publishConfirmation) return;
-    
+
     clearError();
-    setLocalError('');
-    const success = await updateGame(publishConfirmation.gameId, { published: !publishConfirmation.currentStatus });
-    if (!success) {
-      setLocalError(`Failed to ${publishConfirmation.currentStatus ? 'unpublish' : 'publish'} game. Please try again.`);
+    setLocalError("");
+
+    const success = await updateGame(publishConfirmation.gameId, {
+      published: !publishConfirmation.currentStatus,
+    });
+
+    if (success) {
+      // Update the game's published status locally
+      const updatedGames = games.map((game) => {
+        if (game.id === publishConfirmation.gameId) {
+          return { ...game, published: !publishConfirmation.currentStatus };
+        }
+        return game;
+      });
+
+      // Update the games state in the store
+      useGameStore.setState({ games: updatedGames });
+    } else {
+      setLocalError(
+        `Failed to ${publishConfirmation.currentStatus ? "unpublish" : "publish"} game. Please try again.`,
+      );
     }
+
     setPublishConfirmation(null);
   };
 
   const handleConfirmDelete = async () => {
     if (!deleteConfirmation) return;
-    
+
     clearError();
-    setLocalError('');
+    setLocalError("");
     const success = await deleteGame(deleteConfirmation.gameId);
     if (!success) {
-      setLocalError('Failed to delete game. Please try again.');
+      setLocalError("Failed to delete game. Please try again.");
     }
     setDeleteConfirmation(null);
   };
 
-  const userGames = games.filter(game => game.creatorId === profile?.id);
+  const userGames = games.filter((game) => game.creatorId === profile?.id);
   const displayError = error || localError;
 
   useEffect(() => {
     const handleEscape = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && showCreateModal) {
+      if (e.key === "Escape" && showCreateModal) {
         setShowCreateModal(false);
-        setLocalError('');
-        setNewGameData({ title: '', description: '' });
+        setLocalError("");
+        setNewGameData({ title: "", description: "" });
       }
     };
-    
-    window.addEventListener('keydown', handleEscape);
-    return () => window.removeEventListener('keydown', handleEscape);
+
+    window.addEventListener("keydown", handleEscape);
+    return () => window.removeEventListener("keydown", handleEscape);
   }, [showCreateModal]);
 
   if (isLoading) {
@@ -114,7 +169,9 @@ export const Dashboard: React.FC = () => {
       <div className="min-h-screen bg-gray-50 dark:bg-gray-900 flex items-center justify-center">
         <div className="text-center">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-500 mx-auto mb-4"></div>
-          <p className="text-gray-600 dark:text-gray-300">Chargement de vos jeux...</p>
+          <p className="text-gray-600 dark:text-gray-300">
+            Chargement de vos jeux...
+          </p>
         </div>
       </div>
     );
@@ -129,7 +186,8 @@ export const Dashboard: React.FC = () => {
             Dashboard de {profile?.username}
           </h1>
           <p className="text-gray-600 dark:text-gray-300">
-            Bienvenue, {profile?.username}! G&eacute;rez vos jeux, cr&eacute;ez-en de nouveaux et explorez vos statistiques.
+            Bienvenue, {profile?.username}! G&eacute;rez vos jeux,
+            cr&eacute;ez-en de nouveaux et explorez vos statistiques.
           </p>
         </div>
 
@@ -166,7 +224,7 @@ export const Dashboard: React.FC = () => {
               </div>
             </div>
           </div>
-          
+
           <div className="bg-white dark:bg-gray-800 p-6 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700">
             <div className="flex items-center">
               <div className="p-3 bg-secondary-100 dark:bg-secondary-900/20 rounded-lg">
@@ -174,7 +232,7 @@ export const Dashboard: React.FC = () => {
               </div>
               <div className="ml-4">
                 <p className="text-2xl font-semibold text-gray-900 dark:text-white">
-                  {userGames.filter(g => g.published).length}
+                  {userGames.filter((g) => g.published).length}
                 </p>
                 <p className="text-gray-600 dark:text-gray-300 text-sm">
                   Publi&eacute;s
@@ -182,7 +240,7 @@ export const Dashboard: React.FC = () => {
               </div>
             </div>
           </div>
-          
+
           <div className="bg-white dark:bg-gray-800 p-6 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700">
             <div className="flex items-center">
               <div className="p-3 bg-accent-100 dark:bg-accent-900/20 rounded-lg">
@@ -190,7 +248,7 @@ export const Dashboard: React.FC = () => {
               </div>
               <div className="ml-4">
                 <p className="text-2xl font-semibold text-gray-900 dark:text-white">
-                  {userGames.filter(g => !g.published).length}
+                  {userGames.filter((g) => !g.published).length}
                 </p>
                 <p className="text-gray-600 dark:text-gray-300 text-sm">
                   En cours
@@ -198,7 +256,7 @@ export const Dashboard: React.FC = () => {
               </div>
             </div>
           </div>
-          
+
           <div className="bg-white dark:bg-gray-800 p-6 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700">
             <div className="flex items-center">
               <div className="p-3 bg-purple-100 dark:bg-purple-900/20 rounded-lg">
@@ -206,7 +264,12 @@ export const Dashboard: React.FC = () => {
               </div>
               <div className="ml-4">
                 <p className="text-2xl font-semibold text-gray-900 dark:text-white">
-                  {Math.round(userGames.reduce((acc, game) => acc + game.scenes.length, 0) / Math.max(userGames.length, 1))}
+                  {Math.round(
+                    userGames.reduce(
+                      (acc, game) => acc + game.scenes.length,
+                      0,
+                    ) / Math.max(userGames.length, 1),
+                  )}
                 </p>
                 <p className="text-gray-600 dark:text-gray-300 text-sm">
                   Moy. de Sc&egrave;nes
@@ -228,7 +291,7 @@ export const Dashboard: React.FC = () => {
               className="flex items-center space-x-2 px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <Plus className="h-4 w-4" />
-              <span>{isCreatingGame ? 'Creating...' : 'New Game'}</span>
+              <span>{isCreatingGame ? "Creating..." : "New Game"}</span>
             </button>
           </div>
 
@@ -248,7 +311,7 @@ export const Dashboard: React.FC = () => {
                 disabled={isCreatingGame}
                 className="px-6 py-3 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                {isCreatingGame ? 'Creating...' : 'Create Your First Game'}
+                {isCreatingGame ? "Creating..." : "Create Your First Game"}
               </button>
             </div>
           ) : (
@@ -264,19 +327,21 @@ export const Dashboard: React.FC = () => {
                         {game.title}
                       </h3>
                       <p className="text-gray-600 dark:text-gray-300 text-sm mt-1 line-clamp-2">
-                        {game.description || 'No description'}
+                        {game.description || "No description"}
                       </p>
                     </div>
                     <div className="flex items-center space-x-1 ml-2">
                       <button
-                        onClick={() => handleTogglePublish(game.id, game.published)}
+                        onClick={() =>
+                          handleTogglePublish(game.id, game.published)
+                        }
                         className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-medium ${
-                          game.published 
-                            ? 'bg-secondary-100 text-secondary-800 dark:bg-secondary-900/20 dark:text-secondary-400'
-                            : 'bg-gray-100 text-gray-800 dark:bg-gray-800/30 dark:text-gray-400'
+                          game.published
+                            ? "bg-secondary-100 text-secondary-800 dark:bg-secondary-900/20 dark:text-secondary-400"
+                            : "bg-gray-100 text-gray-800 dark:bg-gray-800/30 dark:text-gray-400"
                         } hover:opacity-80 transition-opacity`}
                       >
-                        {game.published ? 'Published' : 'Draft'}
+                        {game.published ? "Published" : "Draft"}
                       </button>
                     </div>
                   </div>
@@ -301,7 +366,11 @@ export const Dashboard: React.FC = () => {
                       <span>Edit</span>
                     </button>
                     <button
-                      onClick={() => navigate(`/play/${game.id}`, { state: { from: 'dashboard' } })}
+                      onClick={() =>
+                        navigate(`/play/${game.id}`, {
+                          state: { from: "dashboard" },
+                        })
+                      }
                       className="flex items-center justify-center px-3 py-2 bg-secondary-600 text-white rounded-lg hover:bg-secondary-700 transition-colors"
                       title="Play Game"
                     >
@@ -327,7 +396,7 @@ export const Dashboard: React.FC = () => {
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
           <div className="bg-white dark:bg-gray-800 rounded-xl shadow-xl max-w-md w-full p-6 animate-bounce-in">
             <h3 className="text-xl font-semibold text-gray-900 dark:text-white mb-4">
-              Cr&eacuteer un nouveau jeu
+              Cr&eacute;er un nouveau jeu
             </h3>
             <form onSubmit={handleCreateGame} className="space-y-4">
               <div>
@@ -338,7 +407,12 @@ export const Dashboard: React.FC = () => {
                   type="text"
                   required
                   value={newGameData.title}
-                  onChange={(e) => setNewGameData(prev => ({ ...prev, title: e.target.value }))}
+                  onChange={(e) =>
+                    setNewGameData((prev) => ({
+                      ...prev,
+                      title: e.target.value,
+                    }))
+                  }
                   className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
                   placeholder="Enter game title..."
                   disabled={isCreatingGame}
@@ -350,34 +424,39 @@ export const Dashboard: React.FC = () => {
                 </label>
                 <textarea
                   value={newGameData.description}
-                  onChange={(e) => setNewGameData(prev => ({ ...prev, description: e.target.value }))}
+                  onChange={(e) =>
+                    setNewGameData((prev) => ({
+                      ...prev,
+                      description: e.target.value,
+                    }))
+                  }
                   className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
                   rows={3}
                   placeholder="Describe your game..."
                   disabled={isCreatingGame}
                 />
               </div>
-              
+
               {localError && (
                 <div className="text-red-600 dark:text-red-400 text-sm bg-red-50 dark:bg-red-900/20 p-2 rounded">
                   {localError}
                 </div>
               )}
-              
+
               <div className="flex items-center space-x-3 pt-4">
                 <button
                   type="submit"
                   disabled={isCreatingGame || !newGameData.title.trim()}
                   className="flex-1 px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                 >
-                  {isCreatingGame ? 'Creating...' : 'Create Game'}
+                  {isCreatingGame ? "Creating..." : "Create Game"}
                 </button>
                 <button
                   type="button"
                   onClick={() => {
                     setShowCreateModal(false);
-                    setLocalError('');
-                    setNewGameData({ title: '', description: '' });
+                    setLocalError("");
+                    setNewGameData({ title: "", description: "" });
                   }}
                   disabled={isCreatingGame}
                   className="px-4 py-2 text-gray-600 dark:text-gray-300 hover:text-gray-800 dark:hover:text-white transition-colors disabled:opacity-50"
@@ -399,22 +478,24 @@ export const Dashboard: React.FC = () => {
                 <AlertTriangle className="h-6 w-6 text-yellow-600 dark:text-yellow-400" />
               </div>
               <h3 className="text-xl font-semibold text-gray-900 dark:text-white">
-                {publishConfirmation.currentStatus ? 'Unpublish Game' : 'Publish Game'}
+                {publishConfirmation.currentStatus
+                  ? "Unpublish Game"
+                  : "Publish Game"}
               </h3>
             </div>
-            
+
             <p className="text-gray-600 dark:text-gray-300 mb-6">
-              {publishConfirmation.currentStatus 
-                ? 'Are you sure you want to unpublish this game? It will no longer be visible to other users.'
-                : 'Are you sure you want to publish this game? It will be visible to all users.'}
+              {publishConfirmation.currentStatus
+                ? "Are you sure you want to unpublish this game? It will no longer be visible to other users."
+                : "Are you sure you want to publish this game? It will be visible to all users."}
             </p>
-            
+
             <div className="flex items-center space-x-3">
               <button
                 onClick={handleConfirmPublish}
                 className="flex-1 px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors"
               >
-                {publishConfirmation.currentStatus ? 'Unpublish' : 'Publish'}
+                {publishConfirmation.currentStatus ? "Unpublish" : "Publish"}
               </button>
               <button
                 onClick={() => setPublishConfirmation(null)}
@@ -439,10 +520,13 @@ export const Dashboard: React.FC = () => {
                 Supprimer le jeu
               </h3>
             </div>
-            
+
             <p className="text-gray-600 dark:text-gray-300 mb-6">
-              &Etes-vous s&uuml;r de vouloir supprimer <span className="font-medium">{deleteConfirmation.title}</span>? Cette action ne peut pas &ecirc;tre annul&eacute;e et toutes les donn&eacute;es du jeu seront perdues d&eacute;finitivement.
-            </p>            
+              &Ecirc;tes-vous s&ucirc;r de vouloir supprimer{" "}
+              <span className="font-medium">{deleteConfirmation.title}</span>?
+              Cette action ne peut pas &ecirc;tre annul&eacute;e et toutes les
+              donn&eacute;es du jeu seront perdues d&eacute;finitivement.
+            </p>
             <div className="flex items-center space-x-3">
               <button
                 onClick={handleConfirmDelete}
