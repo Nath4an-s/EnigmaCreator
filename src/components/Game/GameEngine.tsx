@@ -288,12 +288,12 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
       return; // Object is hidden, don't respond to clicks
     }
     
-    // FIXED: For non-hidden objects, always check conditions before allowing action
+    // FIXED: Pour non-hidden objects, always check conditions before allowing action
     if (!checkConditions(obj)) {
       console.log('❌ Conditions not met for object:', obj.id);
       setDialog({
         title: 'Conditions non remplies',
-        message: 'Vous devez accomplir certaines actions avant de pouvoir utiliser cet élément.',
+        message: obj.properties.enableConditions?.failMessage || 'Vous devez accomplir certaines actions avant de pouvoir utiliser cet élément.',
       });
       return;
     }
@@ -459,7 +459,7 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
     return true;
   }, [getCustomFlag, checkConditions]);
 
-  const isObjectEnabled = useCallback((obj: InteractiveObject): boolean => {
+  /*const isObjectEnabled = useCallback((obj: InteractiveObject): boolean => {
     // Check if object is affected by switches from other scenes
     const disableEffect = getCustomFlag(`object_${obj.id}_disable`);
     const enableEffect = getCustomFlag(`object_${obj.id}_enable`);
@@ -472,6 +472,7 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
     
     return true;
   }, [getCustomFlag]);
+  */
 
   // Pour la modale de mot de passe
   useEffect(() => {

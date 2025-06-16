@@ -60,6 +60,7 @@ export interface InteractiveObject {
       requiredClicks?: string[];
       requiredSwitches?: string[];
       customCondition?: string;
+      failMessage?: string; // Message personnalisé quand les conditions ne sont pas remplies
     };
     
     // Use item action properties
