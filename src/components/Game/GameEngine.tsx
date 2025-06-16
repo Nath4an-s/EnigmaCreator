@@ -45,6 +45,10 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
   const [soundMuted, setSoundMuted] = useState(false);
   const [soundVolume, setSoundVolume] = useState(0.5);
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [windowSize, setWindowSize] = useState({
+    width: window.innerWidth,
+    height: window.innerHeight
+  });
   const gameContainerRef = useRef<HTMLDivElement>(null);
 
   const currentScene = game.scenes.find(s => s.id === currentSceneId);
@@ -525,8 +529,27 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
   }, []);
 
   useEffect(() => {
+    const handleResize = () => {
+      setWindowSize({
+        width: window.innerWidth,
+        height: window.innerHeight
+      });
+    };
+
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
+
+  useEffect(() => {
     const handleFullscreenChange = () => {
       setIsFullscreen(!!document.fullscreenElement);
+      // Forcer un recalcul des positions après le changement de mode plein écran
+      setTimeout(() => {
+        setWindowSize({
+          width: window.innerWidth,
+          height: window.innerHeight
+        });
+      }, 100);
     };
     document.addEventListener('fullscreenchange', handleFullscreenChange);
     return () => {
@@ -627,6 +650,42 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
               const isVisible = isObjectVisible(obj);
               if (!isVisible) return null;
               const isCollected = collectedObjects.has(obj.id);
+
+              // Calcul des dimensions du conteneur
+              const containerWidth = isFullscreen ? windowSize.width : Math.min(windowSize.width * 0.9, currentScene.width);
+              const containerHeight = isFullscreen ? windowSize.height : Math.min(windowSize.height * 0.8, currentScene.height);
+
+              // Calcul des ratios d'aspect
+              const sceneRatio = currentScene.width / currentScene.height;
+              const containerRatio = containerWidth / containerHeight;
+
+              // Calcul des dimensions réelles de l'image redimensionnée
+              let scaledWidth, scaledHeight, offsetX, offsetY;
+
+              if (containerRatio > sceneRatio) {
+                // L'image est plus large que le conteneur en hauteur
+                scaledHeight = containerHeight;
+                scaledWidth = scaledHeight * sceneRatio;
+                offsetX = (containerWidth - scaledWidth) / 2;
+                offsetY = 0;
+              } else {
+                // L'image est plus haute que le conteneur en largeur
+                scaledWidth = containerWidth;
+                scaledHeight = scaledWidth / sceneRatio;
+                offsetX = 0;
+                offsetY = (containerHeight - scaledHeight) / 2;
+              }
+
+              // Calcul des facteurs d'échelle
+              const scaleX = scaledWidth / currentScene.width;
+              const scaleY = scaledHeight / currentScene.height;
+
+              // Calcul des positions finales
+              const finalX = (obj.x * scaleX) + offsetX;
+              const finalY = (obj.y * scaleY) + offsetY;
+              const finalWidth = obj.width * scaleX;
+              const finalHeight = obj.height * scaleY;
+
               return (
                 <div
                   key={obj.id}
@@ -634,10 +693,10 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
                     obj.shape === 'circle' ? 'rounded-full overflow-hidden' : 'rounded overflow-hidden'
                   }`}
                   style={{
-                    left: isFullscreen ? `${(obj.x / currentScene.width) * 100}%` : obj.x,
-                    top: isFullscreen ? `${(obj.y / currentScene.height) * 100}%` : obj.y,
-                    width: isFullscreen ? `${(obj.width / currentScene.width) * 100}%` : obj.width,
-                    height: isFullscreen ? `${(obj.height / currentScene.height) * 100}%` : obj.height,
+                    left: `${finalX}px`,
+                    top: `${finalY}px`,
+                    width: `${finalWidth}px`,
+                    height: `${finalHeight}px`,
                     background: obj.properties.sprite ? 'transparent' : 'transparent',
                     opacity: isCollected ? 0.5 : 1,
                   }}
