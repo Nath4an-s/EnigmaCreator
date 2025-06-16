@@ -707,6 +707,29 @@ const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({ objectId,
           </select>
         </div>
 
+        {/* New checkbox for deleteWhenComplete */}
+        <div className="flex items-center mt-2">
+          <input
+            type="checkbox"
+            id="deleteWhenComplete"
+            checked={localProperties?.deleteWhenComplete || false}
+            onChange={(e) => handlePropertyChange('deleteWhenComplete', e.target.checked)}
+            onBlur={handleBlur}
+            className="h-4 w-4 text-primary-600 focus:ring-primary-500 border-gray-300 rounded"
+          />
+          <label 
+            htmlFor="deleteWhenComplete" 
+            className="ml-2 block text-sm text-gray-700 dark:text-gray-300"
+          >
+            Delete when complete
+            {localProperties?.actionType === 'password' && (
+              <span className="ml-1 text-xs text-primary-600 dark:text-primary-400">
+                (Recommended for password objects)
+              </span>
+            )}
+          </label>
+        </div>
+
         {(localProperties?.actionType === 'message' || localProperties?.actionType === 'dialog') && (
           <div>
             <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">

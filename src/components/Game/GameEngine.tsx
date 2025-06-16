@@ -140,7 +140,7 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
       });
       
       // Execute the object's main action
-      addClickedObject(obj.id);
+      addClickedObject(obj.id); // This will now trigger the object to disappear if deleteWhenComplete is true
       applyObjectEffects(obj);
       
       if (obj.properties.targetSceneId) {
@@ -183,7 +183,7 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
         message: obj.properties.useItemMessage || `Vous avez utilisé ${itemId} avec succès!`,
       });
       
-      addClickedObject(obj.id);
+      addClickedObject(obj.id); // This will now trigger the object to disappear if deleteWhenComplete is true
       applyObjectEffects(obj);
       
       if (obj.properties.targetSceneId) {
@@ -443,7 +443,13 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
     onExit();
   };
 
+  // First, modify the isObjectVisible function to check for completed actions
   const isObjectVisible = useCallback((obj: InteractiveObject): boolean => {
+    // Check if object should be deleted after completion and has been clicked/completed
+    if (obj.properties.deleteWhenComplete && hasClickedObject(obj.id)) {
+      return false;
+    }
+
     // Check if object is affected by switches from other scenes
     const hideEffect = getCustomFlag(`object_${obj.id}_hide`);
     const showEffect = getCustomFlag(`object_${obj.id}_show`);
@@ -457,7 +463,7 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
     }
     
     return true;
-  }, [getCustomFlag, checkConditions]);
+  }, [getCustomFlag, checkConditions, hasClickedObject]); // Add hasClickedObject to dependencies
 
   /*const isObjectEnabled = useCallback((obj: InteractiveObject): boolean => {
     // Check if object is affected by switches from other scenes

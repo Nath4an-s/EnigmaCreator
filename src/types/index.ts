@@ -89,6 +89,9 @@ export interface InteractiveObject {
     // Sprite properties
     sprite?: string; // URL of the sprite image
     spriteScale?: number; // Scale factor for the sprite (default: 1)
+
+    // New property
+    deleteWhenComplete?: boolean; // Add this line
   };
   conditions?: {
     requiredItems?: string[];
