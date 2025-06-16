@@ -298,14 +298,28 @@ export const useGameStore = create<GameState>((set, get) => ({
     console.log('🎨 Creating new scene:', { gameId, name, backgroundImage });
     try {
       set({ error: null });
-      
+
+      // Fetch the current number of scenes for this game to determine the next position
+      const { data: scenes, error: scenesError } = await supabase
+        .from('scenes')
+        .select('id')
+        .eq('game_id', gameId);
+
+      if (scenesError) {
+        console.error('❌ Error fetching scenes:', scenesError);
+        set({ error: 'Failed to fetch scenes. Please try again.' });
+        return null;
+      }
+
+      const nextPosition = scenes ? scenes.length : 0;
+
       const { data, error } = await supabase
         .from('scenes')
         .insert({
           game_id: gameId,
           name,
           background_image: backgroundImage,
-          position: 0,
+          position: nextPosition,
           width: 800,
           height: 600,
         })
