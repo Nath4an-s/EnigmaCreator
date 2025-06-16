@@ -1,10 +1,12 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { ArrowLeft, Plus, Save, Eye, Layers, Settings, Image, AlertCircle, X, Pencil, ChevronDown, ChevronRight, AlertTriangle } from 'lucide-react';
+import { ArrowLeft, Plus, Save, Eye, Layers, Settings, Image, AlertCircle, X, Pencil, ChevronDown, ChevronRight, AlertTriangle, ArrowUp, ArrowDown } from 'lucide-react';
 import { useGameStore } from '../stores/gameStore';
 import { useAuthStore } from '../stores/authStore';
 import { SceneEditor } from '../components/Editor/SceneEditor';
 import { supabase } from '../lib/supabase';
+import { DragDropContext, Droppable, Draggable } from 'react-beautiful-dnd';
+import { Grip } from 'lucide-react';
 
 export const Editor: React.FC = () => {
   const { gameId } = useParams<{ gameId: string }>();
@@ -225,6 +227,49 @@ export const Editor: React.FC = () => {
     }
   };
 
+  const moveScene = async (sceneId: string, direction: 'up' | 'down') => {
+    if (!currentGame) return;
+    const scenes = [...currentGame.scenes].sort((a, b) => (a.position ?? 0) - (b.position ?? 0));
+    const index = scenes.findIndex(s => s.id === sceneId);
+    if (index === -1) return;
+
+    let newIndex = direction === 'up' ? index - 1 : index + 1;
+    if (newIndex < 0 || newIndex >= scenes.length) return;
+
+    // Swap
+    [scenes[index], scenes[newIndex]] = [scenes[newIndex], scenes[index]];
+    const scenesWithNewPositions = scenes.map((scene, idx) => ({
+      ...scene,
+      position: idx,
+    }));
+
+    const success = await updateGame(currentGame.id, { scenes: scenesWithNewPositions });
+    if (!success) setLocalError('Failed to update scene order');
+  };
+
+  const handleDragEnd = async (result: any) => {
+    if (!result.destination || !currentGame || !currentGame.scenes) return;
+
+    const reorderedScenes = [...currentGame.scenes];
+    const [movedScene] = reorderedScenes.splice(result.source.index, 1);
+    reorderedScenes.splice(result.destination.index, 0, movedScene);
+
+    // Mise à jour des positions
+    const scenesWithNewPositions = reorderedScenes.map((scene, index) => ({
+      ...scene,
+      position: index,
+    }));
+
+    // Assurons-nous que nous passons un tableau valide de scènes
+    const success = await updateGame(currentGame.id, {
+      scenes: scenesWithNewPositions,
+    });
+
+    if (!success) {
+      setLocalError('Failed to update scene order');
+    }
+  };
+
   useEffect(() => {
     const handleEscape = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && showCreateSceneModal) {
@@ -351,23 +396,25 @@ export const Editor: React.FC = () => {
 
           {/* Liste des scènes - défilement si nécessaire */}
           <div className="flex-1 overflow-y-auto">
-            <div className="p-4 space-y-2">
-              {currentGame.scenes.length === 0 ? (
-                <div className="text-center py-8">
-                  <Image className="h-12 w-12 text-gray-300 dark:text-gray-600 mx-auto mb-2" />
-                  <p className="text-gray-500 dark:text-gray-400 text-sm mb-4">
-                    No scenes yet
-                  </p>
-                  <button
-                    onClick={() => setShowCreateSceneModal(true)}
-                    disabled={isCreatingScene}
-                    className="text-primary-600 dark:text-primary-400 hover:underline text-sm disabled:opacity-50"
-                  >
-                    {isCreatingScene ? 'Creating...' : 'Create your first scene'}
-                  </button>
-                </div>
-              ) : (
-                currentGame.scenes.map((scene) => (
+            {currentGame.scenes.length === 0 ? (
+              <div className="text-center py-8">
+                <Image className="h-12 w-12 text-gray-300 dark:text-gray-600 mx-auto mb-2" />
+                <p className="text-gray-500 dark:text-gray-400 text-sm mb-4">
+                  No scenes yet
+                </p>
+                <button
+                  onClick={() => setShowCreateSceneModal(true)}
+                  disabled={isCreatingScene}
+                  className="text-primary-600 dark:text-primary-400 hover:underline text-sm disabled:opacity-50"
+                >
+                  {isCreatingScene ? 'Creating...' : 'Create your first scene'}
+                </button>
+              </div>
+            ) : (
+              <div className="p-4 space-y-2">
+                {[...currentGame.scenes]
+                  .sort((a, b) => (a.position ?? 0) - (b.position ?? 0))
+                  .map((scene, index, arr) => (
                   <div
                     key={scene.id}
                     className={`flex justify-between items-center p-3 rounded-lg transition-colors ${
@@ -376,9 +423,27 @@ export const Editor: React.FC = () => {
                         : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700'
                     }`}
                   >
+                    <div className="flex flex-col items-center mr-2">
+                      <button
+                        onClick={() => moveScene(scene.id, 'up')}
+                        disabled={index === 0}
+                        className="p-1 text-gray-400 hover:text-primary-600 disabled:opacity-30"
+                        title="Move up"
+                      >
+                        <ArrowUp className="h-4 w-4" />
+                      </button>
+                      <button
+                        onClick={() => moveScene(scene.id, 'down')}
+                        disabled={index === arr.length - 1}
+                        className="p-1 text-gray-400 hover:text-primary-600 disabled:opacity-30"
+                        title="Move down"
+                      >
+                        <ArrowDown className="h-4 w-4" />
+                      </button>
+                    </div>
                     <button
                       onClick={() => setCurrentScene(scene)}
-                      className="w-full text-left"
+                      className="flex-1 text-left px-2"
                     >
                       <div className="font-medium">{scene.name}</div>
                       <div className="text-sm opacity-75">
@@ -410,9 +475,9 @@ export const Editor: React.FC = () => {
                       </button>
                     </div>
                   </div>
-                ))
-              )}
-            </div>
+                ))}
+              </div>
+            )}
           </div>
 
           {/* Bouton des paramètres en bas - hauteur fixe */}
