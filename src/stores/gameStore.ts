@@ -105,25 +105,60 @@ export const useGameStore = create<GameState>((set, get) => ({
     try {
       set({ error: null });
       
-      const { error } = await supabase
-        .from('games')
-        .update(updates)
-        .eq('id', gameId);
+      // Si les scènes sont mises à jour avec un nouvel ordre
+      if (updates.scenes && Array.isArray(updates.scenes)) {
+        // Met à jour l'ordre des scènes dans la base de données
+        const updatePromises = updates.scenes.map((scene: Scene, index: number) =>
+          supabase
+            .from('scenes')
+            .update({ position: index })
+            .eq('id', scene.id)
+        );
 
-      if (error) {
-        console.error('Error updating game:', error);
-        set({ error: 'Failed to update game. Please try again.' });
-        return false;
+        const results = await Promise.all(updatePromises);
+        const hasError = results.some(result => result.error);
+        
+        if (hasError) {
+          console.error('Error updating scene positions');
+          set({ error: 'Failed to update scene order. Please try again.' });
+          return false;
+        }
+
+        // Met à jour le state local
+        set(state => {
+          if (!state.currentGame) return state;
+
+          const sortedScenes = [...updates.scenes as Scene[]].sort((a, b) => a.position - b.position);
+          
+          const updatedGame = {
+            ...state.currentGame,
+            scenes: sortedScenes
+          };
+
+          return {
+            ...state,
+            currentGame: updatedGame,
+            games: state.games.map(g => g.id === gameId ? updatedGame : g)
+          };
+        });
       }
 
-      set(state => ({
-        games: state.games.map(game =>
-          game.id === gameId ? { ...game, ...updates } : game
-        ),
-        currentGame: state.currentGame?.id === gameId
-          ? { ...state.currentGame, ...updates }
-          : state.currentGame,
-      }));
+      // Met à jour les autres propriétés du jeu si nécessaire
+      if (Object.keys(updates).some(key => key !== 'scenes')) {
+        const gameUpdates = { ...updates };
+        delete gameUpdates.scenes;
+
+        const { error } = await supabase
+          .from('games')
+          .update(gameUpdates)
+          .eq('id', gameId);
+
+        if (error) {
+          console.error('Error updating game:', error);
+          set({ error: 'Failed to update game. Please try again.' });
+          return false;
+        }
+      }
 
       return true;
     } catch (error) {
@@ -209,27 +244,29 @@ export const useGameStore = create<GameState>((set, get) => ({
         createdAt: gameData.created_at,
         updatedAt: gameData.updated_at,
         thumbnail: gameData.thumbnail,
-        scenes: gameData.scenes.map((scene: any) => ({
-          id: scene.id,
-          gameId: scene.game_id,
-          name: scene.name,
-          backgroundImage: scene.background_image,
-          position: scene.position,
-          width: scene.width,
-          height: scene.height,
-          interactiveObjects: scene.interactive_objects.map((obj: any) => ({
-            id: obj.id,
-            sceneId: obj.scene_id,
-            type: obj.type,
-            x: obj.x,
-            y: obj.y,
-            width: obj.width,
-            height: obj.height,
-            shape: obj.shape,
-            properties: obj.properties,
-            conditions: obj.conditions,
-          })),
-        })),
+        scenes: gameData.scenes
+          .map((scene: any) => ({
+            id: scene.id,
+            gameId: scene.game_id,
+            name: scene.name,
+            backgroundImage: scene.background_image,
+            position: scene.position || 0,
+            width: scene.width,
+            height: scene.height,
+            interactiveObjects: scene.interactive_objects.map((obj: any) => ({
+              id: obj.id,
+              sceneId: obj.scene_id,
+              type: obj.type,
+              x: obj.x,
+              y: obj.y,
+              width: obj.width,
+              height: obj.height,
+              shape: obj.shape,
+              properties: obj.properties,
+              conditions: obj.conditions,
+            })),
+          }))
+          .sort((a: Scene, b: Scene) => a.position - b.position),
       };
 
       console.log('🎯 Transformed game object:', game);

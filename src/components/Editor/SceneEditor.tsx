@@ -222,8 +222,13 @@ export const SceneEditor: React.FC<SceneEditorProps> = ({ sceneId }) => {
 
   const handleObjectClick = (objectId: string) => {
     if (selectedTool === 'select') {
-      setSelectedObject(objectId);
-      setIsPanelOpen(true);
+      if (selectedObject === objectId && isPanelOpen) {
+        setIsPanelOpen(false);
+        setSelectedObject(null);
+      } else {
+        setSelectedObject(objectId);
+        setIsPanelOpen(true);
+      }
     }
   };
 

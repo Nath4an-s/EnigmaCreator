@@ -24,20 +24,20 @@ export interface Scene {
   name: string;
   backgroundImage: string;
   position: number;
-  interactiveObjects: InteractiveObject[];
   width: number;
   height: number;
+  interactiveObjects: InteractiveObject[];
 }
 
 export interface InteractiveObject {
   id: string;
   sceneId: string;
-  type: 'clickable' | 'collectible' | 'transition' | 'dialog';
+  type: 'clickable' | 'collectible' | 'transition' | 'dialog' | string;
   x: number;
   y: number;
   width: number;
   height: number;
-  shape: 'rectangle' | 'circle';
+  shape: 'rectangle' | 'circle' | string;
   properties: {
     name: string;
     description?: string;
@@ -45,14 +45,14 @@ export interface InteractiveObject {
     dialogText?: string;
     collectibleId?: string;
     requiredItems?: string[];
-    actionType: 'message' | 'collect' | 'scene_change' | 'dialog' | 'password' | 'use_item' | 'sequence' | 'switch';
-    
+    actionType: 'message' | 'collect' | 'scene_change' | 'dialog' | 'password' | 'use_item' | 'sequence' | 'switch' | string;
+
     // Password action properties
     password?: string;
     passwordPrompt?: string;
     successMessage?: string;
     failureMessage?: string;
-    
+
     // Conditional action properties
     isHidden?: boolean;
     enableConditions?: {
@@ -60,20 +60,20 @@ export interface InteractiveObject {
       requiredClicks?: string[];
       requiredSwitches?: string[];
       customCondition?: string;
-      failMessage?: string; // Message personnalisé quand les conditions ne sont pas remplies
+      failMessage?: string;
     };
-    
+
     // Use item action properties
     requiredItem?: string;
     consumeItem?: boolean;
     useItemMessage?: string;
-    
+
     // Sequence action properties
     sequenceId?: string;
     sequencePosition?: number;
     sequenceResetOnError?: boolean;
-    
-    // Switch action properties - REMOVED switchId, now uses object ID directly
+
+    // Switch action properties
     affectedObjects?: Array<{
       sceneId: string;
       objectId: string;
@@ -87,11 +87,11 @@ export interface InteractiveObject {
     collectSound?: string;
 
     // Sprite properties
-    sprite?: string; // URL of the sprite image
-    spriteScale?: number; // Scale factor for the sprite (default: 1)
+    sprite?: string;
+    spriteScale?: number;
 
     // New property
-    deleteWhenComplete?: boolean; // Add this line
+    deleteWhenComplete?: boolean;
   };
   conditions?: {
     requiredItems?: string[];
@@ -99,6 +99,7 @@ export interface InteractiveObject {
     password?: string;
     requiredClicks?: string[];
     requiredSwitches?: string[];
+    [key: string]: any;
   };
 }
 
@@ -107,8 +108,8 @@ export interface InventoryItem {
   name: string;
   description: string;
   icon: string;
-  sprite?: string; // URL du sprite (optionnel)
-  spriteScale?: number; // Échelle du sprite (optionnel)
+  sprite?: string;
+  spriteScale?: number;
 }
 
 export interface GameState {
