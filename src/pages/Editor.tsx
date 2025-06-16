@@ -284,37 +284,34 @@ export const Editor: React.FC = () => {
 
   return (
     <div className="h-screen bg-gray-50 dark:bg-gray-900 flex flex-col overflow-hidden">
-      {/* Header - hauteur fixe */}
-      <div className="bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 p-4 shrink-0">
+      <div className="bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 py-2 px-4 shrink-0">
         <div className="flex items-center justify-between">
-          <div className="flex items-center space-x-4">
+          <div className="flex items-center gap-3">
             <button
               onClick={() => navigate('/dashboard')}
-              className="p-2 text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white transition-colors"
+              className="text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white transition-colors"
             >
               <ArrowLeft className="h-5 w-5" />
             </button>
-            <div>
-              <h1 className="text-xl font-bold text-gray-900 dark:text-white">
-                {currentGame.title}
-              </h1>
-              <p className="text-sm text-gray-600 dark:text-gray-400">
+            <h1 className="text-lg font-semibold text-gray-900 dark:text-white">
+              {currentGame.title}
+              <span className="text-sm font-normal text-gray-600 dark:text-gray-400 ml-2">
                 {currentGame.published ? 'Published' : 'Draft'} • {currentGame.scenes.length} scenes
-              </p>
-            </div>
+              </span>
+            </h1>
           </div>
 
-          <div className="flex items-center space-x-2">
+          <div className="flex items-center gap-2">
             <button
               onClick={() => navigate(`/play/${currentGame.id}`, { state: { from: 'editor' } })}
-              className="flex items-center space-x-1 px-3 py-2 text-secondary-600 dark:text-secondary-400 hover:bg-secondary-50 dark:hover:bg-secondary-900/20 rounded-lg transition-colors"
+              className="flex items-center gap-1 px-3 py-1.5 text-secondary-600 dark:text-secondary-400 hover:bg-secondary-50 dark:hover:bg-secondary-900/20 rounded-lg transition-colors"
             >
               <Eye className="h-4 w-4" />
               <span>Test Play</span>
             </button>
             <button
               onClick={handlePublish}
-              className="flex items-center space-x-1 px-4 py-2 bg-accent-600 text-white rounded-lg hover:bg-accent-700 transition-colors"
+              className="flex items-center gap-1 px-3 py-1.5 bg-accent-600 text-white rounded-lg hover:bg-accent-700 transition-colors"
             >
               <Save className="h-4 w-4" />
               <span>{currentGame.published ? 'Update' : 'Publish'}</span>
@@ -323,7 +320,7 @@ export const Editor: React.FC = () => {
         </div>
 
         {displayError && (
-          <div className="mt-4 flex items-center space-x-2 text-red-600 dark:text-red-400 text-sm bg-red-50 dark:bg-red-900/20 p-3 rounded-lg">
+          <div className="mt-2 flex items-center gap-2 text-red-600 dark:text-red-400 text-sm bg-red-50 dark:bg-red-900/20 p-2 rounded-lg">
             <AlertCircle className="h-4 w-4" />
             <span>{displayError}</span>
           </div>
