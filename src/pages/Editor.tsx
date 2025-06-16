@@ -1,6 +1,6 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { ArrowLeft, Plus, Save, Eye, Layers, Settings, Image, AlertCircle, X, Pencil } from 'lucide-react';
+import { ArrowLeft, Plus, Save, Eye, Layers, Settings, Image, AlertCircle, X, Pencil, ChevronDown, ChevronRight } from 'lucide-react';
 import { useGameStore } from '../stores/gameStore';
 import { useAuthStore } from '../stores/authStore';
 import { SceneEditor } from '../components/Editor/SceneEditor';
@@ -13,7 +13,7 @@ export const Editor: React.FC = () => {
   const {
     currentGame,
     currentScene,
-    loadGame,
+    loadGame, 
     createScene,
     setCurrentScene,
     updateGame,
@@ -39,6 +39,7 @@ export const Editor: React.FC = () => {
   const [gameDescription, setGameDescription] = useState('');
   const [isDragging, setIsDragging] = useState(false);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [isSettingsExpanded, setIsSettingsExpanded] = useState(false);
 
   useEffect(() => {
     const loadGameData = async () => {
@@ -330,122 +331,143 @@ export const Editor: React.FC = () => {
 
       <div className="flex-1 flex">
         <div className="w-80 bg-white dark:bg-gray-800 border-r border-gray-200 dark:border-gray-700 flex flex-col">
-          <div className="flex-1 p-4">
-            <div className="flex items-center justify-between mb-4">
-              <h3 className="font-semibold text-gray-900 dark:text-white flex items-center">
-                <Layers className="h-4 w-4 mr-2" />
-                Scenes
-              </h3>
-              <button
-                onClick={() => setShowCreateSceneModal(true)}
-                className="p-1 text-primary-600 dark:text-primary-400 hover:bg-primary-50 dark:hover:bg-primary-900/20 rounded transition-colors"
-                title="Create new scene"
-                disabled={isCreatingScene}
-              >
-                <Plus className="h-4 w-4" />
-              </button>
+          {/* Section des scènes avec hauteur fixe et défilement */}
+          <div className="h-[calc(100vh-8rem)] flex flex-col">
+            <div className="p-4">
+              <div className="flex items-center justify-between mb-4">
+                <h3 className="font-semibold text-gray-900 dark:text-white flex items-center">
+                  <Layers className="h-4 w-4 mr-2" />
+                  Scenes
+                </h3>
+                <button
+                  onClick={() => setShowCreateSceneModal(true)}
+                  className="p-1 text-primary-600 dark:text-primary-400 hover:bg-primary-50 dark:hover:bg-primary-900/20 rounded transition-colors"
+                  title="Create new scene"
+                  disabled={isCreatingScene}
+                >
+                  <Plus className="h-4 w-4" />
+                </button>
+              </div>
             </div>
 
-            <div className="space-y-2">
-              {currentGame.scenes.length === 0 ? (
-                <div className="text-center py-8">
-                  <Image className="h-12 w-12 text-gray-300 dark:text-gray-600 mx-auto mb-2" />
-                  <p className="text-gray-500 dark:text-gray-400 text-sm mb-4">
-                    No scenes yet
-                  </p>
-                  <button
-                    onClick={() => setShowCreateSceneModal(true)}
-                    disabled={isCreatingScene}
-                    className="text-primary-600 dark:text-primary-400 hover:underline text-sm disabled:opacity-50"
-                  >
-                    {isCreatingScene ? 'Creating...' : 'Create your first scene'}
-                  </button>
-                </div>
-              ) : (
-                currentGame.scenes.map((scene) => (
-                  <div
-                    key={scene.id}
-                    className={`flex justify-between items-center p-3 rounded-lg transition-colors ${
-                      currentScene?.id === scene.id
-                        ? 'bg-primary-100 dark:bg-primary-900/20 text-primary-900 dark:text-primary-100'
-                        : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700'
-                    }`}
-                  >
+            {/* Liste des scènes avec défilement */}
+            <div className="flex-1 overflow-y-auto px-4 pb-4">
+              <div className="space-y-2">
+                {currentGame.scenes.length === 0 ? (
+                  <div className="text-center py-8">
+                    <Image className="h-12 w-12 text-gray-300 dark:text-gray-600 mx-auto mb-2" />
+                    <p className="text-gray-500 dark:text-gray-400 text-sm mb-4">
+                      No scenes yet
+                    </p>
                     <button
-                      onClick={() => setCurrentScene(scene)}
-                      className="w-full text-left"
+                      onClick={() => setShowCreateSceneModal(true)}
+                      disabled={isCreatingScene}
+                      className="text-primary-600 dark:text-primary-400 hover:underline text-sm disabled:opacity-50"
                     >
-                      <div className="font-medium">{scene.name}</div>
-                      <div className="text-sm opacity-75">
-                        {scene.interactiveObjects.length} objects
-                      </div>
+                      {isCreatingScene ? 'Creating...' : 'Create your first scene'}
                     </button>
-                    <div className="flex space-x-2">
-                      <button
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setEditingScene({ id: scene.id, name: scene.name });
-                          setShowEditSceneModal(true);
-                        }}
-                        className="text-blue-600 hover:text-blue-800"
-                        title="Edit scene"
-                      >
-                        <Pencil className="h-4 w-4" />
-                      </button>
-                      <button
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setSceneToDelete(scene.id);
-                          setShowDeleteSceneModal(true);
-                        }}
-                        className="text-red-600 hover:text-red-800"
-                        title="Delete scene"
-                      >
-                        <X className="h-4 w-4" />
-                      </button>
-                    </div>
                   </div>
-                ))
-              )}
+                ) : (
+                  currentGame.scenes.map((scene) => (
+                    <div
+                      key={scene.id}
+                      className={`flex justify-between items-center p-3 rounded-lg transition-colors ${
+                        currentScene?.id === scene.id
+                          ? 'bg-primary-100 dark:bg-primary-900/20 text-primary-900 dark:text-primary-100'
+                          : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700'
+                      }`}
+                    >
+                      <button
+                        onClick={() => setCurrentScene(scene)}
+                        className="w-full text-left"
+                      >
+                        <div className="font-medium">{scene.name}</div>
+                        <div className="text-sm opacity-75">
+                          {scene.interactiveObjects.length} objects
+                        </div>
+                      </button>
+                      <div className="flex space-x-2">
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setEditingScene({ id: scene.id, name: scene.name });
+                            setShowEditSceneModal(true);
+                          }}
+                          className="text-blue-600 hover:text-blue-800"
+                          title="Edit scene"
+                        >
+                          <Pencil className="h-4 w-4" />
+                        </button>
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setSceneToDelete(scene.id);
+                            setShowDeleteSceneModal(true);
+                          }}
+                          className="text-red-600 hover:text-red-800"
+                          title="Delete scene"
+                        >
+                          <X className="h-4 w-4" />
+                        </button>
+                      </div>
+                    </div>
+                  ))
+                )}
+              </div>
             </div>
-          </div>
 
-          <div className="border-t border-gray-200 dark:border-gray-700 p-4">
-            <h4 className="font-medium text-gray-900 dark:text-white mb-3 flex items-center">
-              <Settings className="h-4 w-4 mr-2" />
-              Game Settings
-            </h4>
-            <div className="space-y-3">
-              <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                  Title
-                </label>
-                <input
-                  type="text"
-                  value={gameTitle}
-                  onChange={(e) => setGameTitle(e.target.value)}
-                  onBlur={(e) => handleGameTitleChange(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter') {
-                      e.currentTarget.blur();
-                    }
-                  }}
-                  className="w-full px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
-                />
+            {/* Bouton des paramètres en bas */}
+            <button
+              onClick={() => setIsSettingsExpanded(!isSettingsExpanded)}
+              className="w-full px-4 py-3 flex items-center justify-between text-gray-900 dark:text-white hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors border-y border-gray-200 dark:border-gray-700"
+            >
+              <div className="flex items-center">
+                <Settings className="h-4 w-4 mr-2" />
+                <span className="font-medium">Game Settings</span>
               </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                  Description
-                </label>
-                <textarea
-                  value={gameDescription}
-                  onChange={(e) => setGameDescription(e.target.value)}
-                  onBlur={(e) => handleGameDescriptionChange(e.target.value)}
-                  className="w-full px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
-                  rows={3}
-                />
+              {isSettingsExpanded ? (
+                <ChevronDown className="h-4 w-4" />
+              ) : (
+                <ChevronRight className="h-4 w-4" />
+              )}
+            </button>
+
+            {/* Paramètres du jeu avec défilement si nécessaire */}
+            {isSettingsExpanded && (
+              <div className="overflow-y-auto">
+                <div className="p-4 space-y-3 border-b border-gray-200 dark:border-gray-700">
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                      Title
+                    </label>
+                    <input
+                      type="text"
+                      value={gameTitle}
+                      onChange={(e) => setGameTitle(e.target.value)}
+                      onBlur={(e) => handleGameTitleChange(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          e.currentTarget.blur();
+                        }
+                      }}
+                      className="w-full px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                      Description
+                    </label>
+                    <textarea
+                      value={gameDescription}
+                      onChange={(e) => setGameDescription(e.target.value)}
+                      onBlur={(e) => handleGameDescriptionChange(e.target.value)}
+                      className="w-full px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+                      rows={3}
+                    />
+                  </div>
+                </div>
               </div>
-            </div>
+            )}
           </div>
         </div>
 
