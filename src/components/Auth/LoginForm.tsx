@@ -24,7 +24,14 @@ export const LoginForm: React.FC = () => {
     try {
       const result = await login(email, password);
       if (result.success) {
-        navigate('/dashboard');
+        const { profile } = useAuthStore.getState();
+        if (profile?.role === 'admin') {
+          navigate('/admin');
+        } else if (profile?.role === 'creator') {
+          navigate('/dashboard');
+        } else {
+          navigate('/games');
+        }
       } else {
         setError(result.error || 'Invalid email or password');
       }

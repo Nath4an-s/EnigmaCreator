@@ -6,7 +6,7 @@ import type { User } from '@supabase/supabase-js';
 interface Profile {
   id: string;
   username: string;
-  role: 'creator' | 'player';
+  role: 'creator' | 'player' | 'admin';
   created_at: string;
 }
 
