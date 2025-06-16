@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
-import { Puzzle, User, LogOut, Moon, Sun, Home, Play, Settings, AlertCircle, RefreshCw } from 'lucide-react';
+import { Puzzle, User, LogOut, Moon, Sun, Home, Play, Settings, AlertCircle, RefreshCw, Shield } from 'lucide-react';
 import { useAuthStore } from '../../stores/authStore';
 import { useGameStore } from '../../stores/gameStore';
 import { useTheme } from '../../hooks/useTheme';
@@ -96,6 +96,20 @@ export const Header: React.FC = () => {
                 <span>Dashboard</span>
               </Link>
             )}
+
+            {isAuthenticated && profile?.role === 'admin' && (
+              <Link
+                to="/admin"
+                className={`flex items-center space-x-1 px-3 py-2 rounded-md text-sm font-medium transition-colors ${
+                  isActive('/admin') 
+                    ? 'text-red-600 bg-red-50 dark:text-red-400 dark:bg-red-900/20' 
+                    : 'text-gray-700 dark:text-gray-300 hover:text-red-600 dark:hover:text-red-400'
+                }`}
+              >
+                <Shield className="h-4 w-4" />
+                <span>Admin</span>
+              </Link>
+            )}
           </nav>
 
           {/* Right side */}
@@ -113,12 +127,25 @@ export const Header: React.FC = () => {
             {isAuthenticated ? (
               <div className="flex items-center space-x-3">
                 <div className="flex items-center space-x-2">
-                  <div className="bg-primary-600 p-2 rounded-full">
-                    <User className="h-4 w-4 text-white" />
+                  <div className={`p-2 rounded-full ${
+                    profile?.role === 'admin' ? 'bg-red-600' : 'bg-primary-600'
+                  }`}>
+                    {profile?.role === 'admin' ? (
+                      <Shield className="h-4 w-4 text-white" />
+                    ) : (
+                      <User className="h-4 w-4 text-white" />
+                    )}
                   </div>
-                  <span className="text-sm font-medium text-gray-900 dark:text-white">
-                    {profile?.username || user?.email}
-                  </span>
+                  <div className="text-right">
+                    <span className="text-sm font-medium text-gray-900 dark:text-white block">
+                      {profile?.username || user?.email}
+                    </span>
+                    <span className={`text-xs ${
+                      profile?.role === 'admin' ? 'text-red-600 dark:text-red-400' : 'text-gray-500 dark:text-gray-400'
+                    }`}>
+                      {profile?.role}
+                    </span>
+                  </div>
                 </div>
                 <button
                   onClick={handleLogout}
@@ -135,12 +162,6 @@ export const Header: React.FC = () => {
                   className="px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 hover:text-primary-600 dark:hover:text-primary-400 transition-colors"
                 >
                   Login
-                </Link>
-                <Link
-                  to="/register"
-                  className="px-4 py-2 text-sm font-medium bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors"
-                >
-                  Sign Up
                 </Link>
               </div>
             )}

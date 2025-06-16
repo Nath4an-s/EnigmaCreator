@@ -8,6 +8,7 @@ import { Dashboard } from './pages/Dashboard';
 import { Editor } from './pages/Editor';
 import { Games } from './pages/Games';
 import { PlayGame } from './pages/PlayGame';
+import { AdminPanel } from './pages/AdminPanel';
 import { useAuthStore } from './stores/authStore';
 import { useTheme } from './hooks/useTheme';
 
@@ -64,6 +65,16 @@ function App() {
                     element={
                       isAuthenticated && profile?.role === 'creator' ? (
                         <Editor />
+                      ) : (
+                        <Navigate to="/login" />
+                      )
+                    }
+                  />
+                  <Route
+                    path="/admin"
+                    element={
+                      isAuthenticated && profile?.role === 'admin' ? (
+                        <AdminPanel />
                       ) : (
                         <Navigate to="/login" />
                       )
