@@ -621,7 +621,7 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
       </div>
 
       <div className="flex-1 flex">
-        <div className="flex-1 flex items-center justify-center p-4">
+        <div className="flex-1 flex items-start justify-center p-4">
           <div
             ref={gameContainerRef}
             className="relative bg-gray-300 dark:bg-gray-800 rounded-lg shadow-2xl overflow-hidden"
@@ -633,6 +633,7 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
               left: isFullscreen ? 0 : 'auto',
               zIndex: isFullscreen ? 9999 : 'auto',
               borderRadius: isFullscreen ? 0 : '0.5rem',
+              marginTop: '2rem',
             }}
           >
             {/* Conteneur pour la scène avec transformation */}
