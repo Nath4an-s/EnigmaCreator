@@ -5,6 +5,7 @@ import {
   Plus,
   Save,
   Eye,
+  Play,
   Layers,
   Settings,
   Image,
@@ -679,6 +680,21 @@ export const Editor: React.FC = () => {
             onClick={() =>
               navigate(`/play/${currentGame.id}`, { state: { from: "editor" } })
             }
+            className="flex items-center gap-1 px-2 py-1.5 text-xs text-green-600 dark:text-green-400 hover:bg-green-50 dark:hover:bg-green-900/20 rounded transition-colors"
+          >
+            <Play className="h-3 w-3" />
+            <span>Test Play</span>
+          </button>
+
+          <button
+            onClick={() =>
+              navigate(`/play/${currentGame.id}`, {
+                state: {
+                  from: "editor",
+                  startSceneId: currentScene?.id,
+                },
+              })
+            }
             className="flex items-center gap-1 px-2 py-1.5 text-xs text-secondary-600 dark:text-secondary-400 hover:bg-secondary-50 dark:hover:bg-secondary-900/20 rounded transition-colors"
           >
             <Eye className="h-3 w-3" />
@@ -823,24 +839,9 @@ export const Editor: React.FC = () => {
             </div>
 
             {/* Game Settings */}
-            <div className="border-t border-gray-200 dark:border-gray-700 flex-shrink-0">
-              <button
-                onClick={() => setGameSettingsOpen(!gameSettingsOpen)}
-                className="w-full h-10 px-3 flex items-center justify-between text-gray-900 dark:text-white hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors"
-              >
-                <span className="text-xs font-medium flex items-center">
-                  <Settings2 className="h-3 w-3 mr-2" />
-                  Game Settings
-                </span>
-                {gameSettingsOpen ? (
-                  <ChevronDown className="h-3 w-3" />
-                ) : (
-                  <ChevronRight className="h-3 w-3" />
-                )}
-              </button>
-
+            <div className="border-t border-gray-200 dark:border-gray-700 flex-shrink-0 mt-auto">
               {gameSettingsOpen && (
-                <div className="p-3 space-y-3 bg-gray-50 dark:bg-gray-700/50">
+                <div className="p-3 space-y-3 bg-gray-50 dark:bg-gray-700/50 border-b border-gray-200 dark:border-gray-700">
                   <div>
                     <label className="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">
                       Title
@@ -864,11 +865,26 @@ export const Editor: React.FC = () => {
                         handleGameDescriptionChange(e.target.value)
                       }
                       className="w-full px-2 py-1 text-xs border border-gray-300 dark:border-gray-600 rounded bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:ring-1 focus:ring-primary-500 focus:border-transparent"
-                      rows={3}
+                      rows={2}
                     />
                   </div>
                 </div>
               )}
+
+              <button
+                onClick={() => setGameSettingsOpen(!gameSettingsOpen)}
+                className="w-full h-10 px-3 flex items-center justify-between text-gray-900 dark:text-white hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors"
+              >
+                <span className="text-xs font-medium flex items-center">
+                  <Settings2 className="h-3 w-3 mr-2" />
+                  Game Settings
+                </span>
+                {gameSettingsOpen ? (
+                  <ChevronDown className="h-3 w-3" />
+                ) : (
+                  <ChevronRight className="h-3 w-3" />
+                )}
+              </button>
             </div>
           </div>
         )}
