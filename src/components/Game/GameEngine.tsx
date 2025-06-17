@@ -635,13 +635,10 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
         <div className="flex-1 flex items-center justify-center p-4">
           <div
             ref={gameContainerRef}
-            className="relative bg-gray-800 rounded-lg shadow-2xl"
+            className="relative bg-gray-300 dark:bg-gray-800 rounded-lg shadow-2xl overflow-hidden"
             style={{
               width: isFullscreen ? '100vw' : `min(90vw, ${currentScene.width}px)`,
               height: isFullscreen ? '100vh' : `min(80vh, ${currentScene.height}px)`,
-              backgroundImage: currentScene.backgroundImage ? `url(${currentScene.backgroundImage})` : undefined,
-              backgroundSize: 'cover',
-              backgroundPosition: 'center',
               position: isFullscreen ? 'fixed' : 'relative',
               top: isFullscreen ? 0 : 'auto',
               left: isFullscreen ? 0 : 'auto',
@@ -649,6 +646,15 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
               borderRadius: isFullscreen ? 0 : '0.5rem',
             }}
           >
+            {currentScene.backgroundImage && (
+              <img
+                src={currentScene.backgroundImage}
+                alt="background"
+                className="absolute inset-0 w-full h-full object-contain pointer-events-none select-none"
+                draggable={false}
+                style={{ zIndex: 0 }}
+              />
+            )}
             {currentScene.interactiveObjects.map((obj) => {
               const isVisible = isObjectVisible(obj);
               if (!isVisible) return null;

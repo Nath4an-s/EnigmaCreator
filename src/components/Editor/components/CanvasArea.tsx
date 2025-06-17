@@ -71,21 +71,26 @@ export const CanvasArea: React.FC<CanvasAreaProps> = ({
     <div className="flex-1 overflow-auto bg-gray-100 dark:bg-gray-900 p-4 relative">
       <div
         ref={canvasRef}
-        className="relative bg-white dark:bg-gray-800 rounded-lg shadow-lg mx-auto"
+        className="relative bg-gray-300 dark:bg-gray-800 rounded-lg shadow-lg mx-auto overflow-hidden"
         style={{
           width: currentScene.width,
           height: currentScene.height,
-          backgroundImage: currentScene.backgroundImage
-            ? `url(${currentScene.backgroundImage})`
-            : undefined,
-          backgroundSize: "cover",
-          backgroundPosition: "center",
           cursor: getCanvasCursor(),
         }}
         onMouseDown={onCanvasMouseDown}
         onMouseUp={onCanvasMouseUp}
         onMouseMove={onCanvasMouseMove}
       >
+        {currentScene.backgroundImage && (
+          <img
+            src={currentScene.backgroundImage}
+            alt="background"
+            className="absolute inset-0 w-full h-full object-contain pointer-events-none select-none"
+            draggable={false}
+            style={{ zIndex: 0 }}
+          />
+        )}
+
         {/* Render Interactive Objects */}
         {currentScene.interactiveObjects.map((obj: InteractiveObjectType) => {
           const isDragged = draggedObject?.id === obj.id;
