@@ -47,9 +47,27 @@ export const useCanvasInteraction = (
     resizingObject: null,
   });
 
-  // Sync selectedTool prop with internal state
+  // Sync selectedTool prop with internal state and cleanup drawing state when needed
   useEffect(() => {
-    setState((prev) => ({ ...prev, selectedTool }));
+    setState((prev) => {
+      const isLeavingDrawingTool =
+        (prev.selectedTool === "rectangle" || prev.selectedTool === "circle") &&
+        (selectedTool === "select" || selectedTool === "drag");
+
+      if (isLeavingDrawingTool) {
+        // Only reset drawing-related state when switching away from drawing tools
+        return {
+          ...prev,
+          selectedTool,
+          isDrawing: false,
+          startPos: { x: 0, y: 0 },
+          currentPos: { x: 0, y: 0 },
+          hasMoved: false,
+        };
+      }
+
+      return { ...prev, selectedTool };
+    });
   }, [selectedTool]);
 
   const canvasRef = useRef<HTMLDivElement>(null);
@@ -71,11 +89,7 @@ export const useCanvasInteraction = (
   // Canvas drawing handlers
   const handleCanvasMouseDown = useCallback(
     (e: React.MouseEvent) => {
-      if (
-        !currentScene ||
-        state.selectedTool === "select" ||
-        state.selectedTool === "drag"
-      )
+      if (!currentScene || selectedTool === "select" || selectedTool === "drag")
         return;
 
       const rect = canvasRef.current?.getBoundingClientRect();
@@ -91,7 +105,7 @@ export const useCanvasInteraction = (
         hasMoved: false,
       }));
     },
-    [currentScene, state.selectedTool],
+    [currentScene, selectedTool],
   );
 
   const handleCanvasMouseMove = useCallback(
@@ -99,8 +113,8 @@ export const useCanvasInteraction = (
       if (
         !state.isDrawing ||
         !currentScene ||
-        state.selectedTool === "select" ||
-        state.selectedTool === "drag"
+        selectedTool === "select" ||
+        selectedTool === "drag"
       )
         return;
 
@@ -116,13 +130,13 @@ export const useCanvasInteraction = (
         hasMoved: !prev.hasMoved ? true : prev.hasMoved,
       }));
     },
-    [state.isDrawing, currentScene, state.selectedTool],
+    [state.isDrawing, currentScene, selectedTool],
   );
 
   // Object dragging handlers
   const handleObjectMouseDown = useCallback(
     (e: React.MouseEvent, objectId: string) => {
-      if (state.selectedTool !== "drag") return;
+      if (selectedTool !== "drag") return;
 
       const obj = currentScene?.interactiveObjects.find(
         (o) => o.id === objectId,
@@ -152,14 +166,13 @@ export const useCanvasInteraction = (
 
       e.stopPropagation();
     },
-    [state.selectedTool, currentScene],
+    [selectedTool, currentScene],
   );
 
   const handleObjectMouseMove = useCallback(
     (e: MouseEvent) => {
       if (
         !state.isDragging ||
-        !state.selectedObject ||
         !currentScene ||
         !state.draggedObject ||
         !canvasRef.current
@@ -225,7 +238,7 @@ export const useCanvasInteraction = (
       objectId: string,
       direction: "nw" | "ne" | "sw" | "se",
     ) => {
-      if (state.selectedTool !== "select") return;
+      if (selectedTool !== "select") return;
       e.stopPropagation();
 
       const obj = currentScene?.interactiveObjects.find(
@@ -250,7 +263,7 @@ export const useCanvasInteraction = (
         },
       }));
     },
-    [state.selectedTool, currentScene],
+    [selectedTool, currentScene],
   );
 
   const handleResizeMouseMove = useCallback(
@@ -366,14 +379,14 @@ export const useCanvasInteraction = (
   // Object click handler
   const handleObjectClick = useCallback(
     (objectId: string) => {
-      if (state.selectedTool === "select") {
+      if (selectedTool === "select") {
         setState((prev) => ({
           ...prev,
           selectedObject: prev.selectedObject === objectId ? null : objectId,
         }));
       }
     },
-    [state.selectedTool],
+    [selectedTool],
   );
 
   // Global mouse event listeners
@@ -420,7 +433,7 @@ export const useCanvasInteraction = (
 
   return {
     // State
-    selectedTool: state.selectedTool,
+    selectedTool: selectedTool,
     selectedObject: state.selectedObject,
     isDrawing: state.isDrawing,
     startPos: state.startPos,
