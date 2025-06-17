@@ -1,12 +1,32 @@
-import React from 'react';
-import { Link, useNavigate, useLocation } from 'react-router-dom';
-import { Puzzle, User, LogOut, Moon, Sun, Home, Play, Settings, AlertCircle, RefreshCw, Shield } from 'lucide-react';
-import { useAuthStore } from '../../stores/authStore';
-import { useGameStore } from '../../stores/gameStore';
-import { useTheme } from '../../hooks/useTheme';
+import React from "react";
+import { Link, useNavigate, useLocation } from "react-router-dom";
+import {
+  Puzzle,
+  User,
+  LogOut,
+  Moon,
+  Sun,
+  Home,
+  Play,
+  Settings,
+  AlertCircle,
+  RefreshCw,
+  Shield,
+} from "lucide-react";
+import { useAuthStore } from "../../stores/authStore";
+import { useGameStore } from "../../stores/gameStore";
+import { useTheme } from "../../hooks/useTheme";
 
 export const Header: React.FC = () => {
-  const { user, profile, isAuthenticated, logout, error: authError, clearError: clearAuthError, refreshSession } = useAuthStore();
+  const {
+    user,
+    profile,
+    isAuthenticated,
+    logout,
+    error: authError,
+    clearError: clearAuthError,
+    refreshSession,
+  } = useAuthStore();
   const { error: gameError, clearError: clearGameError } = useGameStore();
   const { isDark, toggleTheme } = useTheme();
   const navigate = useNavigate();
@@ -14,7 +34,7 @@ export const Header: React.FC = () => {
 
   const handleLogout = async () => {
     await logout();
-    navigate('/');
+    navigate("/");
   };
 
   const handleRefresh = async () => {
@@ -34,8 +54,13 @@ export const Header: React.FC = () => {
         <div className="flex justify-between items-center h-16">
           {/* Logo */}
           <Link to="/" className="flex items-center space-x-2 group">
-            <div className="bg-primary-600 p-2 rounded-lg group-hover:bg-primary-700 transition-colors">
-              <Puzzle className="h-6 w-6 text-white" />
+            <div className="flex items-center justify-center w-10 h-10">
+              <img
+                src="/src/loutre.png"
+                alt="Loutre Logo"
+                className="w-full h-full object-cover rounded-lg"
+                style={{ display: "block" }}
+              />
             </div>
             <span className="text-xl font-bold text-gray-900 dark:text-white">
               Enigma Creator
@@ -62,48 +87,49 @@ export const Header: React.FC = () => {
             <Link
               to="/"
               className={`flex items-center space-x-1 px-3 py-2 rounded-md text-sm font-medium transition-colors ${
-                isActive('/') 
-                  ? 'text-primary-600 bg-primary-50 dark:text-primary-400 dark:bg-primary-900/20' 
-                  : 'text-gray-700 dark:text-gray-300 hover:text-primary-600 dark:hover:text-primary-400'
+                isActive("/")
+                  ? "text-primary-600 bg-primary-50 dark:text-primary-400 dark:bg-primary-900/20"
+                  : "text-gray-700 dark:text-gray-300 hover:text-primary-600 dark:hover:text-primary-400"
               }`}
             >
               <Home className="h-4 w-4" />
               <span>Home</span>
             </Link>
-            
+
             <Link
               to="/games"
               className={`flex items-center space-x-1 px-3 py-2 rounded-md text-sm font-medium transition-colors ${
-                isActive('/games') 
-                  ? 'text-primary-600 bg-primary-50 dark:text-primary-400 dark:bg-primary-900/20' 
-                  : 'text-gray-700 dark:text-gray-300 hover:text-primary-600 dark:hover:text-primary-400'
+                isActive("/games")
+                  ? "text-primary-600 bg-primary-50 dark:text-primary-400 dark:bg-primary-900/20"
+                  : "text-gray-700 dark:text-gray-300 hover:text-primary-600 dark:hover:text-primary-400"
               }`}
             >
               <Play className="h-4 w-4" />
               <span>Games</span>
             </Link>
-            
-            {isAuthenticated && (profile?.role === 'creator' || profile?.role === 'admin') && (
-              <Link
-                to="/dashboard"
-                className={`flex items-center space-x-1 px-3 py-2 rounded-md text-sm font-medium transition-colors ${
-                  isActive('/dashboard') 
-                    ? 'text-primary-600 bg-primary-50 dark:text-primary-400 dark:bg-primary-900/20' 
-                    : 'text-gray-700 dark:text-gray-300 hover:text-primary-600 dark:hover:text-primary-400'
-                }`}
-              >
-                <Settings className="h-4 w-4" />
-                <span>Dashboard</span>
-              </Link>
-            )}
 
-            {isAuthenticated && profile?.role === 'admin' && (
+            {isAuthenticated &&
+              (profile?.role === "creator" || profile?.role === "admin") && (
+                <Link
+                  to="/dashboard"
+                  className={`flex items-center space-x-1 px-3 py-2 rounded-md text-sm font-medium transition-colors ${
+                    isActive("/dashboard")
+                      ? "text-primary-600 bg-primary-50 dark:text-primary-400 dark:bg-primary-900/20"
+                      : "text-gray-700 dark:text-gray-300 hover:text-primary-600 dark:hover:text-primary-400"
+                  }`}
+                >
+                  <Settings className="h-4 w-4" />
+                  <span>Dashboard</span>
+                </Link>
+              )}
+
+            {isAuthenticated && profile?.role === "admin" && (
               <Link
                 to="/admin"
                 className={`flex items-center space-x-1 px-3 py-2 rounded-md text-sm font-medium transition-colors ${
-                  isActive('/admin') 
-                    ? 'text-red-600 bg-red-50 dark:text-red-400 dark:bg-red-900/20' 
-                    : 'text-gray-700 dark:text-gray-300 hover:text-red-600 dark:hover:text-red-400'
+                  isActive("/admin")
+                    ? "text-red-600 bg-red-50 dark:text-red-400 dark:bg-red-900/20"
+                    : "text-gray-700 dark:text-gray-300 hover:text-red-600 dark:hover:text-red-400"
                 }`}
               >
                 <Shield className="h-4 w-4" />
@@ -120,17 +146,25 @@ export const Header: React.FC = () => {
               className="p-2 rounded-lg text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
               aria-label="Toggle theme"
             >
-              {isDark ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
+              {isDark ? (
+                <Sun className="h-5 w-5" />
+              ) : (
+                <Moon className="h-5 w-5" />
+              )}
             </button>
 
             {/* User menu */}
             {isAuthenticated ? (
               <div className="flex items-center space-x-3">
                 <div className="flex items-center space-x-2">
-                  <div className={`p-2 rounded-full ${
-                    profile?.role === 'admin' ? 'bg-red-600' : 'bg-primary-600'
-                  }`}>
-                    {profile?.role === 'admin' ? (
+                  <div
+                    className={`p-2 rounded-full ${
+                      profile?.role === "admin"
+                        ? "bg-red-600"
+                        : "bg-primary-600"
+                    }`}
+                  >
+                    {profile?.role === "admin" ? (
                       <Shield className="h-4 w-4 text-white" />
                     ) : (
                       <User className="h-4 w-4 text-white" />
@@ -140,9 +174,13 @@ export const Header: React.FC = () => {
                     <span className="text-sm font-medium text-gray-900 dark:text-white block">
                       {profile?.username || user?.email}
                     </span>
-                    <span className={`text-xs ${
-                      profile?.role === 'admin' ? 'text-red-600 dark:text-red-400' : 'text-gray-500 dark:text-gray-400'
-                    }`}>
+                    <span
+                      className={`text-xs ${
+                        profile?.role === "admin"
+                          ? "text-red-600 dark:text-red-400"
+                          : "text-gray-500 dark:text-gray-400"
+                      }`}
+                    >
                       {profile?.role}
                     </span>
                   </div>
