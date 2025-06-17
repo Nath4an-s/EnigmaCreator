@@ -3,15 +3,23 @@ import { useNavigate } from "react-router-dom";
 import { useGameStore } from "../../stores/gameStore";
 import { useCanvasInteraction } from "./hooks/useCanvasInteraction";
 import { useObjectCreation } from "./hooks/useObjectCreation";
-import { EditorToolbar } from "./components/EditorToolbar";
+
 import { CanvasArea } from "./components/CanvasArea";
 import { ObjectPropertiesPanel } from "./components/ObjectPropertiesPanel";
 
 interface SceneEditorProps {
   sceneId: string;
+  selectedTool: "select" | "rectangle" | "circle" | "drag";
+  onShowCreateScene?: () => void;
+  isCreatingScene?: boolean;
 }
 
-export const SceneEditor: React.FC<SceneEditorProps> = ({ sceneId }) => {
+export const SceneEditor: React.FC<SceneEditorProps> = ({
+  sceneId,
+  selectedTool,
+  onShowCreateScene,
+  isCreatingScene = false,
+}) => {
   const navigate = useNavigate();
   const { currentScene, deleteInteractiveObject, error, clearError } =
     useGameStore();
@@ -21,7 +29,6 @@ export const SceneEditor: React.FC<SceneEditorProps> = ({ sceneId }) => {
 
   // Use our custom hooks
   const {
-    selectedTool,
     selectedObject,
     isDrawing,
     startPos,
@@ -32,7 +39,6 @@ export const SceneEditor: React.FC<SceneEditorProps> = ({ sceneId }) => {
     isResizing,
     resizingObject,
     canvasRef,
-    setSelectedTool,
     setSelectedObject,
     handleCanvasMouseDown,
     handleCanvasMouseMove,
@@ -40,7 +46,7 @@ export const SceneEditor: React.FC<SceneEditorProps> = ({ sceneId }) => {
     handleObjectClick: hookHandleObjectClick,
     handleResizeMouseDown,
     finishDrawing,
-  } = useCanvasInteraction(sceneId);
+  } = useCanvasInteraction(sceneId, selectedTool);
 
   const {
     isCreatingObject,
@@ -74,6 +80,12 @@ export const SceneEditor: React.FC<SceneEditorProps> = ({ sceneId }) => {
       isCreatingObject
     )
       return;
+
+    // Only create object if user actually dragged (moved the mouse)
+    if (!hasMoved) {
+      finishDrawing();
+      return;
+    }
 
     const rect = canvasRef.current?.getBoundingClientRect();
     if (!rect) return;
@@ -129,18 +141,6 @@ export const SceneEditor: React.FC<SceneEditorProps> = ({ sceneId }) => {
     setSelectedObject(null);
   };
 
-  // Navigation handlers
-  const handlePreview = () => {
-    if (currentScene) {
-      navigate(`/play/${currentScene.gameId}`, {
-        state: {
-          from: "editor",
-          startSceneId: currentScene.id,
-        },
-      });
-    }
-  };
-
   // Early return if no scene
   if (!currentScene) {
     return (
@@ -158,15 +158,6 @@ export const SceneEditor: React.FC<SceneEditorProps> = ({ sceneId }) => {
 
   return (
     <div className="flex flex-col h-full">
-      {/* Toolbar */}
-      <EditorToolbar
-        selectedTool={selectedTool}
-        onToolSelect={setSelectedTool}
-        onPreview={handlePreview}
-        isCreatingObject={isCreatingObject}
-        sceneName={currentScene.name}
-      />
-
       {/* Error Display */}
       {displayError && (
         <div className="bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 px-4 pb-4">
@@ -192,7 +183,7 @@ export const SceneEditor: React.FC<SceneEditorProps> = ({ sceneId }) => {
           draggedObject={draggedObject}
           isResizing={isResizing}
           resizingObject={resizingObject}
-          isCreatingObject={isCreatingObject}
+          isCreatingObject={isCreatingObject || isCreatingScene}
           onCanvasMouseDown={handleCanvasMouseDown}
           onCanvasMouseMove={handleCanvasMouseMove}
           onCanvasMouseUp={handleCanvasMouseUp}

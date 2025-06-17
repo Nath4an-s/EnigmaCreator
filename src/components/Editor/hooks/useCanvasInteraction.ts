@@ -26,11 +26,14 @@ interface CanvasInteractionState {
   };
 }
 
-export const useCanvasInteraction = (sceneId: string) => {
+export const useCanvasInteraction = (
+  sceneId: string,
+  selectedTool: "select" | "rectangle" | "circle" | "drag",
+) => {
   const { currentScene, updateInteractiveObject } = useGameStore();
 
   const [state, setState] = useState<CanvasInteractionState>({
-    selectedTool: "select",
+    selectedTool: selectedTool,
     selectedObject: null,
     isDrawing: false,
     startPos: { x: 0, y: 0 },
@@ -44,17 +47,25 @@ export const useCanvasInteraction = (sceneId: string) => {
     resizingObject: null,
   });
 
+  // Sync selectedTool prop with internal state
+  useEffect(() => {
+    setState((prev) => ({ ...prev, selectedTool }));
+  }, [selectedTool]);
+
   const canvasRef = useRef<HTMLDivElement>(null);
   const mouseMoveHandler = useRef<((e: MouseEvent) => void) | null>(null);
   const mouseUpHandler = useRef<(() => void) | null>(null);
 
   // Tool selection
-  const setSelectedTool = useCallback((tool: "select" | "rectangle" | "circle" | "drag") => {
-    setState(prev => ({ ...prev, selectedTool: tool }));
-  }, []);
+  const setSelectedTool = useCallback(
+    (tool: "select" | "rectangle" | "circle" | "drag") => {
+      setState((prev) => ({ ...prev, selectedTool: tool }));
+    },
+    [],
+  );
 
   const setSelectedObject = useCallback((objectId: string | null) => {
-    setState(prev => ({ ...prev, selectedObject: objectId }));
+    setState((prev) => ({ ...prev, selectedObject: objectId }));
   }, []);
 
   // Canvas drawing handlers
@@ -73,7 +84,7 @@ export const useCanvasInteraction = (sceneId: string) => {
       const x = e.clientX - rect.left;
       const y = e.clientY - rect.top;
 
-      setState(prev => ({
+      setState((prev) => ({
         ...prev,
         startPos: { x, y },
         isDrawing: true,
@@ -99,7 +110,7 @@ export const useCanvasInteraction = (sceneId: string) => {
       const x = e.clientX - rect.left;
       const y = e.clientY - rect.top;
 
-      setState(prev => ({
+      setState((prev) => ({
         ...prev,
         currentPos: { x, y },
         hasMoved: !prev.hasMoved ? true : prev.hasMoved,
@@ -113,7 +124,9 @@ export const useCanvasInteraction = (sceneId: string) => {
     (e: React.MouseEvent, objectId: string) => {
       if (state.selectedTool !== "drag") return;
 
-      const obj = currentScene?.interactiveObjects.find((o) => o.id === objectId);
+      const obj = currentScene?.interactiveObjects.find(
+        (o) => o.id === objectId,
+      );
       if (!obj) return;
 
       const rect = canvasRef.current?.getBoundingClientRect();
@@ -122,7 +135,7 @@ export const useCanvasInteraction = (sceneId: string) => {
       const mouseX = e.clientX - rect.left;
       const mouseY = e.clientY - rect.top;
 
-      setState(prev => ({
+      setState((prev) => ({
         ...prev,
         dragOffset: {
           x: mouseX - obj.x,
@@ -166,7 +179,7 @@ export const useCanvasInteraction = (sceneId: string) => {
         Math.min(mouseY - state.dragOffset.y, currentScene.height - 100),
       );
 
-      setState(prev => ({
+      setState((prev) => ({
         ...prev,
         draggedObject: prev.draggedObject
           ? {
@@ -177,7 +190,13 @@ export const useCanvasInteraction = (sceneId: string) => {
           : null,
       }));
     },
-    [state.isDragging, state.selectedObject, currentScene, state.draggedObject, state.dragOffset],
+    [
+      state.isDragging,
+      state.selectedObject,
+      currentScene,
+      state.draggedObject,
+      state.dragOffset,
+    ],
   );
 
   const handleObjectMouseUp = useCallback(async () => {
@@ -192,7 +211,7 @@ export const useCanvasInteraction = (sceneId: string) => {
       console.error("Failed to update object position:", err);
     }
 
-    setState(prev => ({
+    setState((prev) => ({
       ...prev,
       isDragging: false,
       draggedObject: null,
@@ -201,14 +220,20 @@ export const useCanvasInteraction = (sceneId: string) => {
 
   // Object resizing handlers
   const handleResizeMouseDown = useCallback(
-    (e: React.MouseEvent, objectId: string, direction: "nw" | "ne" | "sw" | "se") => {
+    (
+      e: React.MouseEvent,
+      objectId: string,
+      direction: "nw" | "ne" | "sw" | "se",
+    ) => {
       if (state.selectedTool !== "select") return;
       e.stopPropagation();
 
-      const obj = currentScene?.interactiveObjects.find((o) => o.id === objectId);
+      const obj = currentScene?.interactiveObjects.find(
+        (o) => o.id === objectId,
+      );
       if (!obj || !canvasRef.current) return;
 
-      setState(prev => ({
+      setState((prev) => ({
         ...prev,
         isResizing: true,
         resizeDirection: direction,
@@ -250,18 +275,26 @@ export const useCanvasInteraction = (sceneId: string) => {
 
       switch (state.resizeDirection) {
         case "nw":
-          newWidth = state.resizingObject.startWidth + (state.resizingObject.startX - mouseX);
-          newHeight = state.resizingObject.startHeight + (state.resizingObject.startY - mouseY);
+          newWidth =
+            state.resizingObject.startWidth +
+            (state.resizingObject.startX - mouseX);
+          newHeight =
+            state.resizingObject.startHeight +
+            (state.resizingObject.startY - mouseY);
           newX = mouseX;
           newY = mouseY;
           break;
         case "ne":
           newWidth = mouseX - state.resizingObject.startX;
-          newHeight = state.resizingObject.startHeight + (state.resizingObject.startY - mouseY);
+          newHeight =
+            state.resizingObject.startHeight +
+            (state.resizingObject.startY - mouseY);
           newY = mouseY;
           break;
         case "sw":
-          newWidth = state.resizingObject.startWidth + (state.resizingObject.startX - mouseX);
+          newWidth =
+            state.resizingObject.startWidth +
+            (state.resizingObject.startX - mouseX);
           newX = mouseX;
           newHeight = mouseY - state.resizingObject.startY;
           break;
@@ -275,51 +308,66 @@ export const useCanvasInteraction = (sceneId: string) => {
       newWidth = Math.max(20, newWidth);
       newHeight = Math.max(20, newHeight);
 
-      setState(prev => ({
+      setState((prev) => ({
         ...prev,
         resizingObject: prev.resizingObject
           ? { ...prev.resizingObject, newX, newY, newWidth, newHeight }
           : null,
       }));
     },
-    [state.isResizing, state.resizeDirection, state.resizingObject, currentScene],
+    [
+      state.isResizing,
+      state.resizeDirection,
+      state.resizingObject,
+      currentScene,
+    ],
   );
 
   const handleResizeMouseUp = useCallback(async () => {
-    if (!state.isResizing || !state.resizeDirection || !state.resizingObject) return;
+    if (!state.isResizing || !state.resizeDirection || !state.resizingObject)
+      return;
 
     try {
       await updateInteractiveObject(state.resizingObject.id, {
-        x: state.resizingObject.newX !== undefined
-          ? Math.round(state.resizingObject.newX)
-          : state.resizingObject.startX,
-        y: state.resizingObject.newY !== undefined
-          ? Math.round(state.resizingObject.newY)
-          : state.resizingObject.startY,
-        width: state.resizingObject.newWidth !== undefined
-          ? Math.round(state.resizingObject.newWidth)
-          : state.resizingObject.startWidth,
-        height: state.resizingObject.newHeight !== undefined
-          ? Math.round(state.resizingObject.newHeight)
-          : state.resizingObject.startHeight,
+        x:
+          state.resizingObject.newX !== undefined
+            ? Math.round(state.resizingObject.newX)
+            : state.resizingObject.startX,
+        y:
+          state.resizingObject.newY !== undefined
+            ? Math.round(state.resizingObject.newY)
+            : state.resizingObject.startY,
+        width:
+          state.resizingObject.newWidth !== undefined
+            ? Math.round(state.resizingObject.newWidth)
+            : state.resizingObject.startWidth,
+        height:
+          state.resizingObject.newHeight !== undefined
+            ? Math.round(state.resizingObject.newHeight)
+            : state.resizingObject.startHeight,
       });
     } catch (err) {
       console.error("Failed to resize object:", err);
     }
 
-    setState(prev => ({
+    setState((prev) => ({
       ...prev,
       isResizing: false,
       resizeDirection: null,
       resizingObject: null,
     }));
-  }, [state.isResizing, state.resizeDirection, state.resizingObject, updateInteractiveObject]);
+  }, [
+    state.isResizing,
+    state.resizeDirection,
+    state.resizingObject,
+    updateInteractiveObject,
+  ]);
 
   // Object click handler
   const handleObjectClick = useCallback(
     (objectId: string) => {
       if (state.selectedTool === "select") {
-        setState(prev => ({
+        setState((prev) => ({
           ...prev,
           selectedObject: prev.selectedObject === objectId ? null : objectId,
         }));
@@ -364,10 +412,9 @@ export const useCanvasInteraction = (sceneId: string) => {
 
   // Finish drawing and reset state
   const finishDrawing = useCallback(() => {
-    setState(prev => ({
+    setState((prev) => ({
       ...prev,
       isDrawing: false,
-      selectedTool: "select",
     }));
   }, []);
 
@@ -388,7 +435,6 @@ export const useCanvasInteraction = (sceneId: string) => {
     canvasRef,
 
     // Setters
-    setSelectedTool,
     setSelectedObject,
 
     // Handlers
