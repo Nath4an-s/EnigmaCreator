@@ -92,14 +92,7 @@ export const EditorToolbar: React.FC<EditorToolbarProps> = ({
           </div>
 
           <div className="flex items-center space-x-2">
-            <button
-              onClick={onSave}
-              disabled={isCreatingObject}
-              className="px-3 py-1.5 text-sm bg-secondary-600 text-white rounded-lg hover:bg-secondary-700 transition-colors disabled:opacity-50"
-            >
-              <Save className="h-4 w-4 inline mr-1" />
-              Save
-            </button>
+
             <button
               onClick={onPreview}
               disabled={isCreatingObject}
