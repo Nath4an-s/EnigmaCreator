@@ -185,6 +185,11 @@ export const Editor: React.FC = () => {
     setLocalError("");
     const success = await publishGame(currentGame.id);
     if (success) {
+      const updatedGame = {
+        ...currentGame,
+        published: true
+      };
+      await updateGame(currentGame.id, { published: true });
       setShowUpdateModal(false);
     } else {
       setLocalError("Failed to publish game. Please try again.");

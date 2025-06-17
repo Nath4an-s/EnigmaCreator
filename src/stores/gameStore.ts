@@ -155,6 +155,16 @@ export const useGameStore = create<GameState>((set, get) => ({
           set({ error: 'Failed to update game. Please try again.' });
           return false;
         }
+
+        // Mettre à jour le state local
+        set(state => ({
+          games: state.games.map(game =>
+            game.id === gameId ? { ...game, ...gameUpdates } : game
+          ),
+          currentGame: state.currentGame?.id === gameId
+            ? { ...state.currentGame, ...gameUpdates }
+            : state.currentGame
+        }));
       }
 
       return true;
