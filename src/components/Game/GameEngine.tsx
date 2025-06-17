@@ -674,13 +674,10 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
                   const isVisible = isObjectVisible(obj);
                   if (!isVisible) return null;
                   const isCollected = collectedObjects.has(obj.id);
-
                   return (
                     <div
                       key={obj.id}
-                      className={`absolute transition-all cursor-pointer hover-effect ${
-                        obj.shape === 'circle' ? 'rounded-full overflow-hidden' : 'rounded overflow-hidden'
-                      }`}
+                      className={`absolute transition-all cursor-pointer hover-effect ${obj.shape === 'circle' ? 'rounded-full overflow-hidden' : 'rounded overflow-hidden'}`}
                       style={{
                         left: obj.x,
                         top: obj.y,
@@ -689,6 +686,12 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
                         background: obj.properties.sprite ? 'transparent' : 'transparent',
                         opacity: isCollected ? 0.5 : 1,
                       }}
+                      onMouseEnter={obj.properties.hoverColor ? (e) => {
+                        e.currentTarget.style.backgroundColor = obj.properties.hoverColor!;
+                      } : undefined}
+                      onMouseLeave={obj.properties.hoverColor ? (e) => {
+                        e.currentTarget.style.backgroundColor = 'transparent';
+                      } : undefined}
                       onClick={() => handleObjectClick(obj)}
                     >
                       {obj.properties.sprite && (

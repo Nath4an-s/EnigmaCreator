@@ -92,6 +92,9 @@ export interface InteractiveObject {
 
     // New property
     deleteWhenComplete?: boolean;
+
+    // Nouvelle propriété pour la couleur de hover (optionnelle)
+    hoverColor?: string;
   };
   conditions?: {
     requiredItems?: string[];
