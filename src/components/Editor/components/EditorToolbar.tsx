@@ -4,14 +4,12 @@ import {
   Square,
   Circle,
   Move,
-  Save,
   Eye,
 } from "lucide-react";
 
 interface EditorToolbarProps {
   selectedTool: "select" | "rectangle" | "circle" | "drag";
   onToolSelect: (tool: "select" | "rectangle" | "circle" | "drag") => void;
-  onSave: () => void;
   onPreview: () => void;
   isCreatingObject: boolean;
   sceneName: string;
@@ -20,7 +18,6 @@ interface EditorToolbarProps {
 export const EditorToolbar: React.FC<EditorToolbarProps> = ({
   selectedTool,
   onToolSelect,
-  onSave,
   onPreview,
   isCreatingObject,
   sceneName,

@@ -141,11 +141,6 @@ export const SceneEditor: React.FC<SceneEditorProps> = ({ sceneId }) => {
     }
   };
 
-  const handleSave = () => {
-    // Save functionality - could be enhanced to trigger actual save
-    console.log("Save clicked");
-  };
-
   // Early return if no scene
   if (!currentScene) {
     return (
@@ -167,7 +162,6 @@ export const SceneEditor: React.FC<SceneEditorProps> = ({ sceneId }) => {
       <EditorToolbar
         selectedTool={selectedTool}
         onToolSelect={setSelectedTool}
-        onSave={handleSave}
         onPreview={handlePreview}
         isCreatingObject={isCreatingObject}
         sceneName={currentScene.name}

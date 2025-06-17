@@ -39,12 +39,10 @@ export const SoundManager: React.FC<SoundManagerProps> = ({
 
   const handleSelectSound = (soundFile: string) => {
     const fullUrl = `${GITHUB_REPO_URL}/${soundFile}`;
-    console.log("🎯 Selecting sound:", fullUrl);
     onSoundSelect(fullUrl);
   };
 
   const handleClearSelection = () => {
-    console.log("❌ Clearing sound selection");
     onSoundSelect("");
   };
 

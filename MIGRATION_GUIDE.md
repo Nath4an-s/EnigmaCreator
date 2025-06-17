@@ -119,7 +119,6 @@ After migration, validate that all data was transferred correctly:
 
 ```typescript
 const validation = await DataMigration.validateMigration(userId);
-console.log('Validation report:', validation.report);
 ```
 
 ## Step 7: Testing

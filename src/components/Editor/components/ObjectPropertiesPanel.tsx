@@ -54,7 +54,6 @@ export const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({
 
   // FIXED: Immediate save function for sound properties
   const handleSoundPropertyChange = async (property: string, value: any) => {
-    console.log("🎵 Updating sound property:", { property, value });
     setLocalProperties((prev: any) => ({
       ...prev,
       [property]: value,
@@ -77,8 +76,6 @@ export const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({
         ...prev,
         [property]: (obj.properties as any)[property] || "",
       }));
-    } else {
-      console.log("✅ Sound property saved successfully");
     }
   };
 

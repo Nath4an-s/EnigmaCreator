@@ -75,7 +75,6 @@ export const useSoundPlayer = (repositoryUrl: string) => {
 
       // Add volume change listener
       audio.addEventListener('volumechange', () => {
-        console.log('Volume changed to:', audio.volume);
       });
 
       await audio.play();

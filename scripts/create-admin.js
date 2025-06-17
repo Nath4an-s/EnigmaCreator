@@ -21,9 +21,7 @@ const supabase = createClient(supabaseUrl, supabaseServiceKey, {
 });
 
 async function createAdminUser() {
-  try {
-    console.log('Creating admin user...');
-    
+  try {    
     // Create the admin user
     const { data: authData, error: authError } = await supabase.auth.admin.createUser({
       email: 'admin@enigma.com',
@@ -39,9 +37,6 @@ async function createAdminUser() {
       console.error('Error creating auth user:', authError);
       return;
     }
-
-    console.log('Auth user created:', authData.user.id);
-
     // Create the profile
     const { error: profileError } = await supabase
       .from('profiles')
@@ -55,12 +50,6 @@ async function createAdminUser() {
       console.error('Error creating profile:', profileError);
       return;
     }
-
-    console.log('✅ Admin user created successfully!');
-    console.log('Email: admin@enigma.com');
-    console.log('Password: admin123');
-    console.log('Username: admin');
-    console.log('Role: admin');
     
   } catch (error) {
     console.error('Unexpected error:', error);

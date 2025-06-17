@@ -57,7 +57,6 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
   const currentScene = game.scenes.find(s => s.id === currentSceneId);
 
   useEffect(() => {
-    console.log('🎮 Initializing fresh game session for:', game.title);
     startGame(game.id);
     setCurrentSceneId(startSceneId || game.scenes[0]?.id || '');
     setSceneHistory([]);
@@ -73,7 +72,6 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
   // Update the playSound function to respect both mute and volume settings
   const playSound = useCallback((soundUrl: string) => {
     if (soundMuted || !soundUrl) {
-      console.log('🔇 Sound muted or no sound URL provided');
       return;
     }
 
@@ -118,7 +116,6 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
     if (enableConditions.requiredSwitches?.length) {
       const hasAllSwitches = enableConditions.requiredSwitches.every(switchId => {
         const switchState = getSwitchState(switchId);
-        console.log(`🔌 Checking switch ${switchId}: ${switchState}`);
         return switchState === true;
       });
       if (!hasAllSwitches) return false;
@@ -279,19 +276,16 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
   }, [getSequenceProgress, updateSequenceProgress, addClickedObject, resetSequence, applyObjectEffects, currentScene, playSound]);
 
   const handleObjectClick = useCallback((obj: InteractiveObject) => {
-    console.log('🖱️ Object clicked:', obj.id, obj.properties.name);
 
     if (obj.properties.clickSound) {
       playSound(obj.properties.clickSound);
     }
 
     if (obj.properties.isHidden && !checkConditions(obj)) {
-      console.log('🙈 Object is hidden and conditions not met');
       return;
     }
 
     if (!checkConditions(obj)) {
-      console.log('❌ Conditions not met for object:', obj.id);
       setDialog({
         title: 'Conditions non remplies',
         message: obj.properties.enableConditions?.failMessage || 'Vous devez accomplir certaines actions avant de pouvoir utiliser cet élément.',
@@ -300,7 +294,6 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
     }
 
     if (obj.properties.actionType === 'collect' && collectedObjects.has(obj.id)) {
-      console.log('⚠️ Object already collected:', obj.id);
       setDialog({
         title: 'Déjà collecté',
         message: `Vous avez déjà collecté: ${obj.properties.name}`
@@ -341,8 +334,6 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
           playSound(obj.properties.successSound);
         }
 
-        console.log(`🔌 Switch ${obj.id} set to: ${newState}`);
-
         setDialog({
           title: obj.properties.name,
           message: `Interrupteur ${newState ? 'activé' : 'désactivé'}.`,
@@ -362,7 +353,6 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
         const itemName = obj.properties.name;
 
         if (collectedObjects.has(obj.id)) {
-          console.log('⚠️ Object already collected:', obj.id);
           return;
         }
 
@@ -375,7 +365,6 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
           spriteScale: obj.properties.spriteScale || 1,
         };
 
-        console.log('✅ Collecting item:', newItem);
         addToInventory(newItem);
         setCollectedObjects(prev => new Set([...prev, obj.id]));
         addClickedObject(obj.id);
