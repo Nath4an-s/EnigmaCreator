@@ -436,9 +436,9 @@ export const Editor: React.FC = () => {
               <div
                 className="flex-1 overflow-y-auto min-h-0"
                 style={{
-                  paddingBottom:
+                  marginBottom:
                     settingsPanelHeight > 0
-                      ? `${settingsPanelHeight + 16}px`
+                      ? `${settingsPanelHeight + 20}px`
                       : "0px",
                 }}
               >
