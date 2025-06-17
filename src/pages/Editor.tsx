@@ -574,7 +574,7 @@ export const Editor: React.FC = () => {
   const displayError = error || localError;
 
   return (
-    <div className="h-screen bg-gray-50 dark:bg-gray-900 flex flex-col overflow-hidden">
+    <div className="h-[calc(100vh-4rem)] bg-gray-50 dark:bg-gray-900 flex flex-col overflow-hidden">
       {/* Top Toolbar */}
       <div className="h-12 bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 flex items-center px-3 gap-3 flex-shrink-0">
         {/* Left Section */}
@@ -723,10 +723,10 @@ export const Editor: React.FC = () => {
       </div>
 
       {/* Main Content */}
-      <div className="flex-1 flex overflow-hidden min-h-0">
+      <div className="flex-1 flex overflow-hidden min-h-0 max-h-full">
         {/* Left Sidebar */}
         {leftSidebarOpen && (
-          <div className="w-64 bg-white dark:bg-gray-800 border-r border-gray-200 dark:border-gray-700 flex flex-col overflow-hidden">
+          <div className="w-64 bg-white dark:bg-gray-800 border-r border-gray-200 dark:border-gray-700 flex flex-col h-full overflow-hidden relative">
             {/* Scenes Header */}
             <div className="h-10 px-3 border-b border-gray-200 dark:border-gray-700 flex items-center justify-between flex-shrink-0">
               <span className="text-xs font-medium text-gray-900 dark:text-white flex items-center">
@@ -744,7 +744,7 @@ export const Editor: React.FC = () => {
             </div>
 
             {/* Scenes List */}
-            <div className="flex-1 overflow-y-auto">
+            <div className="flex-1 overflow-y-auto min-h-0 pb-10">
               {currentGame.scenes.length === 0 ? (
                 <div className="p-4 text-center">
                   <Image className="h-8 w-8 text-gray-300 dark:text-gray-600 mx-auto mb-2" />
@@ -838,35 +838,37 @@ export const Editor: React.FC = () => {
               )}
             </div>
 
-            {/* Game Settings */}
-            <div className="border-t border-gray-200 dark:border-gray-700 flex-shrink-0 mt-auto">
+            {/* Game Settings - Fixed at bottom */}
+            <div className="border-t border-gray-200 dark:border-gray-700 flex-shrink-0">
               {gameSettingsOpen && (
-                <div className="p-3 space-y-3 bg-gray-50 dark:bg-gray-700/50 border-b border-gray-200 dark:border-gray-700">
-                  <div>
-                    <label className="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">
-                      Title
-                    </label>
-                    <input
-                      type="text"
-                      value={gameTitle}
-                      onChange={(e) => setGameTitle(e.target.value)}
-                      onBlur={(e) => handleGameTitleChange(e.target.value)}
-                      className="w-full px-2 py-1 text-xs border border-gray-300 dark:border-gray-600 rounded bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:ring-1 focus:ring-primary-500 focus:border-transparent"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">
-                      Description
-                    </label>
-                    <textarea
-                      value={gameDescription}
-                      onChange={(e) => setGameDescription(e.target.value)}
-                      onBlur={(e) =>
-                        handleGameDescriptionChange(e.target.value)
-                      }
-                      className="w-full px-2 py-1 text-xs border border-gray-300 dark:border-gray-600 rounded bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:ring-1 focus:ring-primary-500 focus:border-transparent"
-                      rows={2}
-                    />
+                <div className="absolute bottom-10 left-0 w-64 bg-white dark:bg-gray-800 border-t border-gray-200 dark:border-gray-700 shadow-lg z-20 max-h-48 overflow-y-auto">
+                  <div className="p-3 space-y-3">
+                    <div>
+                      <label className="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">
+                        Title
+                      </label>
+                      <input
+                        type="text"
+                        value={gameTitle}
+                        onChange={(e) => setGameTitle(e.target.value)}
+                        onBlur={(e) => handleGameTitleChange(e.target.value)}
+                        className="w-full px-2 py-1 text-xs border border-gray-300 dark:border-gray-600 rounded bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:ring-1 focus:ring-primary-500 focus:border-transparent"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">
+                        Description
+                      </label>
+                      <textarea
+                        value={gameDescription}
+                        onChange={(e) => setGameDescription(e.target.value)}
+                        onBlur={(e) =>
+                          handleGameDescriptionChange(e.target.value)
+                        }
+                        className="w-full px-2 py-1 text-xs border border-gray-300 dark:border-gray-600 rounded bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:ring-1 focus:ring-primary-500 focus:border-transparent"
+                        rows={2}
+                      />
+                    </div>
                   </div>
                 </div>
               )}
@@ -890,7 +892,7 @@ export const Editor: React.FC = () => {
         )}
 
         {/* Canvas Area */}
-        <div className="flex-1 flex items-center justify-center bg-gray-100 dark:bg-gray-900 relative overflow-hidden min-w-0">
+        <div className="flex-1 flex items-center justify-center bg-gray-100 dark:bg-gray-900 relative overflow-hidden min-w-0 max-h-full">
           {currentScene ? (
             <div
               ref={canvasRef}
@@ -1037,7 +1039,7 @@ export const Editor: React.FC = () => {
 
         {/* Right Sidebar - Object Properties */}
         {rightSidebarOpen && selectedObject && (
-          <div className="w-80 bg-white dark:bg-gray-800 border-l border-gray-200 dark:border-gray-700 flex flex-col overflow-hidden">
+          <div className="w-80 bg-white dark:bg-gray-800 border-l border-gray-200 dark:border-gray-700 flex flex-col overflow-hidden h-full">
             <div className="h-10 px-3 border-b border-gray-200 dark:border-gray-700 flex items-center justify-between flex-shrink-0">
               <span className="text-xs font-medium text-gray-900 dark:text-white">
                 Object Properties
@@ -1052,7 +1054,7 @@ export const Editor: React.FC = () => {
                 <X className="h-3 w-3" />
               </button>
             </div>
-            <div className="flex-1 overflow-y-auto">
+            <div className="flex-1 overflow-y-auto min-h-0">
               <ObjectPropertiesPanel
                 objectId={selectedObject}
                 onClose={() => {
