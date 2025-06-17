@@ -1,7 +1,10 @@
 import React from "react";
 import { Plus } from "lucide-react";
 import { InteractiveObject } from "./InteractiveObject";
-import { Scene, InteractiveObject as InteractiveObjectType } from "../../../types";
+import {
+  Scene,
+  InteractiveObject as InteractiveObjectType,
+} from "../../../types";
 
 interface CanvasAreaProps {
   currentScene: Scene;
@@ -35,7 +38,7 @@ interface CanvasAreaProps {
   onResizeMouseDown: (
     e: React.MouseEvent,
     objectId: string,
-    direction: "nw" | "ne" | "sw" | "se"
+    direction: "nw" | "ne" | "sw" | "se",
   ) => void;
 }
 
@@ -94,7 +97,8 @@ export const CanvasArea: React.FC<CanvasAreaProps> = ({
         {/* Render Interactive Objects */}
         {currentScene.interactiveObjects.map((obj: InteractiveObjectType) => {
           const isDragged = draggedObject?.id === obj.id;
-          const isCurrentlyResizing = isResizing && resizingObject?.id === obj.id;
+          const isCurrentlyResizing =
+            isResizing && resizingObject?.id === obj.id;
 
           // Don't render the object normally if it's being resized (special handling)
           if (isCurrentlyResizing && resizingObject) {
@@ -164,8 +168,11 @@ export const CanvasArea: React.FC<CanvasAreaProps> = ({
             <div className="text-center">
               <Plus className="h-12 w-12 text-gray-300 dark:text-gray-600 mx-auto mb-4" />
               <p className="text-gray-400 dark:text-gray-500">
-                Sélectionnez un outil et cliquez pour ajouter des objets
-                interactifs
+                Utilisez les outils de création dans l'en-tête pour ajouter des
+                objets interactifs
+              </p>
+              <p className="text-sm text-gray-300 dark:text-gray-600 mt-2">
+                Sélectionnez Rectangle ou Cercle, puis dessinez sur le canevas
               </p>
             </div>
           </div>
