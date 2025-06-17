@@ -351,7 +351,7 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
         break;
 
       case 'collect':
-        const itemId = obj.properties.collectibleId || obj.properties.name;
+        const itemId = obj.properties.collectibleId || obj.id;
         const itemName = obj.properties.name;
 
         if (collectedObjects.has(obj.id)) {
