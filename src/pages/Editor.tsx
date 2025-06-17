@@ -647,7 +647,10 @@ export const Editor: React.FC = () => {
                                         <button
                                           onClick={(e) => {
                                             e.stopPropagation();
-                                            handleObjectSelect(obj.id, scene.id);
+                                            handleObjectSelect(
+                                              obj.id,
+                                              scene.id,
+                                            );
                                           }}
                                           className="p-1 text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300"
                                           title="Select object"
