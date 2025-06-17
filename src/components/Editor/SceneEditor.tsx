@@ -1818,7 +1818,7 @@ const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({
               </div>
 
               <p className="text-gray-600 dark:text-gray-300 mb-6">
-                êtes-vous sûr de vouloir supprimer "{obj.properties.name}" ?
+                Etes-vous sûr de vouloir supprimer "{obj.properties.name}" ?
                 Cette action ne peut pas être annulée.
               </p>
 
