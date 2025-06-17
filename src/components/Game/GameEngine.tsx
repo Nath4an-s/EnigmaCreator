@@ -5,6 +5,7 @@ import { useAuthStore } from '../../stores/authStore';
 import { Game, Scene, InteractiveObject, InventoryItem } from '../../types';
 import { useLocation } from 'react-router-dom';
 import confetti from 'canvas-confetti';
+import { ItemDetailsModal } from './ItemDetailsModal';
 
 interface GameEngineProps {
   game: Game;
@@ -53,6 +54,7 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
     height: window.innerHeight
   });
   const gameContainerRef = useRef<HTMLDivElement>(null);
+  const [selectedItem, setSelectedItem] = useState<InventoryItem | null>(null);
 
   const currentScene = game.scenes.find(s => s.id === currentSceneId);
 
@@ -749,7 +751,7 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
             {/* Inventory Sidebar (slide, transparent, overlay écran) */}
             {showInventory && (
               <div
-                className="fixed right-0 z-50 bg-gray-800 bg-opacity-80 border-l border-gray-700 p-4 transition-transform duration-300"
+                className="fixed right-0 z-40 bg-gray-800 bg-opacity-80 border-l border-gray-700 p-4 transition-transform duration-300"
                 style={{
                   top: isFullscreen ? 0 : '64px',
                   height: isFullscreen ? '100vh' : 'calc(100vh - 64px)',
@@ -773,7 +775,8 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
                     inventory.map((item, index) => (
                       <div
                         key={`${item.id}-${index}`}
-                        className="flex items-center space-x-3 p-3 bg-gray-700 rounded-lg hover:bg-gray-600 transition-colors"
+                        className="flex items-center space-x-3 p-3 bg-gray-700 rounded-lg hover:bg-gray-600 transition-colors cursor-pointer"
+                        onClick={() => setSelectedItem(item)}
                       >
                         {item.sprite ? (
                           <div 
@@ -806,6 +809,16 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
                     ))
                   )}
                 </div>
+              </div>
+            )}
+
+            {/* Item Details Modal - Moved outside the inventory sidebar */}
+            {selectedItem && (
+              <div className="fixed inset-0 z-50">
+                <ItemDetailsModal
+                  item={selectedItem}
+                  onClose={() => setSelectedItem(null)}
+                />
               </div>
             )}
 
