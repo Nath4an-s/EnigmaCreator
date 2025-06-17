@@ -16,29 +16,27 @@ export const useObjectCreation = (sceneId: string) => {
   });
 
   const setLocalError = useCallback((error: string) => {
-    setState(prev => ({ ...prev, localError: error }));
+    setState((prev) => ({ ...prev, localError: error }));
   }, []);
 
   const createObject = useCallback(
     async (
       startPos: { x: number; y: number },
       endPos: { x: number; y: number },
-      selectedTool: "rectangle" | "circle"
+      selectedTool: "rectangle" | "circle",
     ) => {
       if (!currentScene) return false;
 
-      const width = Math.abs(endPos.x - startPos.x);
-      const height = Math.abs(endPos.y - startPos.y);
+      let width = Math.abs(endPos.x - startPos.x);
+      let height = Math.abs(endPos.y - startPos.y);
 
-      // Check minimum size
-      if (width <= 10 || height <= 10) {
-        setLocalError("Object must be larger than 10x10 pixels");
-        return false;
-      }
+      // Ensure minimum size of 20x20 pixels (same as resize minimum)
+      width = Math.max(20, width);
+      height = Math.max(20, height);
 
       setLocalError("");
       clearError();
-      setState(prev => ({ ...prev, isCreatingObject: true }));
+      setState((prev) => ({ ...prev, isCreatingObject: true }));
 
       const newObject: Omit<InteractiveObject, "id" | "sceneId"> = {
         type: "clickable",
@@ -66,14 +64,14 @@ export const useObjectCreation = (sceneId: string) => {
         setLocalError("Network error. Please check your connection.");
         return false;
       } finally {
-        setState(prev => ({ ...prev, isCreatingObject: false }));
+        setState((prev) => ({ ...prev, isCreatingObject: false }));
       }
     },
     [currentScene, sceneId, addInteractiveObject, clearError],
   );
 
   const clearLocalError = useCallback(() => {
-    setState(prev => ({ ...prev, localError: "" }));
+    setState((prev) => ({ ...prev, localError: "" }));
   }, []);
 
   return {

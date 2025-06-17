@@ -81,6 +81,12 @@ export const SceneEditor: React.FC<SceneEditorProps> = ({
     )
       return;
 
+    // Only create object if user actually dragged (moved the mouse)
+    if (!hasMoved) {
+      finishDrawing();
+      return;
+    }
+
     const rect = canvasRef.current?.getBoundingClientRect();
     if (!rect) return;
 
