@@ -31,7 +31,7 @@ interface InteractiveObjectProps {
   onResizeMouseDown: (
     e: React.MouseEvent,
     objectId: string,
-    direction: "nw" | "ne" | "sw" | "se"
+    direction: "nw" | "ne" | "sw" | "se",
   ) => void;
 }
 
@@ -49,15 +49,17 @@ export const InteractiveObject: React.FC<InteractiveObjectProps> = ({
 }) => {
   const displayX = isDragged && draggedPosition ? draggedPosition.x : object.x;
   const displayY = isDragged && draggedPosition ? draggedPosition.y : object.y;
-  const displayWidth = isResizing && resizingData ? resizingData.newWidth : object.width;
-  const displayHeight = isResizing && resizingData ? resizingData.newHeight : object.height;
+  const displayWidth =
+    isResizing && resizingData ? resizingData.newWidth : object.width;
+  const displayHeight =
+    isResizing && resizingData ? resizingData.newHeight : object.height;
   const displayXPos = isResizing && resizingData ? resizingData.newX : displayX;
   const displayYPos = isResizing && resizingData ? resizingData.newY : displayY;
 
   const getCursor = () => {
     if (selectedTool === "select") return "default";
     if (selectedTool === "drag") return "move";
-    return "pointer-events-none";
+    return "crosshair";
   };
 
   const ResizeHandle: React.FC<{
@@ -78,9 +80,7 @@ export const InteractiveObject: React.FC<InteractiveObjectProps> = ({
         isSelected
           ? "border-primary-500 bg-primary-100/50"
           : "border-primary-300 bg-primary-50/30 hover:border-primary-400"
-      } ${
-        object.shape === "circle" ? "rounded-full" : "rounded"
-      }`}
+      } ${object.shape === "circle" ? "rounded-full" : "rounded"}`}
       style={{
         left: displayXPos,
         top: displayYPos,
