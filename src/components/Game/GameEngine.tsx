@@ -635,85 +635,75 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
               borderRadius: isFullscreen ? 0 : '0.5rem',
             }}
           >
-            {currentScene.backgroundImage && (
-              <img
-                src={currentScene.backgroundImage}
-                alt="background"
-                className="absolute inset-0 w-full h-full object-contain pointer-events-none select-none"
-                draggable={false}
-                style={{ zIndex: 0 }}
-              />
-            )}
-            {currentScene.interactiveObjects.map((obj) => {
-              const isVisible = isObjectVisible(obj);
-              if (!isVisible) return null;
-              const isCollected = collectedObjects.has(obj.id);
+            {/* Conteneur pour la scène avec transformation */}
+            <div 
+              className="absolute inset-0"
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                width: '100%',
+                height: '100%',
+              }}
+            >
+              <div
+                style={{
+                  position: 'relative',
+                  width: currentScene.width,
+                  height: currentScene.height,
+                  transform: `scale(${Math.min(
+                    (isFullscreen ? windowSize.width : Math.min(windowSize.width * 0.9, currentScene.width)) / currentScene.width,
+                    (isFullscreen ? windowSize.height : Math.min(windowSize.height * 0.8, currentScene.height)) / currentScene.height
+                  )})`,
+                  transformOrigin: 'center center',
+                }}
+              >
+                {currentScene.backgroundImage && (
+                  <img
+                    src={currentScene.backgroundImage}
+                    alt="background"
+                    className="absolute inset-0 w-full h-full object-contain pointer-events-none select-none"
+                    draggable={false}
+                    style={{ zIndex: 0 }}
+                  />
+                )}
+                {currentScene.interactiveObjects.map((obj) => {
+                  const isVisible = isObjectVisible(obj);
+                  if (!isVisible) return null;
+                  const isCollected = collectedObjects.has(obj.id);
 
-              // Calcul des dimensions du conteneur
-              const containerWidth = isFullscreen ? windowSize.width : Math.min(windowSize.width * 0.9, currentScene.width);
-              const containerHeight = isFullscreen ? windowSize.height : Math.min(windowSize.height * 0.8, currentScene.height);
-
-              // Calcul des ratios d'aspect
-              const sceneRatio = currentScene.width / currentScene.height;
-              const containerRatio = containerWidth / containerHeight;
-
-              // Calcul des dimensions réelles de l'image redimensionnée
-              let scaledWidth, scaledHeight, offsetX, offsetY;
-
-              if (containerRatio > sceneRatio) {
-                // L'image est plus large que le conteneur en hauteur
-                scaledHeight = containerHeight;
-                scaledWidth = scaledHeight * sceneRatio;
-                offsetX = (containerWidth - scaledWidth) / 2;
-                offsetY = 0;
-              } else {
-                // L'image est plus haute que le conteneur en largeur
-                scaledWidth = containerWidth;
-                scaledHeight = scaledWidth / sceneRatio;
-                offsetX = 0;
-                offsetY = (containerHeight - scaledHeight) / 2;
-              }
-
-              // Calcul des facteurs d'échelle
-              const scaleX = scaledWidth / currentScene.width;
-              const scaleY = scaledHeight / currentScene.height;
-
-              // Calcul des positions finales
-              const finalX = (obj.x * scaleX) + offsetX;
-              const finalY = (obj.y * scaleY) + offsetY;
-              const finalWidth = obj.width * scaleX;
-              const finalHeight = obj.height * scaleY;
-
-              return (
-                <div
-                  key={obj.id}
-                  className={`absolute transition-all cursor-pointer hover-effect ${
-                    obj.shape === 'circle' ? 'rounded-full overflow-hidden' : 'rounded overflow-hidden'
-                  }`}
-                  style={{
-                    left: `${finalX}px`,
-                    top: `${finalY}px`,
-                    width: `${finalWidth}px`,
-                    height: `${finalHeight}px`,
-                    background: obj.properties.sprite ? 'transparent' : 'transparent',
-                    opacity: isCollected ? 0.5 : 1,
-                  }}
-                  onClick={() => handleObjectClick(obj)}
-                >
-                  {obj.properties.sprite && (
-                    <img
-                      src={obj.properties.sprite}
-                      alt=""
-                      className="w-full h-full object-cover"
+                  return (
+                    <div
+                      key={obj.id}
+                      className={`absolute transition-all cursor-pointer hover-effect ${
+                        obj.shape === 'circle' ? 'rounded-full overflow-hidden' : 'rounded overflow-hidden'
+                      }`}
                       style={{
-                        transform: obj.properties.spriteScale ? `scale(${obj.properties.spriteScale})` : undefined,
-                        transformOrigin: 'center',
+                        left: obj.x,
+                        top: obj.y,
+                        width: obj.width,
+                        height: obj.height,
+                        background: obj.properties.sprite ? 'transparent' : 'transparent',
+                        opacity: isCollected ? 0.5 : 1,
                       }}
-                    />
-                  )}
-                </div>
-              );
-            })}
+                      onClick={() => handleObjectClick(obj)}
+                    >
+                      {obj.properties.sprite && (
+                        <img
+                          src={obj.properties.sprite}
+                          alt=""
+                          className="w-full h-full object-cover"
+                          style={{
+                            transform: obj.properties.spriteScale ? `scale(${obj.properties.spriteScale})` : undefined,
+                            transformOrigin: 'center',
+                          }}
+                        />
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
 
             <div className="absolute top-4 left-4 bg-black/50 text-white px-3 py-1 rounded-lg">
               {currentScene.name}
