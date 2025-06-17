@@ -1401,7 +1401,6 @@ const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({
               </select>
             </div>
           )}
-
           {/* Sprite Settings Section */}
           <div className="border border-gray-200 dark:border-gray-700 rounded-lg">
             <button
