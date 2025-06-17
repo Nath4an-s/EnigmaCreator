@@ -221,8 +221,23 @@ export const SceneEditor: React.FC<SceneEditorProps> = ({
 
       {/* Delete Confirmation Dialog */}
       {showDeleteConfirm && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-          <div className="bg-white dark:bg-gray-800 rounded-lg p-6 max-w-sm w-full mx-4">
+        <div 
+          className="fixed inset-0 bg-black/50 flex items-center justify-center z-50"
+          role="dialog"
+          aria-modal="true"
+        >
+          <div 
+            className="bg-white dark:bg-gray-800 rounded-lg p-6 max-w-sm w-full mx-4"
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                handleDeleteObject();
+              } else if (e.key === 'Escape') {
+                setShowDeleteConfirm(false);
+              }
+            }}
+            tabIndex={0}
+            ref={(el) => el?.focus()}
+          >
             <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">
               Supprimer l'objet
             </h3>

@@ -856,15 +856,25 @@ export const Editor: React.FC = () => {
       {/* Delete Scene Modal */}
       {showDeleteSceneModal && (
         <div
-          tabIndex={-1}
           className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4"
-          onKeyDown={(e) => {
-            if (e.key === "Tab") {
-              e.preventDefault();
-            }
-          }}
+          role="dialog"
+          aria-modal="true"
         >
-          <div className="bg-white dark:bg-gray-800 rounded-xl shadow-xl max-w-md w-full p-6 animate-bounce-in">
+          <div 
+            className="bg-white dark:bg-gray-800 rounded-xl shadow-xl max-w-md w-full p-6 animate-bounce-in"
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && sceneToDelete) {
+                handleDeleteScene(sceneToDelete);
+                setShowDeleteSceneModal(false);
+                setSceneToDelete(null);
+              } else if (e.key === "Escape") {
+                setShowDeleteSceneModal(false);
+                setSceneToDelete(null);
+              }
+            }}
+            tabIndex={0}
+            ref={(el) => el?.focus()}
+          >
             <div className="flex items-center space-x-3 mb-4">
               <div className="p-2 bg-red-100 dark:bg-red-900/20 rounded-lg">
                 <AlertTriangle className="h-6 w-6 text-red-600 dark:text-red-400" />
@@ -890,7 +900,6 @@ export const Editor: React.FC = () => {
             >
               <button
                 type="submit"
-                autoFocus
                 className="flex-1 px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors"
               >
                 Supprimer
@@ -911,8 +920,23 @@ export const Editor: React.FC = () => {
       )}
 
       {showUpdateModal && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white dark:bg-gray-800 rounded-xl shadow-xl max-w-md w-full max-h-[90vh] overflow-y-auto p-6">
+        <div 
+          className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4"
+          role="dialog"
+          aria-modal="true"
+        >
+          <div 
+            className="bg-white dark:bg-gray-800 rounded-xl shadow-xl max-w-md w-full max-h-[90vh] overflow-y-auto p-6"
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && currentGame) {
+                handleConfirmUpdate();
+              } else if (e.key === "Escape") {
+                setShowUpdateModal(false);
+              }
+            }}
+            tabIndex={0}
+            ref={(el) => el?.focus()}
+          >
             <div className="flex items-center space-x-3 mb-4">
               <div className="p-2 bg-accent-100 dark:bg-accent-900/20 rounded-lg">
                 <Save className="h-6 w-6 text-accent-600 dark:text-accent-400" />
@@ -940,16 +964,15 @@ export const Editor: React.FC = () => {
             <div className="flex items-center space-x-3">
               <button
                 onClick={handleConfirmUpdate}
-                disabled={currentGame?.scenes.length === 0}
-                className="flex-1 px-4 py-2 bg-accent-600 text-white rounded-lg hover:bg-accent-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                className="flex-1 px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors"
               >
-                {currentGame?.published ? "Mettre à jour" : "Publier"}
+                {currentGame?.published ? "Update" : "Publish"}
               </button>
               <button
                 onClick={() => setShowUpdateModal(false)}
                 className="px-4 py-2 text-gray-600 dark:text-gray-300 hover:text-gray-800 dark:hover:text-white transition-colors"
               >
-                Annuler
+                Cancel
               </button>
             </div>
           </div>
