@@ -13,6 +13,7 @@ import {
   AlertTriangle,
   ArrowUp,
   ArrowDown,
+  Save,
 } from "lucide-react";
 import { useGameStore } from "../stores/gameStore";
 import { useAuthStore } from "../stores/authStore";
@@ -937,7 +938,7 @@ export const Editor: React.FC = () => {
                 disabled={currentGame?.scenes.length === 0}
                 className="flex-1 px-4 py-2 bg-accent-600 text-white rounded-lg hover:bg-accent-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                {currentGame?.published ? "Update" : "Publish"}
+                {currentGame?.published ? "Mettre à jour" : "Publier"}
               </button>
               <button
                 onClick={() => setShowUpdateModal(false)}
