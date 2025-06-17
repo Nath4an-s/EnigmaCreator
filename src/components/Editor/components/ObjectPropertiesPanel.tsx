@@ -113,6 +113,13 @@ export const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({
     setShowDeleteConfirm(false);
   };
 
+  const validateUUIDList = (input: string): boolean => {
+    if (!input.trim()) return true;
+    const uuidPattern = /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/;
+    const ids = input.split(",").map((id) => id.trim()).filter((id) => id.length > 0);
+    return ids.every((id) => uuidPattern.test(id));
+  };
+
   return (
     <div className="h-full flex flex-col overflow-hidden">
       <div className="flex-1 overflow-y-auto p-4 space-y-4">
@@ -768,18 +775,24 @@ export const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({
                         ", ",
                       ) || ""
                     }
-                    onChange={(e) =>
+                    onChange={(e) => {
+                      const input = e.target.value;
+                      // Allow typing even if invalid for better UX
                       handlePropertyChange("enableConditions", {
                         ...localProperties?.enableConditions,
-                        requiredItems: e.target.value
-                          .split(",")
-                          .map((s) => s.trim())
-                          .filter(Boolean),
-                      })
-                    }
-                    onBlur={handleBlur}
+                        requiredItems: input ? input.split(',').map(id => id.trim()) : []
+                      });
+                    }}
+                    onBlur={(e) => {
+                      const input = e.target.value;
+                      if (input && !validateUUIDList(input)) {
+                        setLocalError("Invalid UUID format. Please use valid object IDs.");
+                        return;
+                      }
+                      setLocalError("");
+                    }}
                     className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
-                    placeholder="item1, item2, item3"
+                    placeholder="Enter object IDs separated by commas"
                   />
                 </div>
 
@@ -790,21 +803,23 @@ export const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({
                   </label>
                   <input
                     type="text"
-                    value={
-                      localProperties?.enableConditions?.requiredClicks?.join(
-                        ", ",
-                      ) || ""
-                    }
-                    onChange={(e) =>
+                    value={localProperties?.enableConditions?.requiredClicks?.join(", ") || ""}
+                    onChange={(e) => {
+                      const input = e.target.value;
                       handlePropertyChange("enableConditions", {
                         ...localProperties?.enableConditions,
-                        requiredClicks: e.target.value
-                          .split(",")
-                          .map((s) => s.trim())
-                          .filter(Boolean),
-                      })
-                    }
-                    onBlur={handleBlur}
+                        requiredClicks: input ? input.split(',').map(id => id.trim()) : []
+                      });
+                    }}
+                    onBlur={(e) => {
+                      const input = e.target.value;
+                      if (input && !validateUUIDList(input)) {
+                        setLocalError("Invalid UUID format in Required Clicks");
+                        return;
+                      }
+                      setLocalError("");
+                      handleBlur();
+                    }}
                     className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
                     placeholder="obj1, obj2, obj3"
                   />
@@ -817,21 +832,23 @@ export const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({
                   </label>
                   <input
                     type="text"
-                    value={
-                      localProperties?.enableConditions?.requiredSwitches?.join(
-                        ", ",
-                      ) || ""
-                    }
-                    onChange={(e) =>
+                    value={localProperties?.enableConditions?.requiredSwitches?.join(", ") || ""}
+                    onChange={(e) => {
+                      const input = e.target.value;
                       handlePropertyChange("enableConditions", {
                         ...localProperties?.enableConditions,
-                        requiredSwitches: e.target.value
-                          .split(",")
-                          .map((s) => s.trim())
-                          .filter(Boolean),
-                      })
-                    }
-                    onBlur={handleBlur}
+                        requiredSwitches: input ? input.split(',').map(id => id.trim()) : []
+                      });
+                    }}
+                    onBlur={(e) => {
+                      const input = e.target.value;
+                      if (input && !validateUUIDList(input)) {
+                        setLocalError("Invalid UUID format in Required Switches");
+                        return;
+                      }
+                      setLocalError("");
+                      handleBlur();
+                    }}
                     className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
                     placeholder="switch1, switch2, switch3"
                   />
@@ -954,17 +971,17 @@ export const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({
 
         {/* Delete Confirmation Dialog */}
         {showDeleteConfirm && (
-          <div 
+          <div
             className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4"
             role="dialog"
             aria-modal="true"
           >
-            <div 
+            <div
               className="bg-white dark:bg-gray-800 rounded-lg shadow-xl max-w-sm w-full p-6"
               onKeyDown={(e) => {
-                if (e.key === 'Enter') {
+                if (e.key === "Enter") {
                   handleConfirmDelete();
-                } else if (e.key === 'Escape') {
+                } else if (e.key === "Escape") {
                   setShowDeleteConfirm(false);
                 }
               }}
