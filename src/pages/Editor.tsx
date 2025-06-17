@@ -545,27 +545,6 @@ export const Editor: React.FC = () => {
                               </button>
                             </div>
 
-                            {/* Expand/Collapse Arrow */}
-                            <button
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                toggleSceneExpanded(scene.id);
-                              }}
-                              className="p-1 text-gray-400 hover:text-primary-600 mr-2"
-                              title={
-                                expandedScenes.has(scene.id)
-                                  ? "Collapse objects"
-                                  : "Expand objects"
-                              }
-                              tabIndex={-1}
-                            >
-                              {expandedScenes.has(scene.id) ? (
-                                <ChevronDown className="h-4 w-4" />
-                              ) : (
-                                <ChevronRight className="h-4 w-4" />
-                              )}
-                            </button>
-
                             <div className="flex-1 text-left px-2">
                               <div className="font-medium">{scene.name}</div>
                               <div className="text-sm opacity-75">
@@ -600,75 +579,97 @@ export const Editor: React.FC = () => {
                               >
                                 <X className="h-4 w-4" />
                               </button>
+                              <button
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  toggleSceneExpanded(scene.id);
+                                }}
+                                className="text-gray-400 hover:text-primary-600"
+                                title={
+                                  expandedScenes.has(scene.id)
+                                    ? "Collapse objects"
+                                    : "Expand objects"
+                                }
+                                tabIndex={-1}
+                              >
+                                {expandedScenes.has(scene.id) ? (
+                                  <ChevronDown className="h-4 w-4" />
+                                ) : (
+                                  <ChevronRight className="h-4 w-4" />
+                                )}
+                              </button>
                             </div>
                           </div>
 
                           {/* Objects List - Expanded */}
                           {expandedScenes.has(scene.id) &&
                             scene.interactiveObjects.length > 0 && (
-                              <div className="ml-8 space-y-1">
-                                {scene.interactiveObjects.map((obj) => (
-                                  <div
-                                    key={obj.id}
-                                    className={`flex items-center justify-between p-2 rounded-lg text-sm transition-colors cursor-pointer ${
-                                      selectedObjectId === obj.id &&
-                                      currentScene?.id === scene.id
-                                        ? "bg-blue-100 dark:bg-blue-900/20 text-blue-900 dark:text-blue-100"
-                                        : "text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-700"
-                                    }`}
-                                    onClick={() =>
-                                      handleObjectSelect(obj.id, scene.id)
-                                    }
-                                    tabIndex={0}
-                                    role="button"
-                                    onKeyDown={(e) => {
-                                      if (e.key === "Enter" || e.key === " ")
-                                        handleObjectSelect(obj.id, scene.id);
-                                    }}
-                                  >
-                                    <div className="flex items-center space-x-2 flex-1 min-w-0">
-                                      <div
-                                        className={`w-3 h-3 rounded ${
-                                          obj.shape === "circle"
-                                            ? "rounded-full"
-                                            : "rounded-sm"
-                                        } bg-gray-400 flex-shrink-0`}
-                                      />
-                                      <div className="truncate">
-                                        <div className="font-medium">
-                                          {obj.properties.name}
-                                        </div>
-                                        <div className="text-xs opacity-75">
-                                          {obj.properties.actionType}
+                              <div className="ml-8 space-y-1 relative">
+                                <div className="absolute left-0 top-0 bottom-0 w-px bg-gray-200 dark:bg-gray-700" />
+                                <div className="pl-4">
+                                  {scene.interactiveObjects.map((obj) => (
+                                    <div
+                                      key={obj.id}
+                                      className={`flex items-center justify-between p-2 rounded-lg text-sm transition-colors cursor-pointer ${
+                                        selectedObjectId === obj.id &&
+                                        currentScene?.id === scene.id
+                                          ? "bg-blue-100 dark:bg-blue-900/20 text-blue-900 dark:text-blue-100"
+                                          : "text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-700"
+                                      }`}
+                                      onClick={() =>
+                                        handleObjectSelect(obj.id, scene.id)
+                                      }
+                                      tabIndex={0}
+                                      role="button"
+                                      onKeyDown={(e) => {
+                                        if (e.key === "Enter" || e.key === " ")
+                                          handleObjectSelect(obj.id, scene.id);
+                                      }}
+                                    >
+                                      <div className="flex items-center space-x-2 flex-1 min-w-0">
+                                        <div
+                                          className={`w-3 h-3 rounded ${
+                                            obj.shape === "circle"
+                                              ? "rounded-full"
+                                              : "rounded-sm"
+                                          } bg-gray-400 flex-shrink-0`}
+                                        />
+                                        <div className="truncate">
+                                          <div className="font-medium">
+                                            {obj.properties.name}
+                                          </div>
+                                          <div className="text-xs opacity-75">
+                                            {obj.properties.actionType}
+                                          </div>
                                         </div>
                                       </div>
+                                      <div className="flex items-center space-x-1">
+                                        <button
+                                          onClick={(e) => {
+                                            e.stopPropagation();
+                                            handleObjectSelect(obj.id, scene.id);
+                                          }}
+                                          className="p-1 text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300"
+                                          title="Select object"
+                                          tabIndex={-1}
+                                        >
+                                          <MousePointer className="h-3 w-3" />
+                                        </button>
+                                        <button
+                                          onClick={(e) => {
+                                            e.stopPropagation();
+                                            handleObjectDelete(obj.id);
+                                          }}
+                                          className="p-1 text-red-600 hover:text-red-800 dark:text-red-400 dark:hover:text-red-300"
+                                          title="Delete object"
+                                          tabIndex={-1}
+                                        >
+                                          <X className="h-3 w-3" />
+                                        </button>
+                                      </div>
                                     </div>
-                                    <div className="flex items-center space-x-1">
-                                      <button
-                                        onClick={(e) => {
-                                          e.stopPropagation();
-                                          handleObjectSelect(obj.id, scene.id);
-                                        }}
-                                        className="p-1 text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300"
-                                        title="Select object"
-                                        tabIndex={-1}
-                                      >
-                                        <MousePointer className="h-3 w-3" />
-                                      </button>
-                                      <button
-                                        onClick={(e) => {
-                                          e.stopPropagation();
-                                          handleObjectDelete(obj.id);
-                                        }}
-                                        className="p-1 text-red-600 hover:text-red-800 dark:text-red-400 dark:hover:text-red-300"
-                                        title="Delete object"
-                                        tabIndex={-1}
-                                      >
-                                        <X className="h-3 w-3" />
-                                      </button>
-                                    </div>
-                                  </div>
-                                ))}
+                                  ))}
+                                </div>
                               </div>
                             )}
 
