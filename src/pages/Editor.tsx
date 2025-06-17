@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback } from "react";
+import React, { useEffect, useState, useCallback, useRef } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import {
   Plus,
@@ -65,6 +65,8 @@ export const Editor: React.FC = () => {
   const [selectedTool, setSelectedTool] = useState<
     "select" | "rectangle" | "circle" | "drag"
   >("select");
+  const settingsRef = useRef<HTMLDivElement>(null);
+  const [settingsPanelHeight, setSettingsPanelHeight] = useState(0);
 
   useEffect(() => {
     const loadGameData = async () => {
@@ -185,10 +187,6 @@ export const Editor: React.FC = () => {
     setLocalError("");
     const success = await publishGame(currentGame.id);
     if (success) {
-      const updatedGame = {
-        ...currentGame,
-        published: true
-      };
       await updateGame(currentGame.id, { published: true });
       setShowUpdateModal(false);
     } else {
@@ -327,6 +325,15 @@ export const Editor: React.FC = () => {
     return () => window.removeEventListener("keydown", handleEscape);
   }, [showDeleteSceneModal]);
 
+  useEffect(() => {
+    if (isSettingsExpanded && settingsRef.current) {
+      const height = settingsRef.current.offsetHeight;
+      setSettingsPanelHeight(height);
+    } else {
+      setSettingsPanelHeight(0);
+    }
+  }, [isSettingsExpanded]);
+
   if (isLoading) {
     return (
       <div className="min-h-screen bg-gray-50 dark:bg-gray-900 flex items-center justify-center">
@@ -426,7 +433,15 @@ export const Editor: React.FC = () => {
               </div>
 
               {/* Liste des scènes - défilement si nécessaire */}
-              <div className="flex-1 overflow-y-auto min-h-0">
+              <div
+                className="flex-1 overflow-y-auto min-h-0"
+                style={{
+                  paddingBottom:
+                    settingsPanelHeight > 0
+                      ? `${settingsPanelHeight + 16}px`
+                      : "0px",
+                }}
+              >
                 {currentGame.scenes.length === 0 ? (
                   <div className="text-center py-8">
                     <Image className="h-12 w-12 text-gray-300 dark:text-gray-600 mx-auto mb-2" />
@@ -551,7 +566,10 @@ export const Editor: React.FC = () => {
 
                 {/* Panneau des paramètres - s'ouvre vers le haut */}
                 {isSettingsExpanded && (
-                  <div className="absolute bottom-full left-0 w-80 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 shadow-lg z-20 max-h-96 overflow-y-auto">
+                  <div
+                    ref={settingsRef}
+                    className="absolute bottom-full left-0 w-80 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 shadow-lg z-20 max-h-96 overflow-y-auto"
+                  >
                     <div className="p-4 space-y-3">
                       <div>
                         <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
