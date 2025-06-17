@@ -34,7 +34,6 @@ export const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({
   const [showConditional, setShowConditional] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [localProperties, setLocalProperties] = useState<any>(null);
-
   const obj = currentScene?.interactiveObjects.find((o) => o.id === objectId);
 
   useEffect(() => {
@@ -143,6 +142,37 @@ export const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({
       .map((id) => id.trim())
       .filter((id) => id.length > 0);
     return ids.every((id) => uuidPattern.test(id));
+  };
+
+  // Définissez une liste de couleurs pré-définies (la première option est vide => aucune couleur)
+  const predefinedColors = [
+    "",
+    "#ff000033", // Rouge transparent
+    "#00ff0033", // Vert transparent
+    "#0000ff33", // Bleu transparent
+    "#ffff0033", // Jaune transparent
+    "#ff00ff33", // Magenta transparent
+    "#00ffff33", // Cyan transparent
+    "#00000033", // Noir transparent
+    "#ffffff33", // Blanc transparent
+    "#ffa50033", // Orange transparent
+    "#80008033", // Violet transparent
+  ];
+
+  const updatePropertyImmediately = async (property: string, value: any) => {
+    // Met à jour localProperties et enregistre la modification immédiatement
+    const updated = { ...localProperties, [property]: value };
+    setLocalProperties(updated);
+    setLocalError("");
+    clearError();
+    const success = await updateInteractiveObject(objectId, { properties: updated });
+    if (!success) {
+      setLocalError(`Failed to update ${property}. Please try again.`);
+      setLocalProperties((prev: any) => ({
+        ...prev,
+        [property]: (obj.properties as any)[property] || ""
+      }));
+    }
   };
 
   return (
@@ -925,6 +955,7 @@ export const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({
         </div>
 
         {/* Advanced Settings Section - REFACTORED */}
+        {/* Advanced Settings Section */}
         <div className="border border-rose-200 dark:border-rose-800 rounded-lg">
           <button
             onClick={() => setShowAdvanced(!showAdvanced)}
@@ -1073,6 +1104,88 @@ export const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({
                   </select>
                 </div>
               )}
+            </div>
+          )}
+        </div>
+
+        {/* Nouvelle section pour la couleur de hover */}
+        <div className="border border-violet-200 dark:border-violet-800 rounded-lg">
+          <button
+            onClick={() => setShowHoverColor(!showHoverColor)}
+            className="w-full flex items-center justify-between p-3 text-left hover:bg-violet-50 dark:hover:bg-violet-900/20 transition-colors"
+          >
+            <div className="flex items-center space-x-2">
+              <span className="text-sm font-medium text-violet-700 dark:text-violet-300">
+          🎨 Couleur de hover
+              </span>
+            </div>
+            {showHoverColor ? (
+              <ChevronUp className="h-4 w-4" />
+            ) : (
+              <ChevronDown className="h-4 w-4" />
+            )}
+          </button>
+          {showHoverColor && (
+            <div className="p-3 border-t border-violet-200 dark:border-violet-800 space-y-3">
+              <p className="text-xs text-gray-600 dark:text-gray-400">
+          Sélectionnez une couleur pour le hover (laissez vide pour la valeur par défaut):
+              </p>
+              <div className="flex flex-wrap gap-2">
+          {predefinedColors.map((color) => (
+            <button
+              key={color}
+              onClick={() =>
+                setLocalProperties((prev: any) => ({
+            ...prev,
+            hoverColor: color,
+                }))
+              }
+              className={`w-8 h-8 rounded-full border-2 ${
+                localProperties?.hoverColor === color
+            ? "border-violet-700 dark:border-violet-300"
+            : "border-transparent"
+              }`}
+              style={{ background: color || "transparent" }}
+              title={color || "Défaut"}
+            />
+          ))}
+              </div>
+              {/* Option d'entrée manuelle */}
+              <div className="mt-3">
+          <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+            Couleur personnalisée
+          </label>
+          <input
+            type="text"
+            value={localProperties?.hoverColor || ""}
+            onChange={(e) =>
+              setLocalProperties((prev: any) => ({
+                ...prev,
+                hoverColor: e.target.value,
+              }))
+            }
+            className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+            placeholder="e.g. rgba(0,0,0,0.3) ou #00000033"
+          />
+              </div>
+              <div className="mt-3">
+          <button
+            onClick={async () => {
+              await updatePropertyImmediately("hoverColor", localProperties?.hoverColor || "");
+              setCopiedId("hoverColorConfirmed");
+              setTimeout(() => setCopiedId(null), 2000);
+            }}
+            className={`px-4 py-2 rounded-md transition-colors ${
+              copiedId === "hoverColorConfirmed"
+                ? "bg-green-600 text-white"
+                : "bg-violet-600 hover:bg-violet-700 text-white"
+            }`}
+          >
+            {copiedId === "hoverColorConfirmed"
+              ? "Couleur confirmée !"
+              : "Confirmer la couleur"}
+          </button>
+              </div>
             </div>
           )}
         </div>

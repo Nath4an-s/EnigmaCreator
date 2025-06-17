@@ -110,6 +110,9 @@ export interface InteractiveObject {
     
     // ADDED: Secondary action property
     secondaryAction?: SecondaryAction;
+
+    // Nouvelle propriété pour la couleur de hover (optionnelle)
+    hoverColor?: string;
   };
   conditions?: {
     requiredItems?: string[];
