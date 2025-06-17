@@ -1,12 +1,28 @@
-import React, { useEffect, useState, useCallback } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
-import { ArrowLeft, Plus, Save, Eye, Layers, Settings, Image, AlertCircle, X, Pencil, ChevronDown, ChevronRight, AlertTriangle, ArrowUp, ArrowDown } from 'lucide-react';
-import { useGameStore } from '../stores/gameStore';
-import { useAuthStore } from '../stores/authStore';
-import { SceneEditor } from '../components/Editor/SceneEditor';
-import { supabase } from '../lib/supabase';
-import { DragDropContext, Droppable, Draggable } from 'react-beautiful-dnd';
-import { Grip } from 'lucide-react';
+import React, { useEffect, useState, useCallback } from "react";
+import { useParams, useNavigate } from "react-router-dom";
+import {
+  ArrowLeft,
+  Plus,
+  Save,
+  Eye,
+  Layers,
+  Settings,
+  Image,
+  AlertCircle,
+  X,
+  Pencil,
+  ChevronDown,
+  ChevronRight,
+  AlertTriangle,
+  ArrowUp,
+  ArrowDown,
+} from "lucide-react";
+import { useGameStore } from "../stores/gameStore";
+import { useAuthStore } from "../stores/authStore";
+import { SceneEditor } from "../components/Editor/SceneEditor";
+import { supabase } from "../lib/supabase";
+import { DragDropContext, Droppable, Draggable } from "react-beautiful-dnd";
+import { Grip } from "lucide-react";
 
 export const Editor: React.FC = () => {
   const { gameId } = useParams<{ gameId: string }>();
@@ -15,7 +31,7 @@ export const Editor: React.FC = () => {
   const {
     currentGame,
     currentScene,
-    loadGame, 
+    loadGame,
     createScene,
     setCurrentScene,
     updateGame,
@@ -25,20 +41,26 @@ export const Editor: React.FC = () => {
     isLoading,
     error,
     clearError,
-    resetStore
+    resetStore,
   } = useGameStore();
 
   const [showCreateSceneModal, setShowCreateSceneModal] = useState(false);
   const [showEditSceneModal, setShowEditSceneModal] = useState(false);
   const [showDeleteSceneModal, setShowDeleteSceneModal] = useState(false);
   const [showUpdateModal, setShowUpdateModal] = useState(false);
-  const [editingScene, setEditingScene] = useState<{ id: string; name: string } | null>(null);
+  const [editingScene, setEditingScene] = useState<{
+    id: string;
+    name: string;
+  } | null>(null);
   const [sceneToDelete, setSceneToDelete] = useState<string | null>(null);
-  const [newSceneData, setNewSceneData] = useState({ name: '', backgroundImage: '' });
-  const [localError, setLocalError] = useState('');
+  const [newSceneData, setNewSceneData] = useState({
+    name: "",
+    backgroundImage: "",
+  });
+  const [localError, setLocalError] = useState("");
   const [isCreatingScene, setIsCreatingScene] = useState(false);
-  const [gameTitle, setGameTitle] = useState('');
-  const [gameDescription, setGameDescription] = useState('');
+  const [gameTitle, setGameTitle] = useState("");
+  const [gameDescription, setGameDescription] = useState("");
   const [isDragging, setIsDragging] = useState(false);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [isSettingsExpanded, setIsSettingsExpanded] = useState(false);
@@ -47,16 +69,16 @@ export const Editor: React.FC = () => {
     const loadGameData = async () => {
       if (gameId) {
         clearError();
-        setLocalError('');
+        setLocalError("");
 
         const game = await loadGame(gameId);
         if (!game) {
-          setLocalError('Game not found or failed to load');
+          setLocalError("Game not found or failed to load");
           return;
         }
 
-        if (game.creatorId !== profile?.id && profile?.role !== 'admin') {
-          navigate('/dashboard');
+        if (game.creatorId !== profile?.id && profile?.role !== "admin") {
+          navigate("/dashboard");
           return;
         }
 
@@ -83,22 +105,26 @@ export const Editor: React.FC = () => {
     e.preventDefault();
     if (!gameId || !newSceneData.name.trim() || isCreatingScene) return;
 
-    setLocalError('');
+    setLocalError("");
     setIsCreatingScene(true);
     clearError();
 
     try {
-      const scene = await createScene(gameId, newSceneData.name.trim(), newSceneData.backgroundImage);
+      const scene = await createScene(
+        gameId,
+        newSceneData.name.trim(),
+        newSceneData.backgroundImage,
+      );
 
       if (scene) {
         setCurrentScene(scene);
-        setNewSceneData({ name: '', backgroundImage: '' });
+        setNewSceneData({ name: "", backgroundImage: "" });
         setShowCreateSceneModal(false);
       } else {
-        setLocalError('Failed to create scene. Please try again.');
+        setLocalError("Failed to create scene. Please try again.");
       }
     } catch (err) {
-      setLocalError('Network error. Please check your connection.');
+      setLocalError("Network error. Please check your connection.");
     } finally {
       setIsCreatingScene(false);
     }
@@ -108,19 +134,21 @@ export const Editor: React.FC = () => {
     e.preventDefault();
     if (!editingScene || !editingScene.name.trim()) return;
 
-    setLocalError('');
+    setLocalError("");
 
     try {
-      const success = await updateScene(editingScene.id, { name: editingScene.name.trim() });
+      const success = await updateScene(editingScene.id, {
+        name: editingScene.name.trim(),
+      });
 
       if (success) {
         setEditingScene(null);
         setShowEditSceneModal(false);
       } else {
-        setLocalError('Failed to update scene. Please try again.');
+        setLocalError("Failed to update scene. Please try again.");
       }
     } catch (err) {
-      setLocalError('Network error. Please check your connection.');
+      setLocalError("Network error. Please check your connection.");
     }
   };
 
@@ -142,7 +170,7 @@ export const Editor: React.FC = () => {
     if (!currentGame) return;
 
     if (currentGame.scenes.length === 0) {
-      setLocalError('Your game needs at least one scene before publishing.');
+      setLocalError("Your game needs at least one scene before publishing.");
       return;
     }
 
@@ -153,12 +181,12 @@ export const Editor: React.FC = () => {
     if (!currentGame) return;
 
     clearError();
-    setLocalError('');
+    setLocalError("");
     const success = await publishGame(currentGame.id);
     if (success) {
       setShowUpdateModal(false);
     } else {
-      setLocalError('Failed to publish game. Please try again.');
+      setLocalError("Failed to publish game. Please try again.");
     }
   };
 
@@ -174,15 +202,17 @@ export const Editor: React.FC = () => {
 
   const handleFileUpload = async (file: File) => {
     const filePath = `backgrounds/${Date.now()}_${file.name}`;
-    const { error } = await supabase.storage.from('gameassets').upload(filePath, file, {
-      cacheControl: '3600',
-      upsert: false,
-    });
+    const { error } = await supabase.storage
+      .from("gameassets")
+      .upload(filePath, file, {
+        cacheControl: "3600",
+        upsert: false,
+      });
     if (error) {
       console.error("Supabase upload error:", error);
       throw new Error("Error uploading file: " + error.message);
     }
-    const { data } = supabase.storage.from('gameassets').getPublicUrl(filePath);
+    const { data } = supabase.storage.from("gameassets").getPublicUrl(filePath);
     return data.publicUrl;
   };
 
@@ -191,49 +221,54 @@ export const Editor: React.FC = () => {
     setIsDragging(false);
 
     const file = e.dataTransfer.files[0];
-    if (file && file.type.startsWith('image/')) {
+    if (file && file.type.startsWith("image/")) {
       setSelectedFile(file);
       try {
         const publicUrl = await handleFileUpload(file);
-        setNewSceneData(prev => ({ ...prev, backgroundImage: publicUrl }));
+        setNewSceneData((prev) => ({ ...prev, backgroundImage: publicUrl }));
       } catch (err) {
         setLocalError("Error uploading image.");
       }
     }
   }, []);
 
-  const handleFileSelect = useCallback(async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file && file.type.startsWith('image/')) {
-      setSelectedFile(file);
-      try {
-        const publicUrl = await handleFileUpload(file);
-        setNewSceneData(prev => ({ ...prev, backgroundImage: publicUrl }));
-      } catch (err) {
-        setLocalError("Error uploading image.");
+  const handleFileSelect = useCallback(
+    async (e: React.ChangeEvent<HTMLInputElement>) => {
+      const file = e.target.files?.[0];
+      if (file && file.type.startsWith("image/")) {
+        setSelectedFile(file);
+        try {
+          const publicUrl = await handleFileUpload(file);
+          setNewSceneData((prev) => ({ ...prev, backgroundImage: publicUrl }));
+        } catch (err) {
+          setLocalError("Error uploading image.");
+        }
       }
-    }
-  }, []);
+    },
+    [],
+  );
 
   const handleDeleteScene = async (sceneId: string) => {
     if (!currentGame) return;
 
     clearError();
-    setLocalError('');
+    setLocalError("");
 
     const success = await deleteScene(sceneId);
     if (!success) {
-      setLocalError('Failed to delete scene. Please try again.');
+      setLocalError("Failed to delete scene. Please try again.");
     }
   };
 
-  const moveScene = async (sceneId: string, direction: 'up' | 'down') => {
+  const moveScene = async (sceneId: string, direction: "up" | "down") => {
     if (!currentGame) return;
-    const scenes = [...currentGame.scenes].sort((a, b) => (a.position ?? 0) - (b.position ?? 0));
-    const index = scenes.findIndex(s => s.id === sceneId);
+    const scenes = [...currentGame.scenes].sort(
+      (a, b) => (a.position ?? 0) - (b.position ?? 0),
+    );
+    const index = scenes.findIndex((s) => s.id === sceneId);
     if (index === -1) return;
 
-    let newIndex = direction === 'up' ? index - 1 : index + 1;
+    let newIndex = direction === "up" ? index - 1 : index + 1;
     if (newIndex < 0 || newIndex >= scenes.length) return;
 
     // Swap
@@ -243,8 +278,10 @@ export const Editor: React.FC = () => {
       position: idx,
     }));
 
-    const success = await updateGame(currentGame.id, { scenes: scenesWithNewPositions });
-    if (!success) setLocalError('Failed to update scene order');
+    const success = await updateGame(currentGame.id, {
+      scenes: scenesWithNewPositions,
+    });
+    if (!success) setLocalError("Failed to update scene order");
   };
 
   const handleDragEnd = async (result: any) => {
@@ -266,45 +303,45 @@ export const Editor: React.FC = () => {
     });
 
     if (!success) {
-      setLocalError('Failed to update scene order');
+      setLocalError("Failed to update scene order");
     }
   };
 
   useEffect(() => {
     const handleEscape = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && showCreateSceneModal) {
+      if (e.key === "Escape" && showCreateSceneModal) {
         setShowCreateSceneModal(false);
-        setLocalError('');
-        setNewSceneData({ name: '', backgroundImage: '' });
+        setLocalError("");
+        setNewSceneData({ name: "", backgroundImage: "" });
       }
     };
 
-    window.addEventListener('keydown', handleEscape);
-    return () => window.removeEventListener('keydown', handleEscape);
+    window.addEventListener("keydown", handleEscape);
+    return () => window.removeEventListener("keydown", handleEscape);
   }, [showCreateSceneModal]);
 
   useEffect(() => {
     const handleEscape = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && showEditSceneModal) {
+      if (e.key === "Escape" && showEditSceneModal) {
         setShowEditSceneModal(false);
-        setLocalError('');
+        setLocalError("");
         setEditingScene(null);
       }
     };
 
-    window.addEventListener('keydown', handleEscape);
-    return () => window.removeEventListener('keydown', handleEscape);
+    window.addEventListener("keydown", handleEscape);
+    return () => window.removeEventListener("keydown", handleEscape);
   }, [showEditSceneModal]);
 
   useEffect(() => {
     const handleEscape = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && showDeleteSceneModal) {
+      if (e.key === "Escape" && showDeleteSceneModal) {
         setShowDeleteSceneModal(false);
         setSceneToDelete(null);
       }
     };
-    window.addEventListener('keydown', handleEscape);
-    return () => window.removeEventListener('keydown', handleEscape);
+    window.addEventListener("keydown", handleEscape);
+    return () => window.removeEventListener("keydown", handleEscape);
   }, [showDeleteSceneModal]);
 
   if (isLoading) {
@@ -312,7 +349,9 @@ export const Editor: React.FC = () => {
       <div className="min-h-screen bg-gray-50 dark:bg-gray-900 flex items-center justify-center">
         <div className="text-center">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-500 mx-auto mb-4"></div>
-          <p className="text-gray-600 dark:text-gray-300">Jeu en chargement...</p>
+          <p className="text-gray-600 dark:text-gray-300">
+            Jeu en chargement...
+          </p>
         </div>
       </div>
     );
@@ -323,10 +362,10 @@ export const Editor: React.FC = () => {
       <div className="min-h-screen bg-gray-50 dark:bg-gray-900 flex items-center justify-center">
         <div className="text-center">
           <p className="text-gray-500 dark:text-gray-400 mb-4">
-            {localError || 'Game not found'}
+            {localError || "Game not found"}
           </p>
           <button
-            onClick={() => navigate('/dashboard')}
+            onClick={() => navigate("/dashboard")}
             className="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors"
           >
             Retour au dashboard
@@ -339,12 +378,12 @@ export const Editor: React.FC = () => {
   const displayError = error || localError;
 
   return (
-    <div className="h-screen bg-gray-50 dark:bg-gray-900 flex flex-col overflow-hidden">
-      <div className="bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 py-2 px-4 shrink-0">
+    <div className="h-screen w-screen bg-gray-50 dark:bg-gray-900 flex flex-col overflow-hidden fixed inset-0">
+      <div className="bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 py-2 px-4 flex-shrink-0 z-10">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
             <button
-              onClick={() => navigate('/dashboard')}
+              onClick={() => navigate("/dashboard")}
               className="text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white transition-colors"
             >
               <ArrowLeft className="h-5 w-5" />
@@ -352,14 +391,19 @@ export const Editor: React.FC = () => {
             <h1 className="text-lg font-semibold text-gray-900 dark:text-white">
               {currentGame.title}
               <span className="text-sm font-normal text-gray-600 dark:text-gray-400 ml-2">
-                {currentGame.published ? 'Published' : 'Draft'} • {currentGame.scenes.length} scenes
+                {currentGame.published ? "Published" : "Draft"} •{" "}
+                {currentGame.scenes.length} scenes
               </span>
             </h1>
           </div>
 
           <div className="flex items-center gap-2">
             <button
-              onClick={() => navigate(`/play/${currentGame.id}`, { state: { from: 'editor' } })}
+              onClick={() =>
+                navigate(`/play/${currentGame.id}`, {
+                  state: { from: "editor" },
+                })
+              }
               className="flex items-center gap-1 px-3 py-1.5 text-secondary-600 dark:text-secondary-400 hover:bg-secondary-50 dark:hover:bg-secondary-900/20 rounded-lg transition-colors"
             >
               <Eye className="h-4 w-4" />
@@ -370,7 +414,7 @@ export const Editor: React.FC = () => {
               className="flex items-center gap-1 px-3 py-1.5 bg-accent-600 text-white rounded-lg hover:bg-accent-700 transition-colors"
             >
               <Save className="h-4 w-4" />
-              <span>{currentGame.published ? 'Update' : 'Publish'}</span>
+              <span>{currentGame.published ? "Update" : "Publish"}</span>
             </button>
           </div>
         </div>
@@ -384,9 +428,9 @@ export const Editor: React.FC = () => {
       </div>
 
       {/* Main content - reste de l'espace disponible */}
-      <div className="flex-1 flex min-h-0">
+      <div className="flex-1 flex min-h-0 overflow-hidden">
         {/* Sidebar */}
-        <div className="w-80 bg-white dark:bg-gray-800 border-r border-gray-200 dark:border-gray-700 flex flex-col">
+        <div className="w-80 bg-white dark:bg-gray-800 border-r border-gray-200 dark:border-gray-700 flex flex-col flex-shrink-0 overflow-hidden">
           {/* En-tête des scènes - hauteur fixe */}
           <div className="p-4 border-b border-gray-200 dark:border-gray-700">
             <div className="flex items-center justify-between">
@@ -406,7 +450,7 @@ export const Editor: React.FC = () => {
           </div>
 
           {/* Liste des scènes - défilement si nécessaire */}
-          <div className="flex-1 overflow-y-auto">
+          <div className="flex-1 overflow-y-auto min-h-0">
             {currentGame.scenes.length === 0 ? (
               <div className="text-center py-8">
                 <Image className="h-12 w-12 text-gray-300 dark:text-gray-600 mx-auto mb-2" />
@@ -418,7 +462,7 @@ export const Editor: React.FC = () => {
                   disabled={isCreatingScene}
                   className="text-primary-600 dark:text-primary-400 hover:underline text-sm disabled:opacity-50"
                 >
-                  {isCreatingScene ? 'Creating...' : 'Create your first scene'}
+                  {isCreatingScene ? "Creating..." : "Create your first scene"}
                 </button>
               </div>
             ) : (
@@ -426,80 +470,87 @@ export const Editor: React.FC = () => {
                 {[...currentGame.scenes]
                   .sort((a, b) => (a.position ?? 0) - (b.position ?? 0))
                   .map((scene, index, arr) => (
-                <div
-                  key={scene.id}
-                  className={`flex justify-between items-center p-3 rounded-lg transition-colors cursor-pointer ${
-                    currentScene?.id === scene.id
-                      ? 'bg-primary-100 dark:bg-primary-900/20 text-primary-900 dark:text-primary-100'
-                      : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700'
-                  }`}
-                  onClick={() => setCurrentScene(scene)}
-                  tabIndex={0}
-                  role="button"
-                  onKeyDown={e => {
-                    if (e.key === 'Enter' || e.key === ' ') setCurrentScene(scene);
-                  }}
-                >
-                  <div className="flex flex-col items-center mr-2">
-                    <button
-                      onClick={e => { e.stopPropagation(); moveScene(scene.id, 'up'); }}
-                      disabled={index === 0}
-                      className="p-1 text-gray-400 hover:text-primary-600 disabled:opacity-30"
-                      title="Move up"
-                      tabIndex={-1}
+                    <div
+                      key={scene.id}
+                      className={`flex justify-between items-center p-3 rounded-lg transition-colors cursor-pointer ${
+                        currentScene?.id === scene.id
+                          ? "bg-primary-100 dark:bg-primary-900/20 text-primary-900 dark:text-primary-100"
+                          : "text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700"
+                      }`}
+                      onClick={() => setCurrentScene(scene)}
+                      tabIndex={0}
+                      role="button"
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" || e.key === " ")
+                          setCurrentScene(scene);
+                      }}
                     >
-                      <ArrowUp className="h-4 w-4" />
-                    </button>
-                    <button
-                      onClick={e => { e.stopPropagation(); moveScene(scene.id, 'down'); }}
-                      disabled={index === arr.length - 1}
-                      className="p-1 text-gray-400 hover:text-primary-600 disabled:opacity-30"
-                      title="Move down"
-                      tabIndex={-1}
-                    >
-                      <ArrowDown className="h-4 w-4" />
-                    </button>
-                  </div>
-                  <div className="flex-1 text-left px-2">
-                    <div className="font-medium">{scene.name}</div>
-                    <div className="text-sm opacity-75">
-                      {scene.interactiveObjects.length} objets
+                      <div className="flex flex-col items-center mr-2">
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            moveScene(scene.id, "up");
+                          }}
+                          disabled={index === 0}
+                          className="p-1 text-gray-400 hover:text-primary-600 disabled:opacity-30"
+                          title="Move up"
+                          tabIndex={-1}
+                        >
+                          <ArrowUp className="h-4 w-4" />
+                        </button>
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            moveScene(scene.id, "down");
+                          }}
+                          disabled={index === arr.length - 1}
+                          className="p-1 text-gray-400 hover:text-primary-600 disabled:opacity-30"
+                          title="Move down"
+                          tabIndex={-1}
+                        >
+                          <ArrowDown className="h-4 w-4" />
+                        </button>
+                      </div>
+                      <div className="flex-1 text-left px-2">
+                        <div className="font-medium">{scene.name}</div>
+                        <div className="text-sm opacity-75">
+                          {scene.interactiveObjects.length} objets
+                        </div>
+                      </div>
+                      <div className="flex space-x-2">
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setEditingScene({ id: scene.id, name: scene.name });
+                            setShowEditSceneModal(true);
+                          }}
+                          className="text-blue-600 hover:text-blue-800"
+                          title="Edit scene"
+                          tabIndex={-1}
+                        >
+                          <Pencil className="h-4 w-4" />
+                        </button>
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setSceneToDelete(scene.id);
+                            setShowDeleteSceneModal(true);
+                          }}
+                          className="text-red-600 hover:text-red-800"
+                          title="Delete scene"
+                          tabIndex={-1}
+                        >
+                          <X className="h-4 w-4" />
+                        </button>
+                      </div>
                     </div>
-                  </div>
-                  <div className="flex space-x-2">
-                    <button
-                      onClick={e => {
-                        e.stopPropagation();
-                        setEditingScene({ id: scene.id, name: scene.name });
-                        setShowEditSceneModal(true);
-                      }}
-                      className="text-blue-600 hover:text-blue-800"
-                      title="Edit scene"
-                      tabIndex={-1}
-                    >
-                      <Pencil className="h-4 w-4" />
-                    </button>
-                    <button
-                      onClick={e => {
-                        e.stopPropagation();
-                        setSceneToDelete(scene.id);
-                        setShowDeleteSceneModal(true);
-                      }}
-                      className="text-red-600 hover:text-red-800"
-                      title="Delete scene"
-                      tabIndex={-1}
-                    >
-                      <X className="h-4 w-4" />
-                    </button>
-                  </div>
-                </div>
-                ))}
+                  ))}
               </div>
             )}
           </div>
 
           {/* Bouton des paramètres en bas - hauteur fixe */}
-          <div className="border-t border-gray-200 dark:border-gray-700 mt-auto">
+          <div className="border-t border-gray-200 dark:border-gray-700 flex-shrink-0 relative">
             <button
               onClick={() => setIsSettingsExpanded(!isSettingsExpanded)}
               className="w-full px-4 py-3 flex items-center justify-between text-gray-900 dark:text-white hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
@@ -517,7 +568,7 @@ export const Editor: React.FC = () => {
 
             {/* Panneau des paramètres - s'ouvre vers le haut */}
             {isSettingsExpanded && (
-              <div className="absolute bottom-0 left-0 w-80 bg-white dark:bg-gray-800 border-t border-gray-200 dark:border-gray-700 shadow-lg">
+              <div className="absolute bottom-full left-0 w-80 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 shadow-lg z-20 max-h-96 overflow-y-auto">
                 <div className="p-4 space-y-3">
                   <div>
                     <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
@@ -529,7 +580,7 @@ export const Editor: React.FC = () => {
                       onChange={(e) => setGameTitle(e.target.value)}
                       onBlur={(e) => handleGameTitleChange(e.target.value)}
                       onKeyDown={(e) => {
-                        if (e.key === 'Enter') {
+                        if (e.key === "Enter") {
                           e.currentTarget.blur();
                         }
                       }}
@@ -543,7 +594,9 @@ export const Editor: React.FC = () => {
                     <textarea
                       value={gameDescription}
                       onChange={(e) => setGameDescription(e.target.value)}
-                      onBlur={(e) => handleGameDescriptionChange(e.target.value)}
+                      onBlur={(e) =>
+                        handleGameDescriptionChange(e.target.value)
+                      }
                       className="w-full px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
                       rows={3}
                     />
@@ -555,7 +608,7 @@ export const Editor: React.FC = () => {
         </div>
 
         {/* Zone d'édition principale */}
-        <div className="flex-1 overflow-hidden">
+        <div className="flex-1 overflow-hidden min-w-0">
           {currentScene ? (
             <SceneEditor sceneId={currentScene.id} />
           ) : (
@@ -566,14 +619,15 @@ export const Editor: React.FC = () => {
                   Aucun sc&egrave;ne s&eacute;lectionn&eacute;e
                 </h3>
                 <p className="text-gray-600 dark:text-gray-400 mb-6">
-                  Cr&eacute;ez ou s&eacute;lectionnez une sc&egrave;ne pour commencer &agrave; &eacute;diter votre jeu.
+                  Cr&eacute;ez ou s&eacute;lectionnez une sc&egrave;ne pour
+                  commencer &agrave; &eacute;diter votre jeu.
                 </p>
                 <button
                   onClick={() => setShowCreateSceneModal(true)}
                   disabled={isCreatingScene}
                   className="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                 >
-                  {isCreatingScene ? 'Creating...' : 'Create Scene'}
+                  {isCreatingScene ? "Creating..." : "Create Scene"}
                 </button>
               </div>
             </div>
@@ -583,12 +637,12 @@ export const Editor: React.FC = () => {
 
       {showCreateSceneModal && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white dark:bg-gray-800 rounded-xl shadow-xl max-w-md w-full p-6 animate-bounce-in">
+          <div className="bg-white dark:bg-gray-800 rounded-xl shadow-xl max-w-md w-full max-h-[90vh] overflow-y-auto p-6">
             <h3 className="text-xl font-semibold text-gray-900 dark:text-white mb-4">
               Cr&eacute;er une Sc&egrave;ne
             </h3>
             <form onSubmit={handleCreateScene} className="space-y-4">
-                <div>
+              <div>
                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                   Nom de la sc&egrave;ne *
                 </label>
@@ -597,7 +651,12 @@ export const Editor: React.FC = () => {
                   required
                   maxLength={25}
                   value={newSceneData.name}
-                  onChange={(e) => setNewSceneData(prev => ({ ...prev, name: e.target.value }))}
+                  onChange={(e) =>
+                    setNewSceneData((prev) => ({
+                      ...prev,
+                      name: e.target.value,
+                    }))
+                  }
                   className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
                   placeholder="Enter scene name..."
                   disabled={isCreatingScene}
@@ -605,7 +664,7 @@ export const Editor: React.FC = () => {
                 <div className="text-xs text-gray-500 dark:text-gray-400 mt-1 text-right">
                   {newSceneData.name.length}/25
                 </div>
-                </div>
+              </div>
               <div>
                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                   Image de fond
@@ -613,8 +672,8 @@ export const Editor: React.FC = () => {
                 <div
                   className={`mt-1 flex justify-center px-6 pt-5 pb-6 border-2 border-dashed rounded-lg ${
                     isDragging
-                      ? 'border-primary-500 bg-primary-50 dark:bg-primary-900/20'
-                      : 'border-gray-300 dark:border-gray-600'
+                      ? "border-primary-500 bg-primary-50 dark:bg-primary-900/20"
+                      : "border-gray-300 dark:border-gray-600"
                   }`}
                   onDragOver={handleDragOver}
                   onDragLeave={handleDragLeave}
@@ -628,20 +687,35 @@ export const Editor: React.FC = () => {
                           alt="Background preview"
                           className="w-full h-full object-cover"
                           onError={() => {
-                            setLocalError('Failed to load image preview');
-                            setNewSceneData(prev => ({ ...prev, backgroundImage: '' }));
+                            setLocalError("Failed to load image preview");
+                            setNewSceneData((prev) => ({
+                              ...prev,
+                              backgroundImage: "",
+                            }));
                           }}
                         />
                         <button
                           type="button"
                           onClick={() => {
-                            setNewSceneData(prev => ({ ...prev, backgroundImage: '' }));
+                            setNewSceneData((prev) => ({
+                              ...prev,
+                              backgroundImage: "",
+                            }));
                             setSelectedFile(null);
                           }}
                           className="absolute top-2 right-2 p-1 bg-black/50 hover:bg-black/70 rounded-full text-white transition-colors"
                         >
-                          <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
-                            <path fillRule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clipRule="evenodd" />
+                          <svg
+                            xmlns="http://www.w3.org/2000/svg"
+                            className="h-5 w-5"
+                            viewBox="0 0 20 20"
+                            fill="currentColor"
+                          >
+                            <path
+                              fillRule="evenodd"
+                              d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z"
+                              clipRule="evenodd"
+                            />
                           </svg>
                         </button>
                       </div>
@@ -676,7 +750,12 @@ export const Editor: React.FC = () => {
                 <input
                   type="url"
                   value={newSceneData.backgroundImage}
-                  onChange={(e) => setNewSceneData(prev => ({ ...prev, backgroundImage: e.target.value }))}
+                  onChange={(e) =>
+                    setNewSceneData((prev) => ({
+                      ...prev,
+                      backgroundImage: e.target.value,
+                    }))
+                  }
                   className="mt-2 w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
                   placeholder="Or paste an image URL"
                   disabled={isCreatingScene}
@@ -695,14 +774,14 @@ export const Editor: React.FC = () => {
                   disabled={isCreatingScene || !newSceneData.name.trim()}
                   className="flex-1 px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                 >
-                  {isCreatingScene ? 'Creating...' : 'Create Scene'}
+                  {isCreatingScene ? "Creating..." : "Create Scene"}
                 </button>
                 <button
                   type="button"
                   onClick={() => {
                     setShowCreateSceneModal(false);
-                    setLocalError('');
-                    setNewSceneData({ name: '', backgroundImage: '' });
+                    setLocalError("");
+                    setNewSceneData({ name: "", backgroundImage: "" });
                   }}
                   disabled={isCreatingScene}
                   className="px-4 py-2 text-gray-600 dark:text-gray-300 hover:text-gray-800 dark:hover:text-white transition-colors disabled:opacity-50"
@@ -717,11 +796,11 @@ export const Editor: React.FC = () => {
 
       {/* Edit Scene Modal */}
       {showEditSceneModal && editingScene && (
-        <div 
+        <div
           tabIndex={-1}
           className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4"
           onKeyDown={(e) => {
-            if (e.key === 'Tab') {
+            if (e.key === "Tab") {
               e.preventDefault();
             }
           }}
@@ -746,7 +825,9 @@ export const Editor: React.FC = () => {
                   required
                   autoFocus
                   value={editingScene.name}
-                  onChange={(e) => setEditingScene({ ...editingScene, name: e.target.value })}
+                  onChange={(e) =>
+                    setEditingScene({ ...editingScene, name: e.target.value })
+                  }
                   className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
                   placeholder="Enter scene name..."
                 />
@@ -769,7 +850,7 @@ export const Editor: React.FC = () => {
                   type="button"
                   onClick={() => {
                     setShowEditSceneModal(false);
-                    setLocalError('');
+                    setLocalError("");
                     setEditingScene(null);
                   }}
                   className="px-4 py-2 text-gray-600 dark:text-gray-300 hover:text-gray-800 dark:hover:text-white transition-colors"
@@ -784,11 +865,11 @@ export const Editor: React.FC = () => {
 
       {/* Delete Scene Modal */}
       {showDeleteSceneModal && (
-        <div 
-          tabIndex={-1} 
+        <div
+          tabIndex={-1}
           className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4"
           onKeyDown={(e) => {
-            if (e.key === 'Tab') {
+            if (e.key === "Tab") {
               e.preventDefault();
             }
           }}
@@ -803,9 +884,10 @@ export const Editor: React.FC = () => {
               </h3>
             </div>
             <p className="text-gray-600 dark:text-gray-400 mb-6">
-              Etes-vous sur de vouloir supprimer cette sc&egrave;ne ? Cette action ne peut pas etre annul&eacute;e.
+              Etes-vous sur de vouloir supprimer cette sc&egrave;ne ? Cette
+              action ne peut pas etre annul&eacute;e.
             </p>
-            <form 
+            <form
               onSubmit={async (e) => {
                 e.preventDefault();
                 if (sceneToDelete) {
@@ -840,37 +922,38 @@ export const Editor: React.FC = () => {
 
       {showUpdateModal && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white dark:bg-gray-800 rounded-xl shadow-xl max-w-md w-full p-6 animate-bounce-in">
+          <div className="bg-white dark:bg-gray-800 rounded-xl shadow-xl max-w-md w-full max-h-[90vh] overflow-y-auto p-6">
             <div className="flex items-center space-x-3 mb-4">
               <div className="p-2 bg-accent-100 dark:bg-accent-900/20 rounded-lg">
                 <Save className="h-6 w-6 text-accent-600 dark:text-accent-400" />
               </div>
               <h3 className="text-xl font-semibold text-gray-900 dark:text-white">
-                {currentGame?.published ? 'Update Game' : 'Publish Game'}
+                {currentGame?.published ? "Update Game" : "Publish Game"}
               </h3>
             </div>
-            
+
             <p className="text-gray-600 dark:text-gray-300 mb-6">
-              {currentGame?.published 
-                ? 'Are you sure you want to update this game? The changes will be immediately visible to all players.'
-                : 'Are you sure you want to publish this game? It will be visible to all users and can be played by anyone.'}
+              {currentGame?.published
+                ? "Are you sure you want to update this game? The changes will be immediately visible to all players."
+                : "Are you sure you want to publish this game? It will be visible to all users and can be played by anyone."}
             </p>
 
             {currentGame?.scenes.length === 0 && (
               <div className="bg-yellow-50 dark:bg-yellow-900/20 p-4 rounded-lg mb-6">
                 <p className="text-yellow-800 dark:text-yellow-200 text-sm">
-                  ⚠️ Votre jeu a besoin d'au moins une sc&egrave;ne avant de &ecirc;tre publi&eacute;.
+                  ⚠️ Votre jeu a besoin d'au moins une sc&egrave;ne avant de
+                  &ecirc;tre publi&eacute;.
                 </p>
               </div>
             )}
-            
+
             <div className="flex items-center space-x-3">
               <button
                 onClick={handleConfirmUpdate}
                 disabled={currentGame?.scenes.length === 0}
                 className="flex-1 px-4 py-2 bg-accent-600 text-white rounded-lg hover:bg-accent-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                {currentGame?.published ? 'Update' : 'Publish'}
+                {currentGame?.published ? "Update" : "Publish"}
               </button>
               <button
                 onClick={() => setShowUpdateModal(false)}
