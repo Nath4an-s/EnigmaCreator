@@ -14,6 +14,7 @@ import {
   ArrowUp,
   ArrowDown,
   Save,
+  MousePointer,
 } from "lucide-react";
 import { useGameStore } from "../stores/gameStore";
 import { useAuthStore } from "../stores/authStore";
@@ -35,6 +36,7 @@ export const Editor: React.FC = () => {
     updateScene,
     publishGame,
     deleteScene,
+    deleteInteractiveObject,
     isLoading,
     error,
     clearError,
@@ -67,6 +69,8 @@ export const Editor: React.FC = () => {
   >("select");
   const settingsRef = useRef<HTMLDivElement>(null);
   const [settingsPanelHeight, setSettingsPanelHeight] = useState(0);
+  const [expandedScenes, setExpandedScenes] = useState<Set<string>>(new Set());
+  const [selectedObjectId, setSelectedObjectId] = useState<string | null>(null);
 
   useEffect(() => {
     const loadGameData = async () => {
@@ -288,6 +292,41 @@ export const Editor: React.FC = () => {
     if (!success) setLocalError("Failed to update scene order");
   };
 
+  const toggleSceneExpanded = (sceneId: string) => {
+    setExpandedScenes((prev) => {
+      const newSet = new Set(prev);
+      if (newSet.has(sceneId)) {
+        newSet.delete(sceneId);
+      } else {
+        newSet.add(sceneId);
+      }
+      return newSet;
+    });
+  };
+
+  const handleObjectSelect = (objectId: string, sceneId: string) => {
+    // Find the scene and set it as current if it's not already
+    const scene = currentGame?.scenes.find((s) => s.id === sceneId);
+    if (scene && currentScene?.id !== sceneId) {
+      setCurrentScene(scene);
+    }
+    setSelectedObjectId(objectId);
+  };
+
+  const handleObjectDelete = async (objectId: string) => {
+    try {
+      const success = await deleteInteractiveObject(objectId);
+      if (success) {
+        setSelectedObjectId(null);
+      } else {
+        setLocalError("Failed to delete object. Please try again.");
+      }
+    } catch (err) {
+      setLocalError("An error occurred while deleting the object.");
+      console.error("Error deleting object:", err);
+    }
+  };
+
   useEffect(() => {
     const handleEscape = (e: KeyboardEvent) => {
       if (e.key === "Escape" && showCreateSceneModal) {
@@ -463,82 +502,183 @@ export const Editor: React.FC = () => {
                     {[...currentGame.scenes]
                       .sort((a, b) => (a.position ?? 0) - (b.position ?? 0))
                       .map((scene, index, arr) => (
-                        <div
-                          key={scene.id}
-                          className={`flex justify-between items-center p-3 rounded-lg transition-colors cursor-pointer ${
-                            currentScene?.id === scene.id
-                              ? "bg-primary-100 dark:bg-primary-900/20 text-primary-900 dark:text-primary-100"
-                              : "text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700"
-                          }`}
-                          onClick={() => setCurrentScene(scene)}
-                          tabIndex={0}
-                          role="button"
-                          onKeyDown={(e) => {
-                            if (e.key === "Enter" || e.key === " ")
-                              setCurrentScene(scene);
-                          }}
-                        >
-                          <div className="flex flex-col items-center mr-2">
+                        <div key={scene.id} className="space-y-2">
+                          {/* Scene Header */}
+                          <div
+                            className={`flex justify-between items-center p-3 rounded-lg transition-colors cursor-pointer ${
+                              currentScene?.id === scene.id
+                                ? "bg-primary-100 dark:bg-primary-900/20 text-primary-900 dark:text-primary-100"
+                                : "text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700"
+                            }`}
+                            onClick={() => setCurrentScene(scene)}
+                            tabIndex={0}
+                            role="button"
+                            onKeyDown={(e) => {
+                              if (e.key === "Enter" || e.key === " ")
+                                setCurrentScene(scene);
+                            }}
+                          >
+                            <div className="flex flex-col items-center mr-2">
+                              <button
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  moveScene(scene.id, "up");
+                                }}
+                                disabled={index === 0}
+                                className="p-1 text-gray-400 hover:text-primary-600 disabled:opacity-30"
+                                title="Move up"
+                                tabIndex={-1}
+                              >
+                                <ArrowUp className="h-4 w-4" />
+                              </button>
+                              <button
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  moveScene(scene.id, "down");
+                                }}
+                                disabled={index === arr.length - 1}
+                                className="p-1 text-gray-400 hover:text-primary-600 disabled:opacity-30"
+                                title="Move down"
+                                tabIndex={-1}
+                              >
+                                <ArrowDown className="h-4 w-4" />
+                              </button>
+                            </div>
+
+                            {/* Expand/Collapse Arrow */}
                             <button
                               onClick={(e) => {
                                 e.stopPropagation();
-                                moveScene(scene.id, "up");
+                                toggleSceneExpanded(scene.id);
                               }}
-                              disabled={index === 0}
-                              className="p-1 text-gray-400 hover:text-primary-600 disabled:opacity-30"
-                              title="Move up"
+                              className="p-1 text-gray-400 hover:text-primary-600 mr-2"
+                              title={
+                                expandedScenes.has(scene.id)
+                                  ? "Collapse objects"
+                                  : "Expand objects"
+                              }
                               tabIndex={-1}
                             >
-                              <ArrowUp className="h-4 w-4" />
+                              {expandedScenes.has(scene.id) ? (
+                                <ChevronDown className="h-4 w-4" />
+                              ) : (
+                                <ChevronRight className="h-4 w-4" />
+                              )}
                             </button>
-                            <button
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                moveScene(scene.id, "down");
-                              }}
-                              disabled={index === arr.length - 1}
-                              className="p-1 text-gray-400 hover:text-primary-600 disabled:opacity-30"
-                              title="Move down"
-                              tabIndex={-1}
-                            >
-                              <ArrowDown className="h-4 w-4" />
-                            </button>
-                          </div>
-                          <div className="flex-1 text-left px-2">
-                            <div className="font-medium">{scene.name}</div>
-                            <div className="text-sm opacity-75">
-                              {scene.interactiveObjects.length} objets
+
+                            <div className="flex-1 text-left px-2">
+                              <div className="font-medium">{scene.name}</div>
+                              <div className="text-sm opacity-75">
+                                {scene.interactiveObjects.length} objets
+                              </div>
+                            </div>
+                            <div className="flex space-x-2">
+                              <button
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setEditingScene({
+                                    id: scene.id,
+                                    name: scene.name,
+                                  });
+                                  setShowEditSceneModal(true);
+                                }}
+                                className="text-blue-600 hover:text-blue-800"
+                                title="Edit scene"
+                                tabIndex={-1}
+                              >
+                                <Pencil className="h-4 w-4" />
+                              </button>
+                              <button
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setSceneToDelete(scene.id);
+                                  setShowDeleteSceneModal(true);
+                                }}
+                                className="text-red-600 hover:text-red-800"
+                                title="Delete scene"
+                                tabIndex={-1}
+                              >
+                                <X className="h-4 w-4" />
+                              </button>
                             </div>
                           </div>
-                          <div className="flex space-x-2">
-                            <button
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                setEditingScene({
-                                  id: scene.id,
-                                  name: scene.name,
-                                });
-                                setShowEditSceneModal(true);
-                              }}
-                              className="text-blue-600 hover:text-blue-800"
-                              title="Edit scene"
-                              tabIndex={-1}
-                            >
-                              <Pencil className="h-4 w-4" />
-                            </button>
-                            <button
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                setSceneToDelete(scene.id);
-                                setShowDeleteSceneModal(true);
-                              }}
-                              className="text-red-600 hover:text-red-800"
-                              title="Delete scene"
-                              tabIndex={-1}
-                            >
-                              <X className="h-4 w-4" />
-                            </button>
-                          </div>
+
+                          {/* Objects List - Expanded */}
+                          {expandedScenes.has(scene.id) &&
+                            scene.interactiveObjects.length > 0 && (
+                              <div className="ml-8 space-y-1">
+                                {scene.interactiveObjects.map((obj) => (
+                                  <div
+                                    key={obj.id}
+                                    className={`flex items-center justify-between p-2 rounded-lg text-sm transition-colors cursor-pointer ${
+                                      selectedObjectId === obj.id &&
+                                      currentScene?.id === scene.id
+                                        ? "bg-blue-100 dark:bg-blue-900/20 text-blue-900 dark:text-blue-100"
+                                        : "text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-700"
+                                    }`}
+                                    onClick={() =>
+                                      handleObjectSelect(obj.id, scene.id)
+                                    }
+                                    tabIndex={0}
+                                    role="button"
+                                    onKeyDown={(e) => {
+                                      if (e.key === "Enter" || e.key === " ")
+                                        handleObjectSelect(obj.id, scene.id);
+                                    }}
+                                  >
+                                    <div className="flex items-center space-x-2 flex-1 min-w-0">
+                                      <div
+                                        className={`w-3 h-3 rounded ${
+                                          obj.shape === "circle"
+                                            ? "rounded-full"
+                                            : "rounded-sm"
+                                        } bg-gray-400 flex-shrink-0`}
+                                      />
+                                      <div className="truncate">
+                                        <div className="font-medium">
+                                          {obj.properties.name}
+                                        </div>
+                                        <div className="text-xs opacity-75">
+                                          {obj.properties.actionType}
+                                        </div>
+                                      </div>
+                                    </div>
+                                    <div className="flex items-center space-x-1">
+                                      <button
+                                        onClick={(e) => {
+                                          e.stopPropagation();
+                                          handleObjectSelect(obj.id, scene.id);
+                                        }}
+                                        className="p-1 text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300"
+                                        title="Select object"
+                                        tabIndex={-1}
+                                      >
+                                        <MousePointer className="h-3 w-3" />
+                                      </button>
+                                      <button
+                                        onClick={(e) => {
+                                          e.stopPropagation();
+                                          handleObjectDelete(obj.id);
+                                        }}
+                                        className="p-1 text-red-600 hover:text-red-800 dark:text-red-400 dark:hover:text-red-300"
+                                        title="Delete object"
+                                        tabIndex={-1}
+                                      >
+                                        <X className="h-3 w-3" />
+                                      </button>
+                                    </div>
+                                  </div>
+                                ))}
+                              </div>
+                            )}
+
+                          {/* Empty objects message */}
+                          {expandedScenes.has(scene.id) &&
+                            scene.interactiveObjects.length === 0 && (
+                              <div className="ml-8 p-2 text-sm text-gray-500 dark:text-gray-400 italic">
+                                Aucun objet dans cette scène
+                              </div>
+                            )}
                         </div>
                       ))}
                   </div>
@@ -616,8 +756,10 @@ export const Editor: React.FC = () => {
             <SceneEditor
               sceneId={currentScene.id}
               selectedTool={selectedTool}
+              selectedObjectId={selectedObjectId}
               onShowCreateScene={() => setShowCreateSceneModal(true)}
               isCreatingScene={isCreatingScene}
+              onObjectSelect={setSelectedObjectId}
             />
           ) : (
             <div className="flex-1 flex items-center justify-center">
@@ -878,7 +1020,7 @@ export const Editor: React.FC = () => {
           role="dialog"
           aria-modal="true"
         >
-          <div 
+          <div
             className="bg-white dark:bg-gray-800 rounded-xl shadow-xl max-w-md w-full p-6 animate-bounce-in"
             onKeyDown={(e) => {
               if (e.key === "Enter" && sceneToDelete) {
@@ -938,12 +1080,12 @@ export const Editor: React.FC = () => {
       )}
 
       {showUpdateModal && (
-        <div 
+        <div
           className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4"
           role="dialog"
           aria-modal="true"
         >
-          <div 
+          <div
             className="bg-white dark:bg-gray-800 rounded-xl shadow-xl max-w-md w-full max-h-[90vh] overflow-y-auto p-6"
             onKeyDown={(e) => {
               if (e.key === "Enter" && currentGame) {

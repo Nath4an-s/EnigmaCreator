@@ -10,15 +10,19 @@ import { ObjectPropertiesPanel } from "./components/ObjectPropertiesPanel";
 interface SceneEditorProps {
   sceneId: string;
   selectedTool: "select" | "rectangle" | "circle" | "drag";
+  selectedObjectId?: string | null;
   onShowCreateScene?: () => void;
   isCreatingScene?: boolean;
+  onObjectSelect?: (objectId: string | null) => void;
 }
 
 export const SceneEditor: React.FC<SceneEditorProps> = ({
   sceneId,
   selectedTool,
+  selectedObjectId,
   onShowCreateScene,
   isCreatingScene = false,
+  onObjectSelect,
 }) => {
   const navigate = useNavigate();
   const { currentScene, deleteInteractiveObject, error, clearError } =
@@ -56,6 +60,17 @@ export const SceneEditor: React.FC<SceneEditorProps> = ({
     clearLocalError,
   } = useObjectCreation(sceneId);
 
+  // Sync external selectedObjectId with internal state
+  useEffect(() => {
+    if (selectedObjectId && selectedObjectId !== selectedObject) {
+      setSelectedObject(selectedObjectId);
+      setIsPanelOpen(true);
+    } else if (!selectedObjectId && selectedObject) {
+      setSelectedObject(null);
+      setIsPanelOpen(false);
+    }
+  }, [selectedObjectId, selectedObject]);
+
   // Enhanced object click handler that manages panel state
   const handleObjectClick = (objectId: string) => {
     hookHandleObjectClick(objectId);
@@ -63,9 +78,11 @@ export const SceneEditor: React.FC<SceneEditorProps> = ({
       if (selectedObject === objectId && isPanelOpen) {
         setIsPanelOpen(false);
         setSelectedObject(null);
+        onObjectSelect?.(null);
       } else {
         setSelectedObject(objectId);
         setIsPanelOpen(true);
+        onObjectSelect?.(objectId);
       }
     }
   };
@@ -109,9 +126,17 @@ export const SceneEditor: React.FC<SceneEditorProps> = ({
     const handleKeyDown = (e: KeyboardEvent) => {
       // Vérifier si on n'est pas dans un champ de texte
       const target = e.target as HTMLElement;
-      const isInputField = target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable;
-      
-      if (e.key === "Delete" && selectedObject && !showDeleteConfirm && !isInputField) {
+      const isInputField =
+        target.tagName === "INPUT" ||
+        target.tagName === "TEXTAREA" ||
+        target.isContentEditable;
+
+      if (
+        e.key === "Delete" &&
+        selectedObject &&
+        !showDeleteConfirm &&
+        !isInputField
+      ) {
         setShowDeleteConfirm(true);
       }
     };
@@ -130,6 +155,7 @@ export const SceneEditor: React.FC<SceneEditorProps> = ({
         setSelectedObject(null);
         setIsPanelOpen(false);
         setShowDeleteConfirm(false);
+        onObjectSelect?.(null);
       } else {
         setLocalError("Failed to delete object. Please try again.");
       }
@@ -143,6 +169,7 @@ export const SceneEditor: React.FC<SceneEditorProps> = ({
   const closePanel = () => {
     setIsPanelOpen(false);
     setSelectedObject(null);
+    onObjectSelect?.(null);
   };
 
   // Early return if no scene
@@ -213,6 +240,7 @@ export const SceneEditor: React.FC<SceneEditorProps> = ({
                 if (success) {
                   setSelectedObject(null);
                   setIsPanelOpen(false);
+                  onObjectSelect?.(null);
                 } else {
                   setLocalError("Failed to delete object. Please try again.");
                 }
@@ -225,17 +253,17 @@ export const SceneEditor: React.FC<SceneEditorProps> = ({
 
       {/* Delete Confirmation Dialog */}
       {showDeleteConfirm && (
-        <div 
+        <div
           className="fixed inset-0 bg-black/50 flex items-center justify-center z-50"
           role="dialog"
           aria-modal="true"
         >
-          <div 
+          <div
             className="bg-white dark:bg-gray-800 rounded-lg p-6 max-w-sm w-full mx-4"
             onKeyDown={(e) => {
-              if (e.key === 'Enter') {
+              if (e.key === "Enter") {
                 handleDeleteObject();
-              } else if (e.key === 'Escape') {
+              } else if (e.key === "Escape") {
                 setShowDeleteConfirm(false);
               }
             }}
