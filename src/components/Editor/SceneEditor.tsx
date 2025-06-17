@@ -29,6 +29,22 @@ export const SceneEditor: React.FC<SceneEditorProps> = ({ sceneId }) => {
   const canvasRef = useRef<HTMLDivElement>(null);
   const mouseMoveHandler = useRef<((e: MouseEvent) => void) | null>(null);
   const mouseUpHandler = useRef<(() => void) | null>(null);
+  const [isResizing, setIsResizing] = useState(false);
+  const [resizeDirection, setResizeDirection] = useState<null | 'nw' | 'ne' | 'sw' | 'se'>(null);
+  const [resizingObject, setResizingObject] = useState<
+    | null
+    | {
+        id: string;
+        startX: number;
+        startY: number;
+        startWidth: number;
+        startHeight: number;
+        newX: number;
+        newY: number;
+        newWidth: number;
+        newHeight: number;
+      }
+  >(null);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -250,6 +266,99 @@ export const SceneEditor: React.FC<SceneEditorProps> = ({ sceneId }) => {
     }
   };
 
+  const handleResizeMouseDown = (e: React.MouseEvent, objectId: string, direction: 'nw' | 'ne' | 'sw' | 'se') => {
+    if (selectedTool !== 'select') return;
+    e.stopPropagation();
+    const obj = currentScene?.interactiveObjects.find(o => o.id === objectId);
+    if (!obj || !canvasRef.current) return;
+    const rect = canvasRef.current.getBoundingClientRect();
+    const mouseX = e.clientX - rect.left;
+    const mouseY = e.clientY - rect.top;
+    setIsResizing(true);
+    setResizeDirection(direction);
+    setResizingObject({
+      id: objectId,
+      startX: obj.x,
+      startY: obj.y,
+      startWidth: obj.width,
+      startHeight: obj.height,
+      newX: obj.x,
+      newY: obj.y,
+      newWidth: obj.width,
+      newHeight: obj.height,
+    });
+  };
+
+  const handleResizeMouseMove = useCallback((e: MouseEvent) => {
+    if (!isResizing || !resizeDirection || !resizingObject || !currentScene || !canvasRef.current) return;
+    const rect = canvasRef.current.getBoundingClientRect();
+    const mouseX = e.clientX - rect.left;
+    const mouseY = e.clientY - rect.top;
+    let newX = resizingObject.startX;
+    let newY = resizingObject.startY;
+    let newWidth = resizingObject.startWidth;
+    let newHeight = resizingObject.startHeight;
+    switch (resizeDirection) {
+      case 'nw':
+        newWidth = resizingObject.startWidth + (resizingObject.startX - mouseX);
+        newHeight = resizingObject.startHeight + (resizingObject.startY - mouseY);
+        newX = mouseX;
+        newY = mouseY;
+        break;
+      case 'ne':
+        newWidth = mouseX - resizingObject.startX;
+        newHeight = resizingObject.startHeight + (resizingObject.startY - mouseY);
+        newY = mouseY;
+        break;
+      case 'sw':
+        newWidth = resizingObject.startWidth + (resizingObject.startX - mouseX);
+        newX = mouseX;
+        newHeight = mouseY - resizingObject.startY;
+        break;
+      case 'se':
+        newWidth = mouseX - resizingObject.startX;
+        newHeight = mouseY - resizingObject.startY;
+        break;
+    }
+    // Limites minimales
+    newWidth = Math.max(20, newWidth);
+    newHeight = Math.max(20, newHeight);
+    setResizingObject(prev => prev ? { ...prev, newX, newY, newWidth, newHeight } : null);
+  }, [isResizing, resizeDirection, resizingObject, currentScene]);
+
+  const handleResizeMouseUp = useCallback(async () => {
+    if (!isResizing || !resizeDirection || !resizingObject) return;
+    try {
+      const success = await updateInteractiveObject(resizingObject.id, {
+        x: resizingObject.newX !== undefined ? Math.round(resizingObject.newX) : resizingObject.startX,
+        y: resizingObject.newY !== undefined ? Math.round(resizingObject.newY) : resizingObject.startY,
+        width: resizingObject.newWidth !== undefined ? Math.round(resizingObject.newWidth) : resizingObject.startWidth,
+        height: resizingObject.newHeight !== undefined ? Math.round(resizingObject.newHeight) : resizingObject.startHeight,
+      });
+      if (!success) {
+        setLocalError('Failed to resize object. Please try again.');
+      }
+    } catch (err) {
+      setLocalError('Network error. Please check your connection.');
+    }
+    setIsResizing(false);
+    setResizeDirection(null);
+    setResizingObject(null);
+  }, [isResizing, resizeDirection, resizingObject, updateInteractiveObject]);
+
+  useEffect(() => {
+    if (isResizing) {
+      window.addEventListener('mousemove', handleResizeMouseMove);
+      window.addEventListener('mouseup', handleResizeMouseUp);
+    }
+    return () => {
+      if (isResizing) {
+        window.removeEventListener('mousemove', handleResizeMouseMove);
+        window.removeEventListener('mouseup', handleResizeMouseUp);
+      }
+    };
+  }, [isResizing, handleResizeMouseMove, handleResizeMouseUp]);
+
   if (!currentScene) {
     return (
       <div className="flex-1 flex items-center justify-center">
@@ -378,43 +487,131 @@ export const SceneEditor: React.FC<SceneEditorProps> = ({ sceneId }) => {
               const displayX = isDragged ? draggedObject.x : obj.x;
               const displayY = isDragged ? draggedObject.y : obj.y;
 
-              return (
-                <div
-                  key={obj.id}
-                  className={`absolute border-2 transition-all ${
-                    selectedObject === obj.id
-                      ? 'border-primary-500 bg-primary-100/50'
-                      : 'border-primary-300 bg-primary-50/30 hover:border-primary-400'
-                  } ${
-                    obj.shape === 'circle' ? 'rounded-full' : 'rounded'
-                  } ${selectedTool === 'select' ? 'cursor-default' : selectedTool === 'drag' ? 'cursor-move' : 'pointer-events-none'}`}
-                  style={{
-                    left: displayX,
-                    top: displayY,
-                    width: obj.width,
-                    height: obj.height,
-                    transform: isDragging
-                      ? 'none'
-                      : obj.properties?.spriteScale
-                        ? `scale(${obj.properties.spriteScale})`
-                        : undefined,
-                    transition: isDragging ? 'none' : undefined,
-                    backgroundImage: obj.properties?.sprite ? `url(${obj.properties.sprite})` : undefined,
-                    backgroundSize: 'contain',
-                    backgroundPosition: 'center',
-                    backgroundRepeat: 'no-repeat',
-                  }}
-                  onMouseDown={(e) => handleObjectMouseDown(e, obj.id)}
-                  onClick={() => handleObjectClick(obj.id)}
-                >
-                  <div className="absolute -top-6 left-0 text-xs bg-primary-600 text-white px-2 py-1 rounded text-nowrap">
-                    {obj.properties.name}
+              if (isResizing && resizingObject && resizingObject.id === obj.id) {
+                return (
+                  <div
+                    key={obj.id}
+                    className={`absolute border-2 transition-all ${
+                      selectedObject === obj.id
+                        ? 'border-primary-500 bg-primary-100/50'
+                        : 'border-primary-300 bg-primary-50/30 hover:border-primary-400'
+                    } ${
+                      obj.shape === 'circle' ? 'rounded-full' : 'rounded'
+                    } ${selectedTool === 'select' ? 'cursor-default' : selectedTool === 'drag' ? 'cursor-move' : 'pointer-events-none'}`}
+                    style={{
+                      left: resizingObject.newX !== undefined ? resizingObject.newX : resizingObject.startX,
+                      top: resizingObject.newY !== undefined ? resizingObject.newY : resizingObject.startY,
+                      width: resizingObject.newWidth !== undefined ? resizingObject.newWidth : resizingObject.startWidth,
+                      height: resizingObject.newHeight !== undefined ? resizingObject.newHeight : resizingObject.startHeight,
+                      transform: obj.properties?.spriteScale ? `scale(${obj.properties.spriteScale})` : undefined,
+                      transition: 'none',
+                      backgroundImage: obj.properties?.sprite ? `url(${obj.properties.sprite})` : undefined,
+                      backgroundSize: 'contain',
+                      backgroundPosition: 'center',
+                      backgroundRepeat: 'no-repeat',
+                      zIndex: 30,
+                    }}
+                    onMouseDown={(e) => handleObjectMouseDown(e, obj.id)}
+                    onClick={() => handleObjectClick(obj.id)}
+                  >
+                    <div className="absolute -top-6 left-0 text-xs bg-primary-600 text-white px-2 py-1 rounded text-nowrap">
+                      {obj.properties.name}
+                    </div>
+                    <div className="absolute -bottom-6 left-0 text-xs bg-gray-600 text-white px-2 py-1 rounded text-nowrap">
+                      {obj.properties.actionType}
+                    </div>
+                    {/* Handles de resize sur les 4 coins */}
+                    {/* Nord-Ouest */}
+                    <div
+                      className="absolute w-3 h-3 bg-primary-500 border-2 border-white rounded-full cursor-nwse-resize z-10"
+                      style={{ left: -6, top: -6 }}
+                      onMouseDown={e => handleResizeMouseDown(e, obj.id, 'nw')}
+                    />
+                    {/* Nord-Est */}
+                    <div
+                      className="absolute w-3 h-3 bg-primary-500 border-2 border-white rounded-full cursor-nesw-resize z-10"
+                      style={{ right: -6, top: -6 }}
+                      onMouseDown={e => handleResizeMouseDown(e, obj.id, 'ne')}
+                    />
+                    {/* Sud-Ouest */}
+                    <div
+                      className="absolute w-3 h-3 bg-primary-500 border-2 border-white rounded-full cursor-nesw-resize z-10"
+                      style={{ left: -6, bottom: -6 }}
+                      onMouseDown={e => handleResizeMouseDown(e, obj.id, 'sw')}
+                    />
+                    {/* Sud-Est */}
+                    <div
+                      className="absolute w-3 h-3 bg-primary-500 border-2 border-white rounded-full cursor-nwse-resize z-10"
+                      style={{ right: -6, bottom: -6 }}
+                      onMouseDown={e => handleResizeMouseDown(e, obj.id, 'se')}
+                    />
                   </div>
-                  <div className="absolute -bottom-6 left-0 text-xs bg-gray-600 text-white px-2 py-1 rounded text-nowrap">
-                    {obj.properties.actionType}
+                );
+              } else {
+                return (
+                  <div
+                    key={obj.id}
+                    className={`absolute border-2 transition-all ${
+                      selectedObject === obj.id
+                        ? 'border-primary-500 bg-primary-100/50'
+                        : 'border-primary-300 bg-primary-50/30 hover:border-primary-400'
+                    } ${
+                      obj.shape === 'circle' ? 'rounded-full' : 'rounded'
+                    } ${selectedTool === 'select' ? 'cursor-default' : selectedTool === 'drag' ? 'cursor-move' : 'pointer-events-none'}`}
+                    style={{
+                      left: displayX,
+                      top: displayY,
+                      width: obj.width,
+                      height: obj.height,
+                      transform: isDragging ? 'none' : obj.properties?.spriteScale ? `scale(${obj.properties.spriteScale})` : undefined,
+                      transition: isDragging ? 'none' : undefined,
+                      backgroundImage: obj.properties?.sprite ? `url(${obj.properties.sprite})` : undefined,
+                      backgroundSize: 'contain',
+                      backgroundPosition: 'center',
+                      backgroundRepeat: 'no-repeat',
+                      display: isResizing && resizingObject && resizingObject.id === obj.id ? 'none' : undefined,
+                    }}
+                    onMouseDown={(e) => handleObjectMouseDown(e, obj.id)}
+                    onClick={() => handleObjectClick(obj.id)}
+                  >
+                    <div className="absolute -top-6 left-0 text-xs bg-primary-600 text-white px-2 py-1 rounded text-nowrap">
+                      {obj.properties.name}
+                    </div>
+                    <div className="absolute -bottom-6 left-0 text-xs bg-gray-600 text-white px-2 py-1 rounded text-nowrap">
+                      {obj.properties.actionType}
+                    </div>
+                    {selectedObject === obj.id && selectedTool === 'select' && !isResizing && (
+                      <>
+                        {/* Handles de resize sur les 4 coins */}
+                        {/* Nord-Ouest */}
+                        <div
+                          className="absolute w-3 h-3 bg-primary-500 border-2 border-white rounded-full cursor-nwse-resize z-10"
+                          style={{ left: -6, top: -6 }}
+                          onMouseDown={e => handleResizeMouseDown(e, obj.id, 'nw')}
+                        />
+                        {/* Nord-Est */}
+                        <div
+                          className="absolute w-3 h-3 bg-primary-500 border-2 border-white rounded-full cursor-nesw-resize z-10"
+                          style={{ right: -6, top: -6 }}
+                          onMouseDown={e => handleResizeMouseDown(e, obj.id, 'ne')}
+                        />
+                        {/* Sud-Ouest */}
+                        <div
+                          className="absolute w-3 h-3 bg-primary-500 border-2 border-white rounded-full cursor-nesw-resize z-10"
+                          style={{ left: -6, bottom: -6 }}
+                          onMouseDown={e => handleResizeMouseDown(e, obj.id, 'sw')}
+                        />
+                        {/* Sud-Est */}
+                        <div
+                          className="absolute w-3 h-3 bg-primary-500 border-2 border-white rounded-full cursor-nwse-resize z-10"
+                          style={{ right: -6, bottom: -6 }}
+                          onMouseDown={e => handleResizeMouseDown(e, obj.id, 'se')}
+                        />
+                      </>
+                    )}
                   </div>
-                </div>
-              );
+                );
+              }
             })}
 
             {isDrawing && selectedTool !== 'select' && selectedTool !== 'drag' && hasMoved && (
@@ -435,7 +632,7 @@ export const SceneEditor: React.FC<SceneEditorProps> = ({ sceneId }) => {
                 <div className="text-center">
                   <Plus className="h-12 w-12 text-gray-300 dark:text-gray-600 mx-auto mb-4" />
                   <p className="text-gray-400 dark:text-gray-500">
-                    S &eacute;lectionnez un outil et cliquez pour ajouter des objets interactifs
+                    Sélectionnez un outil et cliquez pour ajouter des objets interactifs
                   </p>
                 </div>
               </div>
@@ -445,7 +642,7 @@ export const SceneEditor: React.FC<SceneEditorProps> = ({ sceneId }) => {
               <div className="absolute inset-0 bg-black/10 flex items-center justify-center">
                 <div className="bg-white dark:bg-gray-800 p-4 rounded-lg shadow-lg">
                   <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-primary-500 mx-auto mb-2"></div>
-                  <p className="text-sm text-gray-600 dark:text-gray-300">Objet en cours de cr &eacute;ation...</p>
+                  <p className="text-sm text-gray-600 dark:text-gray-300">Objet en cours de création...</p>
                 </div>
               </div>
             )}
@@ -482,7 +679,7 @@ export const SceneEditor: React.FC<SceneEditorProps> = ({ sceneId }) => {
               Supprimer l'objet
             </h3>
             <p className="text-gray-600 dark:text-gray-300 mb-6">
-              &ecirc;tes-vous s&ucirc;r de vouloir supprimer cet objet ? Cette action ne peut pas &ecirc;tre annul&eacute;e.
+              êtes-vous sûr de vouloir supprimer cet objet ? Cette action ne peut pas être annulée.
             </p>
             <div className="flex justify-end space-x-3">
               <button
@@ -603,7 +800,7 @@ const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({ objectId,
     <div className="space-y-4 max-h-full overflow-y-auto">
       <div className="flex items-center justify-between">
         <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
-          Propri&eacute;t&eacute;s de l'objet
+          Propriétés de l'objet
         </h3>
         <div className="flex items-center space-x-2">
           <button
@@ -639,7 +836,7 @@ const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({ objectId,
           {obj.id}
         </div>
         <p className="text-xs text-purple-600 dark:text-purple-400 mt-1">
-          Utilisez cet ID pour r&eacute;f&eacute;rencer cet objet dans les conditions ou les actions
+          Utilisez cet ID pour référencer cet objet dans les conditions ou les actions
         </p>
       </div>
 
@@ -704,7 +901,7 @@ const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({ objectId,
             <option value="dialog">Afficher un dialogue</option>
             <option value="password">Tester un mot-de-passe</option>
             <option value="use_item">Utiliser un objet</option>
-            <option value="sequence">S&eacute;quence d'objets</option>
+            <option value="sequence">Séquence d'objets</option>
             <option value="switch">Switch</option>
           </select>
         </div>
@@ -723,10 +920,10 @@ const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({ objectId,
             htmlFor="deleteWhenComplete" 
             className="ml-2 block text-sm text-gray-700 dark:text-gray-300"
           >
-            Supprimer l'objet lorsque l'action est compl&eacute;t&eacute;e
+            Supprimer l'objet lorsque l'action est complétée
             {localProperties?.actionType === 'password' && (
               <span className="ml-1 text-xs text-primary-600 dark:text-primary-400">
-                (Recommand&eacute; pour les actions de mot de passe)
+                (Recommandé pour les actions de mot de passe)
               </span>
             )}
           </label>
@@ -764,7 +961,7 @@ const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({ objectId,
             </div>
             <div>
               <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                Invitation &agrave; saisir
+                Invitation à saisir
               </label>
               <input
                 type="text"
@@ -777,7 +974,7 @@ const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({ objectId,
             </div>
             <div>
               <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                Message de Succ&egrave;s
+                Message de Succès
               </label>
               <input
                 type="text"
@@ -790,7 +987,7 @@ const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({ objectId,
             </div>
             <div>
               <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                Message d'&eacute;chec
+                Message d'échec
               </label>
               <input
                 type="text"
@@ -849,7 +1046,7 @@ const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({ objectId,
           <>
             <div>
               <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                ID de la S&eacute;quence
+                ID de la Séquence
               </label>
               <input
                 type="text"
@@ -862,7 +1059,7 @@ const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({ objectId,
             </div>
             <div>
               <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                Position de la S&eacute;quence dans la S&eacute;quence
+                Position de la Séquence dans la Séquence
               </label>
               <input
                 type="number"
@@ -881,7 +1078,7 @@ const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({ objectId,
                 onBlur={handleBlur}
                 className="mr-2"
               />
-              <span className="text-sm text-gray-700 dark:text-gray-300">R&eacute;initialiser la S&eacute;quence en cas d'erreur</span>
+              <span className="text-sm text-gray-700 dark:text-gray-300">Réinitialiser la Séquence en cas d'erreur</span>
             </div>
           </>
         )}
@@ -926,7 +1123,7 @@ const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({ objectId,
         {localProperties?.actionType === 'scene_change' && (
           <div>
             <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-              Sc&egrave;ne cible
+              Scène cible
             </label>
             <select
               value={localProperties?.targetSceneId || ''}
@@ -934,7 +1131,7 @@ const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({ objectId,
               onBlur={handleBlur}
               className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
             >
-              <option value="">Selectionnez une sc&egrave;ne...</option>
+              <option value="">Selectionnez une scène...</option>
               {currentGame?.scenes.map((scene) => (
                 <option key={scene.id} value={scene.id}>
                   {scene.name}
@@ -950,7 +1147,7 @@ const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({ objectId,
               🔒 Paramètres Conditionnels
             </h4>
             <p className="text-xs text-orange-600 dark:text-orange-400 mb-3">
-              D&eacute;finissez les conditions pour que cette action soit disponible
+              Définissez les conditions pour que cette action soit disponible
             </p>
 
             <div className="space-y-3">
@@ -963,7 +1160,7 @@ const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({ objectId,
                     onBlur={handleBlur}
                     className="mr-2"
                   />
-                  <span className="text-sm text-gray-700 dark:text-gray-300">Cach&eacute; par d&eacute;faut</span>
+                  <span className="text-sm text-gray-700 dark:text-gray-300">Caché par défaut</span>
                 </label>
               </div>
 
@@ -986,7 +1183,7 @@ const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({ objectId,
 
               <div>
                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                  Objets qui doivent avoir &eacute;t&eacute; cliqu&eacute;s (ID s&eacute;par&eacute;s par des virgules)
+                  Objets qui doivent avoir été cliqués (ID séparés par des virgules)
                 </label>
                 <input
                   type="text"
@@ -1003,7 +1200,7 @@ const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({ objectId,
 
               <div>
                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                  Interrupteurs qui doivent &ecirc;tre activ&eacute;s (ID s&eacute;par&eacute;s par des virgules)
+                  Interrupteurs qui doivent être activés (ID séparés par des virgules)
                 </label>
                 <input
                   type="text"
@@ -1042,7 +1239,7 @@ const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({ objectId,
         <div className="border-t border-gray-200 dark:border-gray-700 pt-4">
           <div className="bg-blue-50 dark:bg-blue-900/20 p-3 rounded-lg">
             <h4 className="text-sm font-medium text-blue-700 dark:text-blue-300 mb-3">
-              🔊 R&eacute;glages sonores
+              🔊 Réglages sonores
             </h4>
             <p className="text-xs text-blue-600 dark:text-blue-400 mb-3">
               Ajouter un retour audio pour différentes actions
@@ -1100,7 +1297,7 @@ const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({ objectId,
             className="flex items-center space-x-2 text-sm text-gray-600 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200 transition-colors"
           >
             <Settings className="h-4 w-4" />
-            <span>R&eacute;glages avanc&eacute;s</span>
+            <span>Réglages avancés</span>
           </button>
 
           {showAdvanced && (
@@ -1162,7 +1359,7 @@ const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({ objectId,
         <div className="border-t border-gray-200 dark:border-gray-700 pt-4">
           <div className="bg-green-50 dark:bg-green-900/20 p-3 rounded-lg">
             <h4 className="text-sm font-medium text-green-700 dark:text-green-300 mb-3">
-              🎨 Param&egrave;tres du Sprite
+              🎨 Paramètres du Sprite
             </h4>
             
             <div className="space-y-3">
@@ -1231,7 +1428,7 @@ const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({ objectId,
             </div>
             
             <p className="text-gray-600 dark:text-gray-300 mb-6">
-              &#234;tes-vous s&#251;r de vouloir supprimer "{obj.properties.name}" ? Cette action ne peut pas &#234;tre annul&#233;e.
+              êtes-vous sûr de vouloir supprimer "{obj.properties.name}" ? Cette action ne peut pas être annulée.
             </p>
             
             <div className="flex items-center space-x-3">
