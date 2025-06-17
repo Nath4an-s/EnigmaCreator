@@ -61,6 +61,34 @@ export const AdminPanel: React.FC = () => {
     }
   };
 
+  const handleDeleteUser = async (userId: string) => {
+  if (!window.confirm("Are you sure you want to delete this user?")) return;
+  try {
+    const { error } = await supabase.from('profiles').delete().eq('id', userId);
+    if (error) throw error;
+    await loadUsers();
+    setSuccess("User deleted successfully");
+  } catch (err: any) {
+    console.error(err);
+    setError("Failed to delete user");
+  }
+};
+
+const handleEditRole = async (userId: string, newRole: string) => {
+  try {
+    const { error } = await supabase
+      .from('profiles')
+      .update({ role: newRole })
+      .eq('id', userId);
+    if (error) throw error;
+    await loadUsers();
+    setSuccess("User role updated");
+  } catch (err: any) {
+    console.error(err);
+    setError("Failed to update user role");
+  }
+};
+
   const handleCreateUser = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
@@ -340,6 +368,7 @@ export const AdminPanel: React.FC = () => {
                       </p>
                     </div>
                     <div className="flex items-center space-x-2">
+                      {/* Affichage du rôle avec style */}
                       <span
                         className={`px-2 py-1 text-xs font-medium rounded-full ${
                           user.role === 'admin'
@@ -351,7 +380,44 @@ export const AdminPanel: React.FC = () => {
                       >
                         {user.role}
                       </span>
+                      
+                      {/* Changement rapide de rôle avec style amélioré */}
+                      <select
+                        value={user.role}
+                        onChange={(e) => handleEditRole(user.id, e.target.value)}
+                        className="text-xs px-2 py-1 rounded-md border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:border-gray-400 dark:hover:border-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-colors"
+                      >
+                        <option value="player">player</option>
+                        <option value="creator">creator</option>
+                        <option value="admin">admin</option>
+                      </select>
+                      
+                      {/* Bouton de suppression avec icône poubelle */}
+                      <button
+                        onClick={() => handleDeleteUser(user.id)}
+                        className="p-1.5 text-red-500 hover:text-white hover:bg-red-500 dark:text-red-400 dark:hover:text-white dark:hover:bg-red-600 rounded-md transition-all duration-200 hover:scale-105 focus:outline-none focus:ring-2 focus:ring-red-300"
+                        title="Supprimer l'utilisateur"
+                      >
+                        <svg 
+                          xmlns="http://www.w3.org/2000/svg" 
+                          width="14" 
+                          height="14" 
+                          viewBox="0 0 24 24" 
+                          fill="none" 
+                          stroke="currentColor" 
+                          strokeWidth="2" 
+                          strokeLinecap="round" 
+                          strokeLinejoin="round"
+                        >
+                          <path d="M3 6h18"></path>
+                          <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"></path>
+                          <path d="M8 6V4c0-1 1-2 2-2h4c0 1 1 2 2 2v2"></path>
+                          <line x1="10" y1="11" x2="10" y2="17"></line>
+                          <line x1="14" y1="11" x2="14" y2="17"></line>
+                        </svg>
+                      </button>
                     </div>
+
                   </div>
                 ))}
                 
