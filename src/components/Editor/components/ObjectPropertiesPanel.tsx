@@ -22,6 +22,9 @@ export const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({
   onDelete,
   onClose,
 }) => {
+  // Ajouter un nouveau state
+  const [showBasic, setShowBasic] = useState(false);
+  const [showIdentifiers, setShowIdentifiers] = useState(false);
   const { currentScene, currentGame, updateInteractiveObject, clearError } =
     useGameStore();
   const [localError, setLocalError] = useState("");
@@ -137,800 +140,819 @@ export const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({
           </div>
         </div>
 
-        <div className="bg-purple-50 dark:bg-purple-900/20 p-3 rounded-lg">
-          <div className="flex items-center justify-between mb-2">
-            <label className="text-sm font-medium text-purple-700 dark:text-purple-300">
-              ID de l'objet
-            </label>
-            <button
-              onClick={() => copyToClipboard(obj.id, "full")}
-              className="flex items-center space-x-1 px-2 py-1 text-xs bg-purple-600 text-white rounded hover:bg-purple-700 transition-colors"
-            >
-              {copiedId === "full" ? (
-                <Check className="h-3 w-3" />
-              ) : (
-                <Copy className="h-3 w-3" />
-              )}
-              <span>{copiedId === "full" ? "Copied!" : "Copy"}</span>
-            </button>
-          </div>
-          <div className="font-mono text-sm text-purple-800 dark:text-purple-200 bg-white dark:bg-gray-800 p-2 rounded border break-all">
-            {obj.id}
-          </div>
-          <p className="text-xs text-purple-600 dark:text-purple-400 mt-1">
-            Utilisez cet ID pour référencer cet objet dans les conditions ou les
-            actions
-          </p>
-        </div>
-
-        {currentScene?.interactiveObjects &&
-          currentScene.interactiveObjects.length > 1 && (
-            <div className="bg-blue-50 dark:bg-blue-900/20 p-3 rounded-lg">
-              <h4 className="text-sm font-medium text-blue-700 dark:text-blue-300 mb-2">
-                Objets disponibles dans cette scène
-              </h4>
-              <div className="space-y-1 max-h-32 overflow-y-auto">
-                {currentScene?.interactiveObjects
-                  .filter((o) => o.id !== obj.id)
-                  .map((otherObj) => (
-                    <div
-                      key={otherObj.id}
-                      className="flex items-center justify-between text-xs bg-white dark:bg-gray-800 p-2 rounded"
-                    >
-                      <span className="text-gray-700 dark:text-gray-300 truncate">
-                        {otherObj.properties.name}
-                      </span>
-                      <button
-                        onClick={() =>
-                          copyToClipboard(otherObj.id, otherObj.id)
-                        }
-                        className="flex items-center space-x-1 px-1 py-0.5 text-blue-600 hover:bg-blue-100 dark:hover:bg-blue-800/30 rounded transition-colors"
-                      >
-                        {copiedId === otherObj.id ? (
-                          <Check className="h-3 w-3" />
-                        ) : (
-                          <Copy className="h-3 w-3" />
-                        )}
-                      </button>
-                    </div>
-                  ))}
-              </div>
+        {/* Identifiers Section */}
+        <div className="border border-indigo-200 dark:border-indigo-800 rounded-lg">
+          <button
+            onClick={() => setShowIdentifiers(!showIdentifiers)}
+            className="w-full flex items-center justify-between p-3 text-left hover:bg-indigo-50 dark:hover:bg-indigo-900/20 transition-colors"
+          >
+            <div className="flex items-center space-x-2">
+              <span className="text-sm font-medium text-indigo-700 dark:text-indigo-300">
+                🔑 Identifiants
+              </span>
             </div>
-          )}
+            {showIdentifiers ? (
+              <ChevronUp className="h-4 w-4" />
+            ) : (
+              <ChevronDown className="h-4 w-4" />
+            )}
+          </button>
 
-        {localError && (
-          <div className="text-red-600 dark:text-red-400 text-sm bg-red-50 dark:bg-red-900/20 p-2 rounded">
-            {localError}
-          </div>
-        )}
-
-        <div className="space-y-4">
-          {/* Basic Settings */}
-          <div className="bg-gray-50 dark:bg-gray-800 p-4 rounded-lg">
-            <h4 className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-3 flex items-center">
-              ⚙️ Options de base
-            </h4>
-
-            <div className="space-y-3">
-              <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                  Nom de l'objet
-                </label>
-                <input
-                  type="text"
-                  value={localProperties?.name || ""}
-                  onChange={(e) => handlePropertyChange("name", e.target.value)}
-                  onBlur={handleBlur}
-                  className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
-                />
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                  Type d'action
-                </label>
-                <select
-                  value={localProperties?.actionType || "message"}
-                  onChange={(e) =>
-                    handlePropertyChange("actionType", e.target.value)
-                  }
-                  onBlur={handleBlur}
-                  className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
-                >
-                  <option value="message">Afficher un message</option>
-                  <option value="collect">Collecter un objet</option>
-                  <option value="scene_change">Changer de scène</option>
-                  <option value="dialog">Afficher un dialogue</option>
-                  <option value="password">Tester un mot-de-passe</option>
-                  <option value="use_item">Utiliser un objet</option>
-                  <option value="sequence">Séquence d'objets</option>
-                  <option value="switch">Switch</option>
-                </select>
-              </div>
-
-              {/* New checkbox for deleteWhenComplete */}
-              <div className="flex items-center mt-2">
-                <input
-                  type="checkbox"
-                  id="deleteWhenComplete"
-                  checked={localProperties?.deleteWhenComplete || false}
-                  onChange={(e) =>
-                    handlePropertyChange("deleteWhenComplete", e.target.checked)
-                  }
-                  onBlur={handleBlur}
-                  className="h-4 w-4 text-primary-600 focus:ring-primary-500 border-gray-300 rounded"
-                />
-                <label
-                  htmlFor="deleteWhenComplete"
-                  className="ml-2 block text-sm text-gray-700 dark:text-gray-300"
-                >
-                  Supprimer l'objet lorsque l'action est complétée
-                  {localProperties?.actionType === "password" && (
-                    <span className="ml-1 text-xs text-primary-600 dark:text-primary-400">
-                      (Recommandé pour les actions de mot de passe)
-                    </span>
-                  )}
-                </label>
-              </div>
-            </div>
-          </div>
-
-          {(localProperties?.actionType === "message" ||
-            localProperties?.actionType === "dialog") && (
-            <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                {localProperties?.actionType === "message"
-                  ? "Message"
-                  : "Dialog Text"}
-              </label>
-              <textarea
-                value={localProperties?.dialogText || ""}
-                onChange={(e) =>
-                  handlePropertyChange("dialogText", e.target.value)
-                }
-                onBlur={handleBlur}
-                className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
-                rows={3}
-              />
-            </div>
-          )}
-
-          {localProperties?.actionType === "password" && (
-            <>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                  Mot-de-Passe
-                </label>
-                <input
-                  type="text"
-                  value={localProperties?.password || ""}
-                  onChange={(e) =>
-                    handlePropertyChange("password", e.target.value)
-                  }
-                  onBlur={handleBlur}
-                  className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
-                  placeholder="Password required"
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                  Invitation à saisir
-                </label>
-                <input
-                  type="text"
-                  value={localProperties?.passwordPrompt || ""}
-                  onChange={(e) =>
-                    handlePropertyChange("passwordPrompt", e.target.value)
-                  }
-                  onBlur={handleBlur}
-                  className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
-                  placeholder="Enter the password:"
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                  Message de Succès
-                </label>
-                <input
-                  type="text"
-                  value={localProperties?.successMessage || ""}
-                  onChange={(e) =>
-                    handlePropertyChange("successMessage", e.target.value)
-                  }
-                  onBlur={handleBlur}
-                  className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
-                  placeholder="Correct password!"
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                  Message d'échec
-                </label>
-                <input
-                  type="text"
-                  value={localProperties?.failureMessage || ""}
-                  onChange={(e) =>
-                    handlePropertyChange("failureMessage", e.target.value)
-                  }
-                  onBlur={handleBlur}
-                  className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
-                  placeholder="Incorrect password."
-                />
-              </div>
-            </>
-          )}
-
-          {localProperties?.actionType === "use_item" && (
-            <>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                  Objet requis (ID)
-                </label>
-                <input
-                  type="text"
-                  value={localProperties?.requiredItem || ""}
-                  onChange={(e) =>
-                    handlePropertyChange("requiredItem", e.target.value)
-                  }
-                  onBlur={handleBlur}
-                  className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
-                  placeholder="ID of the required item"
-                />
-              </div>
-              <div className="flex items-center">
-                <input
-                  type="checkbox"
-                  checked={localProperties?.consumeItem || false}
-                  onChange={(e) =>
-                    handlePropertyChange("consumeItem", e.target.checked)
-                  }
-                  onBlur={handleBlur}
-                  className="mr-2"
-                />
-                <span className="text-sm text-gray-700 dark:text-gray-300">
-                  Consumer l'objet utilisé
-                </span>
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                  Message d'utilisation de l'objet
-                </label>
-                <input
-                  type="text"
-                  value={localProperties?.useItemMessage || ""}
-                  onChange={(e) =>
-                    handlePropertyChange("useItemMessage", e.target.value)
-                  }
-                  onBlur={handleBlur}
-                  className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
-                  placeholder="Item used successfully!"
-                />
-              </div>
-            </>
-          )}
-
-          {localProperties?.actionType === "sequence" && (
-            <>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                  ID de la Séquence
-                </label>
-                <input
-                  type="text"
-                  value={localProperties?.sequenceId || ""}
-                  onChange={(e) =>
-                    handlePropertyChange("sequenceId", e.target.value)
-                  }
-                  onBlur={handleBlur}
-                  className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
-                  placeholder="sequence1"
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                  Position de la Séquence dans la Séquence
-                </label>
-                <input
-                  type="number"
-                  min="1"
-                  value={localProperties?.sequencePosition || 1}
-                  onChange={(e) =>
-                    handlePropertyChange(
-                      "sequencePosition",
-                      parseInt(e.target.value),
-                    )
-                  }
-                  onBlur={handleBlur}
-                  className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
-                />
-              </div>
-              <div className="flex items-center">
-                <input
-                  type="checkbox"
-                  checked={localProperties?.sequenceResetOnError || false}
-                  onChange={(e) =>
-                    handlePropertyChange(
-                      "sequenceResetOnError",
-                      e.target.checked,
-                    )
-                  }
-                  onBlur={handleBlur}
-                  className="mr-2"
-                />
-                <span className="text-sm text-gray-700 dark:text-gray-300">
-                  Réinitialiser la Séquence en cas d'erreur
-                </span>
-              </div>
-            </>
-          )}
-
-          {localProperties?.actionType === "collect" && (
-            <>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                  ID de l'objet (optionnel)
-                </label>
-                <input
-                  type="text"
-                  value={localProperties?.collectibleId || ""}
-                  onChange={(e) =>
-                    handlePropertyChange("collectibleId", e.target.value)
-                  }
-                  onBlur={handleBlur}
-                  className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
-                  placeholder="Leave blank to use the object name"
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                  Description de l'objet
-                </label>
-                <textarea
-                  value={localProperties?.description || ""}
-                  onChange={(e) =>
-                    handlePropertyChange("description", e.target.value)
-                  }
-                  onBlur={handleBlur}
-                  className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
-                  rows={2}
-                  placeholder="Describe the object..."
-                />
-              </div>
-              <div className="mt-4 p-3 bg-blue-50 dark:bg-blue-900/20 rounded-lg">
-                <p className="text-sm text-blue-700 dark:text-blue-300">
-                  💡 Astuce: Pour personnaliser l'apparence de l'objet dans
-                  l'inventaire, utilisez la section "Sprite Settings"
-                  ci-dessous. L'image du sprite sera automatiquement utilisée
-                  comme icône dans l'inventaire.
+          {showIdentifiers && (
+            <div className="p-3 border-t border-indigo-200 dark:border-indigo-800 space-y-4">
+              {/* Move existing ID section here */}
+              <div className="bg-purple-50 dark:bg-purple-900/20 p-3 rounded-lg">
+                <div className="flex items-center justify-between mb-2">
+                  <label className="text-sm font-medium text-purple-700 dark:text-purple-300">
+                    ID de l'objet
+                  </label>
+                  <button
+                    onClick={() => copyToClipboard(obj.id, "full")}
+                    className="flex items-center space-x-1 px-2 py-1 text-xs bg-purple-600 text-white rounded hover:bg-purple-700 transition-colors"
+                  >
+                    {copiedId === "full" ? (
+                      <Check className="h-3 w-3" />
+                    ) : (
+                      <Copy className="h-3 w-3" />
+                    )}
+                    <span>{copiedId === "full" ? "Copied!" : "Copy"}</span>
+                  </button>
+                </div>
+                <div className="font-mono text-sm text-purple-800 dark:text-purple-200 bg-white dark:bg-gray-800 p-2 rounded border break-all">
+                  {obj.id}
+                </div>
+                <p className="text-xs text-purple-600 dark:text-purple-400 mt-1">
+                  Utilisez cet ID pour référencer cet objet dans les conditions ou
+                  les actions
                 </p>
               </div>
-            </>
-          )}
 
-          {localProperties?.actionType === "scene_change" && (
-            <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                Scène cible
-              </label>
-              <select
-                value={localProperties?.targetSceneId || ""}
-                onChange={(e) =>
-                  handlePropertyChange("targetSceneId", e.target.value)
-                }
-                onBlur={handleBlur}
-                className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
-              >
-                <option value="">Selectionnez une scène...</option>
-                {currentGame?.scenes.map((scene) => (
-                  <option key={scene.id} value={scene.id}>
-                    {scene.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-          )}
-
-          {/* Sprite Settings Section */}
-          <div className="border border-gray-200 dark:border-gray-700 rounded-lg">
-            <button
-              onClick={() => setShowSprite(!showSprite)}
-              className="w-full flex items-center justify-between p-3 text-left hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors"
-            >
-              <div className="flex items-center space-x-2">
-                <span className="text-sm font-medium text-gray-700 dark:text-gray-300">
-                  🎨 Paramètres du Sprite
-                </span>
-              </div>
-              {showSprite ? (
-                <ChevronUp className="h-4 w-4" />
-              ) : (
-                <ChevronDown className="h-4 w-4" />
-              )}
-            </button>
-
-            {showSprite && (
-              <div className="p-3 border-t border-gray-200 dark:border-gray-700 space-y-3">
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                    URL du Sprite
-                  </label>
-                  <input
-                    type="text"
-                    value={localProperties?.sprite || ""}
-                    onChange={(e) =>
-                      handlePropertyChange("sprite", e.target.value)
-                    }
-                    onBlur={handleBlur}
-                    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
-                    placeholder="https://example.com/sprite.png"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                    Sprite Scale
-                  </label>
-                  <input
-                    type="number"
-                    value={localProperties?.spriteScale || 1}
-                    onChange={(e) =>
-                      handlePropertyChange(
-                        "spriteScale",
-                        parseFloat(e.target.value),
-                      )
-                    }
-                    onBlur={handleBlur}
-                    step="0.1"
-                    min="0.1"
-                    max="10"
-                    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
-                  />
-                </div>
-
-                {localProperties?.sprite && (
-                  <div className="mt-2">
-                    <p className="text-sm text-gray-600 dark:text-gray-400 mb-2">
-                      Preview:
-                    </p>
-                    <div className="relative bg-gray-100 dark:bg-gray-700 rounded-lg p-2 w-32 h-32 mx-auto">
-                      <img
-                        src={localProperties.sprite}
-                        alt="Sprite preview"
-                        className="w-full h-full object-contain"
-                        onError={(e) => {
-                          const target = e.target as HTMLImageElement;
-                          target.src =
-                            "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSJjdXJyZW50Q29sb3IiIHN0cm9rZS13aWR0aD0iMiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBjbGFzcz0ibHVjaWRlIGx1Y2lkZS1pbWFnZS1vZmYiPjxsaW5lIHgxPSIyIiB5MT0iMiIgeDI9IjIyIiB5Mj0iMjIiLz48cGF0aCBkPSJNMTAuNSAxMC41IDQgNSIvPjxwYXRoIGQ9Im0xNCAxNCA1IDUiLz48cGF0aCBkPSJNMTYuNSA3LjVDMTggOSAyMSAxMi41IDIxIDEyLjVjMCAwLTEuODggMi0zLjUgMy41Ii8+PHBhdGggZD0iTTIgMTIuNUMyIDEyLjUgNS41IDcgOS41IDVNNSAyMWgxNC4zNGE0IDQgMCAwIDAgMS42Ni03LjI1TTMgM2gxOCIvPjwvc3ZnPg==";
-                        }}
-                      />
+              {/* Move existing Available Objects section here */}
+              {currentScene?.interactiveObjects &&
+                currentScene.interactiveObjects.length > 1 && (
+                  <div className="bg-blue-50 dark:bg-blue-900/20 p-3 rounded-lg">
+                    <h4 className="text-sm font-medium text-blue-700 dark:text-blue-300 mb-2">
+                      Objets disponibles dans cette scène
+                    </h4>
+                    <div className="space-y-1 max-h-32 overflow-y-auto">
+                      {currentScene?.interactiveObjects
+                        .filter((o) => o.id !== obj.id)
+                        .map((otherObj) => (
+                          <div
+                            key={otherObj.id}
+                            className="flex items-center justify-between text-xs bg-white dark:bg-gray-800 p-2 rounded"
+                          >
+                            <span className="text-gray-700 dark:text-gray-300 truncate">
+                              {otherObj.properties.name}
+                            </span>
+                            <button
+                              onClick={() =>
+                                copyToClipboard(otherObj.id, otherObj.id)
+                              }
+                              className="flex items-center space-x-1 px-1 py-0.5 text-blue-600 hover:bg-blue-100 dark:hover:bg-blue-800/30 rounded transition-colors"
+                            >
+                              {copiedId === otherObj.id ? (
+                                <Check className="h-3 w-3" />
+                              ) : (
+                                <Copy className="h-3 w-3" />
+                              )}
+                            </button>
+                          </div>
+                        ))}
                     </div>
                   </div>
                 )}
-              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Basic Settings Section */}
+        <div className="border border-emerald-200 dark:border-emerald-800 rounded-lg">
+          <button
+            onClick={() => setShowBasic(!showBasic)}
+            className="w-full flex items-center justify-between p-3 text-left hover:bg-emerald-50 dark:hover:bg-emerald-900/20 transition-colors"
+          >
+            <div className="flex items-center space-x-2">
+              <span className="text-sm font-medium text-emerald-700 dark:text-emerald-300">
+                ⚙️ Options de base
+              </span>
+            </div>
+            {showBasic ? (
+              <ChevronUp className="h-4 w-4" />
+            ) : (
+              <ChevronDown className="h-4 w-4" />
             )}
-          </div>
+          </button>
 
-          {/* Sound Settings Section */}
-          <div className="border border-gray-200 dark:border-gray-700 rounded-lg">
-            <button
-              onClick={() => setShowSound(!showSound)}
-              className="w-full flex items-center justify-between p-3 text-left hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors"
-            >
-              <div className="flex items-center space-x-2">
-                <span className="text-sm font-medium text-gray-700 dark:text-gray-300">
-                  🔊 Réglages sonores
-                </span>
-              </div>
-              {showSound ? (
-                <ChevronUp className="h-4 w-4" />
-              ) : (
-                <ChevronDown className="h-4 w-4" />
-              )}
-            </button>
+          {showBasic && (
+            <div className="p-3 border-t border-emerald-200 dark:border-emerald-800">
+              <div className="space-y-3">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                    Nom de l'objet
+                  </label>
+                  <input
+                    type="text"
+                    value={localProperties?.name || ""}
+                    onChange={(e) => handlePropertyChange("name", e.target.value)}
+                    onBlur={handleBlur}
+                    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+                  />
+                </div>
 
-            {showSound && (
-              <div className="p-3 border-t border-gray-200 dark:border-gray-700">
-                <p className="text-xs text-gray-600 dark:text-gray-400 mb-3">
-                  Ajouter un retour audio pour différentes actions
-                </p>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                    Type d'action
+                  </label>
+                  <select
+                    value={localProperties?.actionType || "message"}
+                    onChange={(e) =>
+                      handlePropertyChange("actionType", e.target.value)
+                    }
+                    onBlur={handleBlur}
+                    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+                  >
+                    <option value="message">Afficher un message</option>
+                    <option value="collect">Collecter un objet</option>
+                    <option value="scene_change">Changer de scène</option>
+                    <option value="dialog">Afficher un dialogue</option>
+                    <option value="password">Tester un mot-de-passe</option>
+                    <option value="use_item">Utiliser un objet</option>
+                    <option value="sequence">Séquence d'objets</option>
+                    <option value="switch">Switch</option>
+                  </select>
+                </div>
 
-                <div className="space-y-4">
-                  {/* Click Sound */}
+                {/* Paramètres spécifiques selon le type d'action */}
+                {(localProperties?.actionType === "message" ||
+                  localProperties?.actionType === "dialog") && (
                   <div>
-                    <SoundManager
-                      title="Click Sound"
-                      selectedSound={localProperties?.clickSound || ""}
-                      onSoundSelect={(url) =>
-                        handleSoundPropertyChange("clickSound", url)
+                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                      {localProperties?.actionType === "message"
+                        ? "Message"
+                        : "Texte du dialogue"}
+                    </label>
+                    <textarea
+                      value={localProperties?.dialogText || ""}
+                      onChange={(e) =>
+                        handlePropertyChange("dialogText", e.target.value)
                       }
+                      onBlur={handleBlur}
+                      className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+                      rows={3}
                     />
                   </div>
+                )}
 
-                  {/* Success Sound - for password, sequence, use_item, switch */}
-                  {["password", "sequence", "use_item", "switch"].includes(
-                    localProperties?.actionType,
-                  ) && (
+                {localProperties?.actionType === "password" && (
+                  <>
                     <div>
-                      <SoundManager
-                        title="Success Sound"
-                        selectedSound={localProperties?.successSound || ""}
-                        onSoundSelect={(url) =>
-                          handleSoundPropertyChange("successSound", url)
+                      <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                        Mot-de-passe
+                      </label>
+                      <input
+                        type="text"
+                        value={localProperties?.password || ""}
+                        onChange={(e) =>
+                          handlePropertyChange("password", e.target.value)
                         }
+                        onBlur={handleBlur}
+                        className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
                       />
                     </div>
-                  )}
-
-                  {/* Error Sound - for password, sequence, use_item */}
-                  {["password", "sequence", "use_item"].includes(
-                    localProperties?.actionType,
-                  ) && (
                     <div>
-                      <SoundManager
-                        title="Error Sound"
-                        selectedSound={localProperties?.errorSound || ""}
-                        onSoundSelect={(url) =>
-                          handleSoundPropertyChange("errorSound", url)
+                      <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                        Invitation à saisir
+                      </label>
+                      <input
+                        type="text"
+                        value={localProperties?.passwordPrompt || ""}
+                        onChange={(e) =>
+                          handlePropertyChange("passwordPrompt", e.target.value)
                         }
+                        onBlur={handleBlur}
+                        className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
                       />
                     </div>
-                  )}
-
-                  {/* Collect Sound - for collect action */}
-                  {localProperties?.actionType === "collect" && (
                     <div>
-                      <SoundManager
-                        title="Collect Sound"
-                        selectedSound={localProperties?.collectSound || ""}
-                        onSoundSelect={(url) =>
-                          handleSoundPropertyChange("collectSound", url)
+                      <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                        Message de succès
+                      </label>
+                      <input
+                        type="text"
+                        value={localProperties?.successMessage || ""}
+                        onChange={(e) =>
+                          handlePropertyChange("successMessage", e.target.value)
                         }
+                        onBlur={handleBlur}
+                        className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
                       />
                     </div>
-                  )}
-                </div>
-              </div>
-            )}
-          </div>
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                        Message d'échec
+                      </label>
+                      <input
+                        type="text"
+                        value={localProperties?.failureMessage || ""}
+                        onChange={(e) =>
+                          handlePropertyChange("failureMessage", e.target.value)
+                        }
+                        onBlur={handleBlur}
+                        className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+                      />
+                    </div>
+                  </>
+                )}
 
-          {/* Conditional Settings Section */}
-          <div className="border border-gray-200 dark:border-gray-700 rounded-lg">
-            <button
-              onClick={() => setShowConditional(!showConditional)}
-              className="w-full flex items-center justify-between p-3 text-left hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors"
-            >
-              <div className="flex items-center space-x-2">
-                <span className="text-sm font-medium text-gray-700 dark:text-gray-300">
-                  🔒 Paramètres Conditionnels
-                </span>
-              </div>
-              {showConditional ? (
-                <ChevronUp className="h-4 w-4" />
-              ) : (
-                <ChevronDown className="h-4 w-4" />
-              )}
-            </button>
-
-            {showConditional && (
-              <div className="p-3 border-t border-gray-200 dark:border-gray-700">
-                <p className="text-xs text-gray-600 dark:text-gray-400 mb-3">
-                  Définissez les conditions pour que cette action soit
-                  disponible
-                </p>
-
-                <div className="space-y-3">
-                  <div className="flex items-center">
-                    <label className="flex items-center">
+                {localProperties?.actionType === "use_item" && (
+                  <>
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                        Objet requis (ID)
+                      </label>
+                      <input
+                        type="text"
+                        value={localProperties?.requiredItem || ""}
+                        onChange={(e) =>
+                          handlePropertyChange("requiredItem", e.target.value)
+                        }
+                        onBlur={handleBlur}
+                        className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                        Message d'utilisation
+                      </label>
+                      <input
+                        type="text"
+                        value={localProperties?.useItemMessage || ""}
+                        onChange={(e) =>
+                          handlePropertyChange("useItemMessage", e.target.value)
+                        }
+                        onBlur={handleBlur}
+                        className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+                      />
+                    </div>
+                    <div className="flex items-center">
                       <input
                         type="checkbox"
-                        checked={localProperties?.isHidden || false}
+                        checked={localProperties?.consumeItem || false}
                         onChange={(e) =>
-                          handlePropertyChange("isHidden", e.target.checked)
+                          handlePropertyChange("consumeItem", e.target.checked)
                         }
                         onBlur={handleBlur}
                         className="mr-2"
                       />
                       <span className="text-sm text-gray-700 dark:text-gray-300">
-                        Caché par défaut
+                        Consumer l'objet utilisé
                       </span>
-                    </label>
-                  </div>
+                    </div>
+                  </>
+                )}
 
+                {localProperties?.actionType === "scene_change" && (
                   <div>
                     <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                      Objets requis dans l'inventaire (ID séparés par des
-                      virgules)
+                      Scène cible
                     </label>
-                    <input
-                      type="text"
-                      value={
-                        localProperties?.enableConditions?.requiredItems?.join(
-                          ", ",
-                        ) || ""
-                      }
+                    <select
+                      value={localProperties?.targetSceneId || ""}
                       onChange={(e) =>
-                        handlePropertyChange("enableConditions", {
-                          ...localProperties?.enableConditions,
-                          requiredItems: e.target.value
-                            .split(",")
-                            .map((s) => s.trim())
-                            .filter(Boolean),
-                        })
+                        handlePropertyChange("targetSceneId", e.target.value)
                       }
                       onBlur={handleBlur}
                       className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
-                      placeholder="item1, item2, item3"
-                    />
+                    >
+                      <option value="">Selectionnez une scène...</option>
+                      {currentGame?.scenes.map((scene) => (
+                        <option key={scene.id} value={scene.id}>
+                          {scene.name}
+                        </option>
+                      ))}
+                    </select>
                   </div>
+                )}
 
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                      Objets qui doivent avoir été cliqués (ID séparés par des
-                      virgules)
-                    </label>
-                    <input
-                      type="text"
-                      value={
-                        localProperties?.enableConditions?.requiredClicks?.join(
-                          ", ",
-                        ) || ""
-                      }
-                      onChange={(e) =>
-                        handlePropertyChange("enableConditions", {
-                          ...localProperties?.enableConditions,
-                          requiredClicks: e.target.value
-                            .split(",")
-                            .map((s) => s.trim())
-                            .filter(Boolean),
-                        })
-                      }
-                      onBlur={handleBlur}
-                      className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
-                      placeholder="obj1, obj2, obj3"
-                    />
-                  </div>
+                {localProperties?.actionType === "collect" && (
+                  <>
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                        ID de l'objet (optionnel)
+                      </label>
+                      <input
+                        type="text"
+                        value={localProperties?.collectibleId || ""}
+                        onChange={(e) =>
+                          handlePropertyChange("collectibleId", e.target.value)
+                        }
+                        onBlur={handleBlur}
+                        className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                        Description de l'objet
+                      </label>
+                      <textarea
+                        value={localProperties?.description || ""}
+                        onChange={(e) =>
+                          handlePropertyChange("description", e.target.value)
+                        }
+                        onBlur={handleBlur}
+                        className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+                        rows={2}
+                        placeholder="Describe the object..."
+                      />
+                    </div>
+                  </>
+                )}
 
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                      Interrupteurs qui doivent être activés (ID séparés par des
-                      virgules)
-                    </label>
-                    <input
-                      type="text"
-                      value={
-                        localProperties?.enableConditions?.requiredSwitches?.join(
-                          ", ",
-                        ) || ""
-                      }
-                      onChange={(e) =>
-                        handlePropertyChange("enableConditions", {
-                          ...localProperties?.enableConditions,
-                          requiredSwitches: e.target.value
-                            .split(",")
-                            .map((s) => s.trim())
-                            .filter(Boolean),
-                        })
-                      }
-                      onBlur={handleBlur}
-                      className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
-                      placeholder="switch1, switch2, switch3"
-                    />
-                  </div>
+                {localProperties?.actionType === "sequence" && (
+                  <>
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                        ID de la séquence
+                      </label>
+                      <input
+                        type="text"
+                        value={localProperties?.sequenceId || ""}
+                        onChange={(e) =>
+                          handlePropertyChange("sequenceId", e.target.value)
+                        }
+                        onBlur={handleBlur}
+                        className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+                        placeholder="sequence1"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                        Position dans la séquence
+                      </label>
+                      <input
+                        type="number"
+                        min="1"
+                        value={localProperties?.sequencePosition || 1}
+                        onChange={(e) =>
+                          handlePropertyChange(
+                            "sequencePosition",
+                            parseInt(e.target.value),
+                          )
+                        }
+                        onBlur={handleBlur}
+                        className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+                      />
+                    </div>
+                    <div className="flex items-center">
+                      <input
+                        type="checkbox"
+                        checked={localProperties?.sequenceResetOnError || false}
+                        onChange={(e) =>
+                          handlePropertyChange(
+                            "sequenceResetOnError",
+                            e.target.checked,
+                          )
+                        }
+                        onBlur={handleBlur}
+                        className="mr-2"
+                      />
+                      <span className="text-sm text-gray-700 dark:text-gray-300">
+                        Réinitialiser la séquence en cas d'erreur
+                      </span>
+                    </div>
+                  </>
+                )}
 
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                      Message si conditions non remplies
-                    </label>
-                    <input
-                      type="text"
-                      value={
-                        localProperties?.enableConditions?.failMessage || ""
-                      }
-                      onChange={(e) =>
-                        handlePropertyChange("enableConditions", {
-                          ...localProperties?.enableConditions,
-                          failMessage: e.target.value,
-                        })
-                      }
-                      onBlur={handleBlur}
-                      className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
-                      placeholder="Message personnalisé quand les conditions ne sont pas remplies"
+                {/* Checkbox for deleteWhenComplete - common to all actions */}
+                <div className="flex items-center mt-2">
+                  <input
+                    type="checkbox"
+                    id="deleteWhenComplete"
+                    checked={localProperties?.deleteWhenComplete || false}
+                    onChange={(e) =>
+                      handlePropertyChange("deleteWhenComplete", e.target.checked)
+                    }
+                    onBlur={handleBlur}
+                    className="h-4 w-4 text-primary-600 focus:ring-primary-500 border-gray-300 rounded"
+                  />
+                  <label
+                    htmlFor="deleteWhenComplete"
+                    className="ml-2 block text-sm text-gray-700 dark:text-gray-300"
+                  >
+                    Supprimer l'objet lorsque l'action est complétée
+                    {localProperties?.actionType === "password" && (
+                      <span className="ml-1 text-xs text-primary-600 dark:text-primary-400">
+                        (Recommandé pour les actions de mot de passe)
+                      </span>
+                    )}
+                  </label>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Sprite Settings Section */}
+        <div className="border border-amber-200 dark:border-amber-800 rounded-lg">
+          <button
+            onClick={() => setShowSprite(!showSprite)}
+            className="w-full flex items-center justify-between p-3 text-left hover:bg-amber-50 dark:hover:bg-amber-900/20 transition-colors"
+          >
+            <div className="flex items-center space-x-2">
+              <span className="text-sm font-medium text-amber-700 dark:text-amber-300">
+                🎨 Paramètres du Sprite
+              </span>
+            </div>
+            {showSprite ? (
+              <ChevronUp className="h-4 w-4" />
+            ) : (
+              <ChevronDown className="h-4 w-4" />
+            )}
+          </button>
+
+          {showSprite && (
+            <div className="p-3 border-t border-amber-200 dark:border-amber-800 space-y-3">
+              <div>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                  URL du Sprite
+                </label>
+                <input
+                  type="text"
+                  value={localProperties?.sprite || ""}
+                  onChange={(e) =>
+                    handlePropertyChange("sprite", e.target.value)
+                  }
+                  onBlur={handleBlur}
+                  className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+                  placeholder="https://example.com/sprite.png"
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                  Sprite Scale
+                </label>
+                <input
+                  type="number"
+                  value={localProperties?.spriteScale || 1}
+                  onChange={(e) =>
+                    handlePropertyChange(
+                      "spriteScale",
+                      parseFloat(e.target.value),
+                    )
+                  }
+                  onBlur={handleBlur}
+                  step="0.1"
+                  min="0.1"
+                  max="10"
+                  className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+                />
+              </div>
+
+              {localProperties?.sprite && (
+                <div className="mt-2">
+                  <p className="text-sm text-gray-600 dark:text-gray-400 mb-2">
+                    Preview:
+                  </p>
+                  <div className="relative bg-gray-100 dark:bg-gray-700 rounded-lg p-2 w-32 h-32 mx-auto">
+                    <img
+                      src={localProperties.sprite}
+                      alt="Sprite preview"
+                      className="w-full h-full object-contain"
+                      onError={(e) => {
+                        const target = e.target as HTMLImageElement;
+                        target.src =
+                          "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSJjdXJyZW50Q29sb3IiIHN0cm9rZS13aWR0aD0iMiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBjbGFzcz0ibHVjaWRlIGx1Y2lkZS1pbWFnZS1vZmYiPjxsaW5lIHgxPSIyIiB5MT0iMiIgeDI9IjIyIiB5Mj0iMjIiLz48cGF0aCBkPSJNMTAuNSAxMC41IDQgNSIvPjxwYXRoIGQ9Im0xNCAxNCA1IDUiLz48cGF0aCBkPSJNMTYuNSA3LjVDMTggOSAyMSAxMi41IDIxIDEyLjVjMCAwLTEuODggMi0zLjUgMy41Ii8+PHBhdGggZD0iTTIgMTIuNUMyIDEyLjUgNS41IDcgOS41IDVNNSAyMWgxNC4zNGE0IDQgMCAwIDAgMS42Ni03LjI1TTMgM2gxOCIvPjwvc3ZnPg==";
+                      }}
                     />
                   </div>
                 </div>
-              </div>
-            )}
-          </div>
-
-          {/* Advanced Settings Section */}
-          <div className="border border-gray-200 dark:border-gray-700 rounded-lg">
-            <button
-              onClick={() => setShowAdvanced(!showAdvanced)}
-              className="w-full flex items-center justify-between p-3 text-left hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors"
-            >
-              <div className="flex items-center space-x-2">
-                <Settings className="h-4 w-4" />
-                <span className="text-sm font-medium text-gray-700 dark:text-gray-300">
-                  Réglages avancés
-                </span>
-              </div>
-              {showAdvanced ? (
-                <ChevronUp className="h-4 w-4" />
-              ) : (
-                <ChevronDown className="h-4 w-4" />
               )}
-            </button>
+            </div>
+          )}
+        </div>
 
-            {showAdvanced && (
-              <div className="p-3 border-t border-gray-200 dark:border-gray-700 space-y-3">
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                      Position X
-                    </label>
-                    <input
-                      type="number"
-                      value={obj.x || 0}
-                      onChange={(e) =>
-                        updateInteractiveObject(objectId, {
-                          x: Number(e.target.value),
-                        })
-                      }
-                      className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                      Position Y
-                    </label>
-                    <input
-                      type="number"
-                      value={obj.y || 0}
-                      onChange={(e) =>
-                        updateInteractiveObject(objectId, {
-                          y: Number(e.target.value),
-                        })
-                      }
-                      className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
-                    />
-                  </div>
+        {/* Sound Settings Section - Update colors */}
+        <div className="border border-cyan-200 dark:border-cyan-800 rounded-lg">
+          <button
+            onClick={() => setShowSound(!showSound)}
+            className="w-full flex items-center justify-between p-3 text-left hover:bg-cyan-50 dark:hover:bg-cyan-900/20 transition-colors"
+          >
+            <div className="flex items-center space-x-2">
+              <span className="text-sm font-medium text-cyan-700 dark:text-cyan-300">
+                🔊 Réglages sonores
+              </span>
+            </div>
+            {showSound ? (
+              <ChevronUp className="h-4 w-4" />
+            ) : (
+              <ChevronDown className="h-4 w-4" />
+            )}
+          </button>
+
+          {showSound && (
+            <div className="p-3 border-t border-cyan-200 dark:border-cyan-800">
+              <p className="text-xs text-gray-600 dark:text-gray-400 mb-3">
+                Ajouter un retour audio pour différentes actions
+              </p>
+
+              <div className="space-y-4">
+                {/* Click Sound */}
+                <div>
+                  <SoundManager
+                    title="Click Sound"
+                    selectedSound={localProperties?.clickSound || ""}
+                    onSoundSelect={(url) =>
+                      handleSoundPropertyChange("clickSound", url)
+                    }
+                  />
                 </div>
 
-                <div className="grid grid-cols-2 gap-3">
+                {/* Success Sound - for password, sequence, use_item, switch */}
+                {["password", "sequence", "use_item", "switch"].includes(
+                  localProperties?.actionType,
+                ) && (
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                      Largeur
-                    </label>
-                    <input
-                      type="number"
-                      value={obj.width || 0}
-                      onChange={(e) =>
-                        updateInteractiveObject(objectId, {
-                          width: Number(e.target.value),
-                        })
+                    <SoundManager
+                      title="Success Sound"
+                      selectedSound={localProperties?.successSound || ""}
+                      onSoundSelect={(url) =>
+                        handleSoundPropertyChange("successSound", url)
                       }
-                      className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
                     />
                   </div>
+                )}
+
+                {/* Error Sound - for password, sequence, use_item */}
+                {["password", "sequence", "use_item"].includes(
+                  localProperties?.actionType,
+                ) && (
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                      Hauteur
-                    </label>
-                    <input
-                      type="number"
-                      value={obj.height || 0}
-                      onChange={(e) =>
-                        updateInteractiveObject(objectId, {
-                          height: Number(e.target.value),
-                        })
+                    <SoundManager
+                      title="Error Sound"
+                      selectedSound={localProperties?.errorSound || ""}
+                      onSoundSelect={(url) =>
+                        handleSoundPropertyChange("errorSound", url)
                       }
-                      className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
                     />
                   </div>
+                )}
+
+                {/* Collect Sound - for collect action */}
+                {localProperties?.actionType === "collect" && (
+                  <div>
+                    <SoundManager
+                      title="Collect Sound"
+                      selectedSound={localProperties?.collectSound || ""}
+                      onSoundSelect={(url) =>
+                        handleSoundPropertyChange("collectSound", url)
+                      }
+                    />
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Conditional Settings Section - Update colors */}
+        <div className="border border-violet-200 dark:border-violet-800 rounded-lg">
+          <button
+            onClick={() => setShowConditional(!showConditional)}
+            className="w-full flex items-center justify-between p-3 text-left hover:bg-violet-50 dark:hover:bg-violet-900/20 transition-colors"
+          >
+            <div className="flex items-center space-x-2">
+              <span className="text-sm font-medium text-violet-700 dark:text-violet-300">
+                🔒 Paramètres Conditionnels
+              </span>
+            </div>
+            {showConditional ? (
+              <ChevronUp className="h-4 w-4" />
+            ) : (
+              <ChevronDown className="h-4 w-4" />
+            )}
+          </button>
+
+          {showConditional && (
+            <div className="p-3 border-t border-violet-200 dark:border-violet-800">
+              <p className="text-xs text-gray-600 dark:text-gray-400 mb-3">
+                Définissez les conditions pour que cette action soit
+                disponible
+              </p>
+
+              <div className="space-y-3">
+                <div className="flex items-center">
+                  <label className="flex items-center">
+                    <input
+                      type="checkbox"
+                      checked={localProperties?.isHidden || false}
+                      onChange={(e) =>
+                        handlePropertyChange("isHidden", e.target.checked)
+                      }
+                      onBlur={handleBlur}
+                      className="mr-2"
+                    />
+                    <span className="text-sm text-gray-700 dark:text-gray-300">
+                      Caché par défaut
+                    </span>
+                  </label>
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                    Objets requis dans l'inventaire (ID séparés par des
+                    virgules)
+                  </label>
+                  <input
+                    type="text"
+                    value={
+                      localProperties?.enableConditions?.requiredItems?.join(
+                        ", ",
+                      ) || ""
+                    }
+                    onChange={(e) =>
+                      handlePropertyChange("enableConditions", {
+                        ...localProperties?.enableConditions,
+                        requiredItems: e.target.value
+                          .split(",")
+                          .map((s) => s.trim())
+                          .filter(Boolean),
+                      })
+                    }
+                    onBlur={handleBlur}
+                    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+                    placeholder="item1, item2, item3"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                    Objets qui doivent avoir été cliqués (ID séparés par des
+                    virgules)
+                  </label>
+                  <input
+                    type="text"
+                    value={
+                      localProperties?.enableConditions?.requiredClicks?.join(
+                        ", ",
+                      ) || ""
+                    }
+                    onChange={(e) =>
+                      handlePropertyChange("enableConditions", {
+                        ...localProperties?.enableConditions,
+                        requiredClicks: e.target.value
+                          .split(",")
+                          .map((s) => s.trim())
+                          .filter(Boolean),
+                      })
+                    }
+                    onBlur={handleBlur}
+                    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+                    placeholder="obj1, obj2, obj3"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                    Interrupteurs qui doivent être activés (ID séparés par des
+                    virgules)
+                  </label>
+                  <input
+                    type="text"
+                    value={
+                      localProperties?.enableConditions?.requiredSwitches?.join(
+                        ", ",
+                      ) || ""
+                    }
+                    onChange={(e) =>
+                      handlePropertyChange("enableConditions", {
+                        ...localProperties?.enableConditions,
+                        requiredSwitches: e.target.value
+                          .split(",")
+                          .map((s) => s.trim())
+                          .filter(Boolean),
+                      })
+                    }
+                    onBlur={handleBlur}
+                    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+                    placeholder="switch1, switch2, switch3"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                    Message si conditions non remplies
+                  </label>
+                  <input
+                    type="text"
+                    value={
+                      localProperties?.enableConditions?.failMessage || ""
+                    }
+                    onChange={(e) =>
+                      handlePropertyChange("enableConditions", {
+                        ...localProperties?.enableConditions,
+                        failMessage: e.target.value,
+                      })
+                    }
+                    onBlur={handleBlur}
+                    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+                    placeholder="Message personnalisé quand les conditions ne sont pas remplies"
+                  />
                 </div>
               </div>
+            </div>
+          )}
+        </div>
+
+        {/* Advanced Settings Section - Update colors */}
+        <div className="border border-rose-200 dark:border-rose-800 rounded-lg">
+          <button
+            onClick={() => setShowAdvanced(!showAdvanced)}
+            className="w-full flex items-center justify-between p-3 text-left hover:bg-rose-50 dark:hover:bg-rose-900/20 transition-colors"
+          >
+            <div className="flex items-center space-x-2">
+              <Settings className="h-4 w-4 text-rose-700 dark:text-rose-300" />
+              <span className="text-sm font-medium text-rose-700 dark:text-rose-300">
+                Réglages avancés
+              </span>
+            </div>
+            {showAdvanced ? (
+              <ChevronUp className="h-4 w-4" />
+            ) : (
+              <ChevronDown className="h-4 w-4" />
             )}
-          </div>
+          </button>
+
+          {showAdvanced && (
+            <div className="p-3 border-t border-rose-200 dark:border-rose-800 space-y-3">
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                    Position X
+                  </label>
+                  <input
+                    type="number"
+                    value={obj.x || 0}
+                    onChange={(e) =>
+                      updateInteractiveObject(objectId, {
+                        x: Number(e.target.value),
+                      })
+                    }
+                    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                    Position Y
+                  </label>
+                  <input
+                    type="number"
+                    value={obj.y || 0}
+                    onChange={(e) =>
+                      updateInteractiveObject(objectId, {
+                        y: Number(e.target.value),
+                      })
+                    }
+                    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                    Largeur
+                  </label>
+                  <input
+                    type="number"
+                    value={obj.width || 0}
+                    onChange={(e) =>
+                      updateInteractiveObject(objectId, {
+                        width: Number(e.target.value),
+                      })
+                    }
+                    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                    Hauteur
+                  </label>
+                  <input
+                    type="number"
+                    value={obj.height || 0}
+                    onChange={(e) =>
+                      updateInteractiveObject(objectId, {
+                        height: Number(e.target.value),
+                      })
+                    }
+                    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+                  />
+                </div>
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Delete Confirmation Dialog */}
