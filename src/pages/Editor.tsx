@@ -717,7 +717,15 @@ export const Editor: React.FC = () => {
 
       {/* Edit Scene Modal */}
       {showEditSceneModal && editingScene && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+        <div 
+          tabIndex={-1}
+          className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4"
+          onKeyDown={(e) => {
+            if (e.key === 'Tab') {
+              e.preventDefault();
+            }
+          }}
+        >
           <div className="bg-white dark:bg-gray-800 rounded-xl shadow-xl max-w-md w-full p-6 animate-bounce-in">
             <div className="flex items-center space-x-3 mb-4">
               <div className="p-2 bg-yellow-100 dark:bg-yellow-900/20 rounded-lg">
@@ -736,6 +744,7 @@ export const Editor: React.FC = () => {
                 <input
                   type="text"
                   required
+                  autoFocus
                   value={editingScene.name}
                   onChange={(e) => setEditingScene({ ...editingScene, name: e.target.value })}
                   className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
@@ -775,7 +784,15 @@ export const Editor: React.FC = () => {
 
       {/* Delete Scene Modal */}
       {showDeleteSceneModal && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+        <div 
+          tabIndex={-1} 
+          className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4"
+          onKeyDown={(e) => {
+            if (e.key === 'Tab') {
+              e.preventDefault();
+            }
+          }}
+        >
           <div className="bg-white dark:bg-gray-800 rounded-xl shadow-xl max-w-md w-full p-6 animate-bounce-in">
             <div className="flex items-center space-x-3 mb-4">
               <div className="p-2 bg-red-100 dark:bg-red-900/20 rounded-lg">
@@ -788,20 +805,26 @@ export const Editor: React.FC = () => {
             <p className="text-gray-600 dark:text-gray-400 mb-6">
               Etes-vous sur de vouloir supprimer cette sc&egrave;ne ? Cette action ne peut pas etre annul&eacute;e.
             </p>
-            <div className="flex items-center space-x-3 pt-4">
+            <form 
+              onSubmit={async (e) => {
+                e.preventDefault();
+                if (sceneToDelete) {
+                  await handleDeleteScene(sceneToDelete);
+                  setShowDeleteSceneModal(false);
+                  setSceneToDelete(null);
+                }
+              }}
+              className="flex items-center space-x-3 pt-4"
+            >
               <button
-                onClick={async () => {
-                  if (sceneToDelete) {
-                    await handleDeleteScene(sceneToDelete);
-                    setShowDeleteSceneModal(false);
-                    setSceneToDelete(null);
-                  }
-                }}
+                type="submit"
+                autoFocus
                 className="flex-1 px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors"
               >
                 Supprimer
               </button>
               <button
+                type="button"
                 onClick={() => {
                   setShowDeleteSceneModal(false);
                   setSceneToDelete(null);
@@ -810,7 +833,7 @@ export const Editor: React.FC = () => {
               >
                 Annuler
               </button>
-            </div>
+            </form>
           </div>
         </div>
       )}
