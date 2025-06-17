@@ -107,7 +107,11 @@ export const SceneEditor: React.FC<SceneEditorProps> = ({
   // Keyboard event handler for delete
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "d" && selectedObject && !showDeleteConfirm) {
+      // Vérifier si on n'est pas dans un champ de texte
+      const target = e.target as HTMLElement;
+      const isInputField = target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable;
+      
+      if (e.key === "Delete" && selectedObject && !showDeleteConfirm && !isInputField) {
         setShowDeleteConfirm(true);
       }
     };
