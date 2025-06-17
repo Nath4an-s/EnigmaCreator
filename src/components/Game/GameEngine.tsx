@@ -751,7 +751,7 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
             {/* Inventory Sidebar (slide, transparent, overlay écran) */}
             {showInventory && (
               <div
-                className="fixed right-0 z-50 bg-gray-800 bg-opacity-80 border-l border-gray-700 p-4 transition-transform duration-300"
+                className="fixed right-0 z-40 bg-gray-800 bg-opacity-80 border-l border-gray-700 p-4 transition-transform duration-300"
                 style={{
                   top: isFullscreen ? 0 : '64px',
                   height: isFullscreen ? '100vh' : 'calc(100vh - 64px)',
@@ -812,6 +812,16 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
               </div>
             )}
 
+            {/* Item Details Modal - Moved outside the inventory sidebar */}
+            {selectedItem && (
+              <div className="fixed inset-0 z-50">
+                <ItemDetailsModal
+                  item={selectedItem}
+                  onClose={() => setSelectedItem(null)}
+                />
+              </div>
+            )}
+
             {/* Dialog Modal (déplacé ici) */}
             {dialog && (
               <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
@@ -863,13 +873,6 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
           </div>
         </div>
       </div>
-
-      {selectedItem && (
-        <ItemDetailsModal
-          item={selectedItem}
-          onClose={() => setSelectedItem(null)}
-        />
-      )}
     </div>
   );
 };
