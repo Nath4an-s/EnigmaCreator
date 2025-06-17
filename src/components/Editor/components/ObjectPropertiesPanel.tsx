@@ -52,6 +52,32 @@ export const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({
       [property]: value,
     }));
   };
+  
+  // New handler for secondary action properties
+  const handleSecondaryPropertyChange = (property: string, value: any) => {
+    setLocalProperties((prev: any) => ({
+        ...prev,
+        secondaryAction: {
+            ...(prev.secondaryAction || {}),
+            [property]: value,
+        },
+    }));
+  };
+
+  // New handler to cleanly switch secondary action type
+  const handleSecondaryActionTypeChange = (newActionType: string) => {
+      setLocalProperties((prev: any) => {
+          if (!newActionType) {
+              const { secondaryAction, ...rest } = prev;
+              return rest; // Remove secondaryAction from properties
+          }
+          // Reset the action to just its type, clearing out old properties
+          return {
+              ...prev,
+              secondaryAction: { actionType: newActionType },
+          };
+      });
+  };
 
   // FIXED: Immediate save function for sound properties
   const handleSoundPropertyChange = async (property: string, value: any) => {
@@ -112,6 +138,13 @@ export const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({
   const handleConfirmDelete = async () => {
     await onDelete();
     setShowDeleteConfirm(false);
+  };
+
+  const validateUUIDList = (input: string): boolean => {
+    if (!input.trim()) return true;
+    const uuidPattern = /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/;
+    const ids = input.split(",").map((id) => id.trim()).filter((id) => id.length > 0);
+    return ids.every((id) => uuidPattern.test(id));
   };
 
   // Définissez une liste de couleurs pré-définies (la première option est vide => aucune couleur)
@@ -800,18 +833,24 @@ export const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({
                         ", ",
                       ) || ""
                     }
-                    onChange={(e) =>
+                    onChange={(e) => {
+                      const input = e.target.value;
+                      // Allow typing even if invalid for better UX
                       handlePropertyChange("enableConditions", {
                         ...localProperties?.enableConditions,
-                        requiredItems: e.target.value
-                          .split(",")
-                          .map((s) => s.trim())
-                          .filter(Boolean),
-                      })
-                    }
-                    onBlur={handleBlur}
+                        requiredItems: input ? input.split(',').map(id => id.trim()) : []
+                      });
+                    }}
+                    onBlur={(e) => {
+                      const input = e.target.value;
+                      if (input && !validateUUIDList(input)) {
+                        setLocalError("Invalid UUID format. Please use valid object IDs.");
+                        return;
+                      }
+                      setLocalError("");
+                    }}
                     className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
-                    placeholder="item1, item2, item3"
+                    placeholder="Enter object IDs separated by commas"
                   />
                 </div>
 
@@ -822,21 +861,23 @@ export const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({
                   </label>
                   <input
                     type="text"
-                    value={
-                      localProperties?.enableConditions?.requiredClicks?.join(
-                        ", ",
-                      ) || ""
-                    }
-                    onChange={(e) =>
+                    value={localProperties?.enableConditions?.requiredClicks?.join(", ") || ""}
+                    onChange={(e) => {
+                      const input = e.target.value;
                       handlePropertyChange("enableConditions", {
                         ...localProperties?.enableConditions,
-                        requiredClicks: e.target.value
-                          .split(",")
-                          .map((s) => s.trim())
-                          .filter(Boolean),
-                      })
-                    }
-                    onBlur={handleBlur}
+                        requiredClicks: input ? input.split(',').map(id => id.trim()) : []
+                      });
+                    }}
+                    onBlur={(e) => {
+                      const input = e.target.value;
+                      if (input && !validateUUIDList(input)) {
+                        setLocalError("Invalid UUID format in Required Clicks");
+                        return;
+                      }
+                      setLocalError("");
+                      handleBlur();
+                    }}
                     className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
                     placeholder="obj1, obj2, obj3"
                   />
@@ -849,21 +890,23 @@ export const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({
                   </label>
                   <input
                     type="text"
-                    value={
-                      localProperties?.enableConditions?.requiredSwitches?.join(
-                        ", ",
-                      ) || ""
-                    }
-                    onChange={(e) =>
+                    value={localProperties?.enableConditions?.requiredSwitches?.join(", ") || ""}
+                    onChange={(e) => {
+                      const input = e.target.value;
                       handlePropertyChange("enableConditions", {
                         ...localProperties?.enableConditions,
-                        requiredSwitches: e.target.value
-                          .split(",")
-                          .map((s) => s.trim())
-                          .filter(Boolean),
-                      })
-                    }
-                    onBlur={handleBlur}
+                        requiredSwitches: input ? input.split(',').map(id => id.trim()) : []
+                      });
+                    }}
+                    onBlur={(e) => {
+                      const input = e.target.value;
+                      if (input && !validateUUIDList(input)) {
+                        setLocalError("Invalid UUID format in Required Switches");
+                        return;
+                      }
+                      setLocalError("");
+                      handleBlur();
+                    }}
                     className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
                     placeholder="switch1, switch2, switch3"
                   />
@@ -894,6 +937,7 @@ export const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({
           )}
         </div>
 
+        {/* Advanced Settings Section - REFACTORED */}
         {/* Advanced Settings Section */}
         <div className="border border-rose-200 dark:border-rose-800 rounded-lg">
           <button
@@ -903,7 +947,7 @@ export const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({
             <div className="flex items-center space-x-2">
               <Settings className="h-4 w-4 text-rose-700 dark:text-rose-300" />
               <span className="text-sm font-medium text-rose-700 dark:text-rose-300">
-                Réglages avancés
+                Action Secondaire (Avancé)
               </span>
             </div>
             {showAdvanced ? (
@@ -914,72 +958,106 @@ export const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({
           </button>
 
           {showAdvanced && (
-            <div className="p-3 border-t border-rose-200 dark:border-rose-800 space-y-3">
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                    Position X
-                  </label>
-                  <input
-                    type="number"
-                    value={obj.x || 0}
-                    onChange={(e) =>
-                      updateInteractiveObject(objectId, {
-                        x: Number(e.target.value),
-                      })
-                    }
-                    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                    Position Y
-                  </label>
-                  <input
-                    type="number"
-                    value={obj.y || 0}
-                    onChange={(e) =>
-                      updateInteractiveObject(objectId, {
-                        y: Number(e.target.value),
-                      })
-                    }
-                    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
-                  />
-                </div>
+            <div className="p-3 border-t border-rose-200 dark:border-rose-800 space-y-4">
+               <p className="text-xs text-gray-500 dark:text-gray-400">
+                Déclenche une action supplémentaire lorsque l'action principale réussit.
+                Par exemple, après avoir entré un mot de passe, donnez un objet au joueur.
+              </p>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                  Type d'action secondaire
+                </label>
+                <select
+                  value={localProperties?.secondaryAction?.actionType || ""}
+                  onChange={(e) => handleSecondaryActionTypeChange(e.target.value)}
+                  onBlur={handleBlur}
+                  className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+                >
+                  <option value="">Aucune</option>
+                  <option value="message">Afficher un message</option>
+                  <option value="collect">Collecter un objet</option>
+                  <option value="scene_change">Changer de scène</option>
+                </select>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              {localProperties?.secondaryAction?.actionType === 'message' && (
                 <div>
                   <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                    Largeur
+                    Message
                   </label>
-                  <input
-                    type="number"
-                    value={obj.width || 0}
-                    onChange={(e) =>
-                      updateInteractiveObject(objectId, {
-                        width: Number(e.target.value),
-                      })
-                    }
+                  <textarea
+                    value={localProperties.secondaryAction.dialogText || ''}
+                    onChange={(e) => handleSecondaryPropertyChange('dialogText', e.target.value)}
+                    onBlur={handleBlur}
                     className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+                    rows={3}
                   />
                 </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                    Hauteur
-                  </label>
-                  <input
-                    type="number"
-                    value={obj.height || 0}
-                    onChange={(e) =>
-                      updateInteractiveObject(objectId, {
-                        height: Number(e.target.value),
-                      })
-                    }
-                    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
-                  />
+              )}
+
+              {localProperties?.secondaryAction?.actionType === 'collect' && (
+                <div className="space-y-3 p-3 bg-gray-50 dark:bg-gray-900/30 rounded-lg">
+                  <h5 className="text-sm font-medium text-gray-800 dark:text-gray-200">Paramètres de collecte</h5>
+                   <div>
+                      <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                        Nom de l'objet collecté
+                      </label>
+                      <input
+                        type="text"
+                        value={localProperties.secondaryAction.name || ''}
+                        onChange={(e) => handleSecondaryPropertyChange('name', e.target.value)}
+                        onBlur={handleBlur}
+                        className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                        ID de l'objet (optionnel)
+                      </label>
+                      <input
+                        type="text"
+                        value={localProperties.secondaryAction.collectibleId || ''}
+                        onChange={(e) => handleSecondaryPropertyChange('collectibleId', e.target.value)}
+                        onBlur={handleBlur}
+                        className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                        Description de l'objet
+                      </label>
+                      <textarea
+                        value={localProperties.secondaryAction.description || ''}
+                        onChange={(e) => handleSecondaryPropertyChange('description', e.target.value)}
+                        onBlur={handleBlur}
+                        className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
+                        rows={2}
+                      />
+                    </div>
                 </div>
-              </div>
+              )}
+              
+              {localProperties?.secondaryAction?.actionType === 'scene_change' && (
+                 <div>
+                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                      Scène cible
+                    </label>
+                    <select
+                      value={localProperties.secondaryAction.targetSceneId || ""}
+                      onChange={(e) => handleSecondaryPropertyChange("targetSceneId", e.target.value)}
+                      onBlur={handleBlur}
+                      className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+                    >
+                      <option value="">Selectionnez une scène...</option>
+                      {currentGame?.scenes.map((scene) => (
+                        <option key={scene.id} value={scene.id}>
+                          {scene.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+              )}
+
             </div>
           )}
         </div>

@@ -57,6 +57,11 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
   const [selectedItem, setSelectedItem] = useState<InventoryItem | null>(null);
 
   const currentScene = game.scenes.find(s => s.id === currentSceneId);
+  
+  const handleSceneChange = useCallback((newSceneId: string) => {
+    setSceneHistory(prev => [...prev, currentSceneId]);
+    setCurrentSceneId(newSceneId);
+  }, [currentSceneId]);
 
   useEffect(() => {
     startGame(game.id);
@@ -100,6 +105,62 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
       console.debug('Audio creation failed:', error);
     }
   }, [soundMuted, soundVolume]);
+
+  const executeSecondaryAction = useCallback((obj: InteractiveObject) => {
+    const secondaryAction = obj.properties.secondaryAction;
+    if (!secondaryAction) return;
+
+    switch (secondaryAction.actionType) {
+      case 'collect': {
+        const itemId = secondaryAction.collectibleId || `${obj.id}_secondary_item`;
+        const itemName = secondaryAction.name || 'Objet bonus';
+
+        if(hasItem(itemId)) return; // Don't grant duplicate items from secondary actions
+
+        const newItem: InventoryItem = {
+          id: itemId,
+          name: itemName,
+          description: secondaryAction.description || '',
+          icon: '📦',
+          sprite: secondaryAction.sprite,
+          spriteScale: secondaryAction.spriteScale || 1,
+        };
+        addToInventory(newItem);
+
+        if (secondaryAction.collectSound) {
+          playSound(secondaryAction.collectSound);
+        }
+
+        // Use a different dialog to not overwrite the primary success message immediately
+        setTimeout(() => {
+            setDialog({
+                title: 'Objet Obtenu!',
+                message: `Vous avez reçu: ${itemName}`,
+            });
+            confetti({ particleCount: 50, spread: 70, origin: { y: 0.6 } });
+        }, 800);
+        break;
+      }
+      case 'message':
+        setTimeout(() => {
+            setDialog({
+                title: 'Message',
+                message: secondaryAction.dialogText || '...',
+            });
+        }, 800);
+        break;
+
+      case 'scene_change':
+        if (secondaryAction.targetSceneId) {
+          // Add a delay so the player can read the primary success message
+          setTimeout(() => {
+            handleSceneChange(secondaryAction.targetSceneId!);
+          }, 1500);
+        }
+        break;
+    }
+  }, [addToInventory, playSound, handleSceneChange, hasItem]);
+
 
   const checkConditions = useCallback((obj: InteractiveObject): boolean => {
     const { enableConditions } = obj.properties;
@@ -151,8 +212,9 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
         message: obj.properties.successMessage || 'Mot de passe correct!',
       });
 
-      addClickedObject(obj.id); // This will now trigger the object to disappear if deleteWhenComplete is true
+      addClickedObject(obj.id); 
       applyObjectEffects(obj);
+      executeSecondaryAction(obj); // <-- EXECUTE SECONDARY ACTION
 
       if (obj.properties.targetSceneId) {
         setCurrentSceneId(obj.properties.targetSceneId);
@@ -174,7 +236,7 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
       });
     }
     setPasswordDialog(null);
-  }, [addClickedObject, applyObjectEffects, playSound]);
+  }, [addClickedObject, applyObjectEffects, playSound, executeSecondaryAction]);
 
   const handleUseItem = useCallback((itemId: string, obj: InteractiveObject) => {
     if (itemId === obj.properties.requiredItem) {
@@ -191,8 +253,9 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
         message: obj.properties.useItemMessage || `Vous avez utilisé ${itemId} avec succès!`,
       });
 
-      addClickedObject(obj.id); // This will now trigger the object to disappear if deleteWhenComplete is true
+      addClickedObject(obj.id); 
       applyObjectEffects(obj);
+      executeSecondaryAction(obj); // <-- EXECUTE SECONDARY ACTION
 
       if (obj.properties.targetSceneId) {
         setCurrentSceneId(obj.properties.targetSceneId);
@@ -214,7 +277,7 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
       });
     }
     setUseItemDialog(null);
-  }, [removeFromInventory, addClickedObject, applyObjectEffects, playSound]);
+  }, [removeFromInventory, addClickedObject, applyObjectEffects, playSound, executeSecondaryAction]);
 
   const handleSequenceClick = useCallback((obj: InteractiveObject) => {
     const { sequenceId, sequencePosition, sequenceResetOnError } = obj.properties;
@@ -241,6 +304,7 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
           message: 'Vous avez résolu l\'énigme!',
         });
         applyObjectEffects(obj);
+        executeSecondaryAction(obj); // <-- EXECUTE SECONDARY ACTION
 
         if (obj.properties.targetSceneId) {
           setCurrentSceneId(obj.properties.targetSceneId);
@@ -275,7 +339,7 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
         });
       }
     }
-  }, [getSequenceProgress, updateSequenceProgress, addClickedObject, resetSequence, applyObjectEffects, currentScene, playSound]);
+  }, [getSequenceProgress, updateSequenceProgress, addClickedObject, resetSequence, applyObjectEffects, currentScene, playSound, executeSecondaryAction]);
 
   const handleObjectClick = useCallback((obj: InteractiveObject) => {
 
@@ -303,6 +367,8 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
       return;
     }
 
+    let actionSucceeded = false;
+
     switch (obj.properties.actionType) {
       case 'password':
         setPasswordDialog({
@@ -315,10 +381,10 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
         if (obj.properties.requiredItem && hasItem(obj.properties.requiredItem)) {
           setUseItemDialog({ object: obj });
         } else {
-          setDialog({
-            title: 'Objet requis',
-            message: `Vous avez besoin de: ${obj.properties.requiredItem}`,
-          });
+            setDialog({
+                title: 'Objet manquant',
+                message: `Vous n'avez pas l'objet requis pour interagir avec ceci.`,
+            });
         }
         break;
 
@@ -326,10 +392,9 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
         handleSequenceClick(obj);
         break;
 
-      case 'switch':
+      case 'switch': {
         const newState = !getSwitchState(obj.id);
         setSwitchState(obj.id, newState);
-        addClickedObject(obj.id);
         applyObjectEffects(obj);
 
         if (obj.properties.successSound) {
@@ -340,17 +405,18 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
           title: obj.properties.name,
           message: `Interrupteur ${newState ? 'activé' : 'désactivé'}.`,
         });
+        actionSucceeded = true;
         break;
-
+      }
       case 'message':
         setDialog({
           title: obj.properties.name,
           message: obj.properties.dialogText || 'Aucun message défini.',
         });
-        addClickedObject(obj.id);
+        actionSucceeded = true;
         break;
 
-      case 'collect':
+      case 'collect': {
         const itemId = obj.properties.collectibleId || obj.id;
         const itemName = obj.properties.name;
 
@@ -369,8 +435,7 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
 
         addToInventory(newItem);
         setCollectedObjects(prev => new Set([...prev, obj.id]));
-        addClickedObject(obj.id);
-
+        
         if (obj.properties.collectSound) {
           playSound(obj.properties.collectSound);
         }
@@ -379,31 +444,26 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
           title: 'Objet collecté!',
           message: `Vous avez trouvé: ${itemName}`,
         });
-
+        actionSucceeded = true;
+        
         confetti({
           particleCount: 50,
           spread: 70,
           origin: { y: 0.6 }
         });
         break;
-
+      }
       case 'scene_change':
         if (obj.properties.targetSceneId) {
           const targetScene = game.scenes.find(s => s.id === obj.properties.targetSceneId);
           if (targetScene) {
-            handleSceneChange(obj.properties.targetSceneId);
-            addClickedObject(obj.id);
+            actionSucceeded = true;
+            // Scene change is handled after secondary action check
           } else {
-            setDialog({
-              title: 'Erreur',
-              message: 'Scène cible introuvable.',
-            });
+            setDialog({ title: 'Erreur', message: 'Scène cible introuvable.' });
           }
         } else {
-          setDialog({
-            title: 'Erreur',
-            message: 'Aucune scène cible spécifiée.',
-          });
+          setDialog({ title: 'Erreur', message: 'Aucune scène cible spécifiée.' });
         }
         break;
 
@@ -412,7 +472,7 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
           title: obj.properties.name,
           message: obj.properties.dialogText || 'Bonjour! Comment puis-je vous aider?',
         });
-        addClickedObject(obj.id);
+        actionSucceeded = true;
         break;
 
       default:
@@ -420,19 +480,26 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
           title: obj.properties.name,
           message: 'Cet objet n\'a pas d\'action configurée.',
         });
-        addClickedObject(obj.id);
+        actionSucceeded = true;
         break;
     }
-  }, [collectedObjects, checkConditions, hasItem, addToInventory, addClickedObject, applyObjectEffects, handleSequenceClick, getSwitchState, setSwitchState, game.scenes, playSound]);
+
+    if (actionSucceeded) {
+      addClickedObject(obj.id);
+      executeSecondaryAction(obj);
+      if (obj.properties.actionType === 'scene_change' && obj.properties.targetSceneId) {
+        handleSceneChange(obj.properties.targetSceneId);
+      }
+    }
+
+  }, [collectedObjects, checkConditions, hasItem, addToInventory, addClickedObject, applyObjectEffects, handleSequenceClick, getSwitchState, setSwitchState, game.scenes, playSound, executeSecondaryAction, handleSceneChange]);
 
   const handleExit = () => {
     resetGameState();
     onExit();
   };
 
-  // First, modify the isObjectVisible function to check for completed actions
   const isObjectVisible = useCallback((obj: InteractiveObject): boolean => {
-    // Check if object should be deleted after completion and has been clicked/completed
     if (obj.properties.deleteWhenComplete && hasClickedObject(obj.id)) {
       return false;
     }
@@ -448,7 +515,7 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
     }
 
     return true;
-  }, [getCustomFlag, checkConditions]);
+  }, [hasClickedObject, getCustomFlag, checkConditions]);
 
   /*const isObjectEnabled = useCallback((obj: InteractiveObject): boolean => {
     // Check if object is affected by switches from other scenes
@@ -498,11 +565,6 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
     window.addEventListener('keydown', handleEscape);
     return () => window.removeEventListener('keydown', handleEscape);
   }, [dialog]);
-
-  const handleSceneChange = (newSceneId: string) => {
-    setSceneHistory(prev => [...prev, currentSceneId]);
-    setCurrentSceneId(newSceneId);
-  };
 
   const handleGoBack = () => {
     if (sceneHistory.length > 0) {

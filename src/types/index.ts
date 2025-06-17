@@ -29,6 +29,21 @@ export interface Scene {
   interactiveObjects: InteractiveObject[];
 }
 
+export interface SecondaryAction {
+  actionType: 'message' | 'collect' | 'scene_change';
+  // Properties for message
+  dialogText?: string;
+  // Properties for collect
+  name?: string;
+  description?: string;
+  collectibleId?: string;
+  sprite?: string;
+  spriteScale?: number;
+  collectSound?: string;
+  // Properties for scene_change
+  targetSceneId?: string;
+}
+
 export interface InteractiveObject {
   id: string;
   sceneId: string;
@@ -92,6 +107,9 @@ export interface InteractiveObject {
 
     // New property
     deleteWhenComplete?: boolean;
+    
+    // ADDED: Secondary action property
+    secondaryAction?: SecondaryAction;
 
     // Nouvelle propriété pour la couleur de hover (optionnelle)
     hoverColor?: string;
