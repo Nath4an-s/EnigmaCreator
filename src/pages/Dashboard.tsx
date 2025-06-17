@@ -184,6 +184,16 @@ export const Dashboard: React.FC = () => {
     return () => window.removeEventListener("keydown", handleEscape);
   }, [showCreateModal]);
 
+  useEffect(() => {
+    const handleEscape = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && deleteConfirmation) {
+        setDeleteConfirmation(null);
+      }
+    };
+    window.addEventListener("keydown", handleEscape);
+    return () => window.removeEventListener("keydown", handleEscape);
+  }, [deleteConfirmation]);
+
   if (isLoading) {
     return (
       <div className="min-h-screen bg-gray-50 dark:bg-gray-900 flex items-center justify-center">

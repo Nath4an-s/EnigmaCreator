@@ -296,6 +296,17 @@ export const Editor: React.FC = () => {
     return () => window.removeEventListener('keydown', handleEscape);
   }, [showEditSceneModal]);
 
+  useEffect(() => {
+    const handleEscape = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && showDeleteSceneModal) {
+        setShowDeleteSceneModal(false);
+        setSceneToDelete(null);
+      }
+    };
+    window.addEventListener('keydown', handleEscape);
+    return () => window.removeEventListener('keydown', handleEscape);
+  }, [showDeleteSceneModal]);
+
   if (isLoading) {
     return (
       <div className="min-h-screen bg-gray-50 dark:bg-gray-900 flex items-center justify-center">
