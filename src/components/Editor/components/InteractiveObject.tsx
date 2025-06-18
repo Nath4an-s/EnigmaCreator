@@ -1,20 +1,8 @@
 import React from "react";
+import { InteractiveObject as InteractiveObjectType } from "../../../types";
 
 interface InteractiveObjectProps {
-  object: {
-    id: string;
-    x: number;
-    y: number;
-    width: number;
-    height: number;
-    shape: "rectangle" | "circle";
-    properties: {
-      name: string;
-      actionType: string;
-      sprite?: string;
-      spriteScale?: number;
-    };
-  };
+  object: InteractiveObjectType;
   isSelected: boolean;
   selectedTool: "select" | "rectangle" | "circle" | "drag";
   isDragged?: boolean;
