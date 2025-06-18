@@ -997,7 +997,7 @@ export const GameEngine: React.FC<GameEngineProps> = ({
             {/* Fullscreen Inventory - Inside game container for fullscreen visibility */}
             {isFullscreen && (
               <div
-                className="fixed right-0 z-50 bg-gray-800 bg-opacity-98 border-l border-gray-700 p-4 transition-transform duration-300 ease-in-out"
+                className="fixed right-0 z-50 bg-gray-800 bg-opacity-85 border-l border-gray-700 p-4 transition-transform duration-300 ease-in-out"
                 style={{
                   top: 0,
                   height: "100%",
@@ -1183,7 +1183,7 @@ export const GameEngine: React.FC<GameEngineProps> = ({
         {/* Non-Fullscreen Inventory - Outside game container, slides from page right */}
         {!isFullscreen && (
           <div
-            className="absolute right-0 z-40 bg-gray-800 bg-opacity-98 border-l border-gray-700 p-4 transition-transform duration-300 ease-in-out"
+            className="absolute right-0 z-40 bg-gray-800 bg-opacity-85 border-l border-gray-700 p-4 transition-transform duration-300 ease-in-out"
             style={{
               top: 0,
               height: "100%",
