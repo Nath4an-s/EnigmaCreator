@@ -12,10 +12,9 @@ export const ItemDetailsModal: React.FC<ItemDetailsModalProps> = ({ item, onClos
   return (
     <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
       <div
-        className={`bg-white dark:bg-gray-800 rounded-lg shadow-xl w-full ${isFullscreen ? 'h-full max-w-full max-h-full' : 'max-w-md'} p-0 animate-bounce-in flex flex-col`}
+        className={`bg-white dark:bg-gray-800 rounded-lg shadow-xl w-full ${isFullscreen ? 'max-w-2xl max-h-[80vh] h-auto mx-auto my-auto' : 'max-w-md'} p-0 animate-bounce-in flex flex-col`}
         style={{
-          maxHeight: isFullscreen ? '100vh' : '90vh',
-          height: isFullscreen ? '100vh' : undefined,
+          maxHeight: isFullscreen ? '80vh' : '90vh',
         }}
       >
         <div className="flex items-center justify-between mb-4 p-6 pb-2">
