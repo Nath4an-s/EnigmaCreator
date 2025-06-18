@@ -528,7 +528,18 @@ export const Dashboard: React.FC = () => {
       {/* Publish Confirmation Modal */}
       {publishConfirmation && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white dark:bg-gray-800 rounded-xl shadow-xl max-w-md w-full p-6 animate-bounce-in">
+          <div
+            className="bg-white dark:bg-gray-800 rounded-xl shadow-xl max-w-md w-full p-6 animate-bounce-in"
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                handleConfirmPublish();
+              } else if (e.key === "Escape") {
+                setPublishConfirmation(null);
+              }
+            }}
+            tabIndex={0}
+            ref={(el) => el?.focus()}
+          >
             <div className="flex items-center space-x-3 mb-4">
               <div className="p-2 bg-yellow-100 dark:bg-yellow-900/20 rounded-lg">
                 <AlertTriangle className="h-6 w-6 text-yellow-600 dark:text-yellow-400" />
