@@ -291,10 +291,10 @@ export const AdminPanel: React.FC = () => {
             </div>
             <div>
               <h1 className="text-3xl font-bold text-gray-900 dark:text-white">
-                Admin Panel
+                Panneau d'administration
               </h1>
               <p className="text-gray-600 dark:text-gray-300">
-                Manage users and system settings
+                Gérer les utilisateurs et les paramètres du système
               </p>
             </div>
           </div>
@@ -306,14 +306,14 @@ export const AdminPanel: React.FC = () => {
             <div className="flex items-center space-x-3 mb-6">
               <UserPlus className="h-5 w-5 text-blue-600 dark:text-blue-400" />
               <h2 className="text-xl font-semibold text-gray-900 dark:text-white">
-                Create New User
+                Créer un nouvel utilisateur
               </h2>
             </div>
 
             <form onSubmit={handleCreateUser} className="space-y-4">
               <div>
                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                  Username *
+                  Nom d'utilisateur *
                 </label>
                 <input
                   type="text"
@@ -322,14 +322,14 @@ export const AdminPanel: React.FC = () => {
                   value={formData.username}
                   onChange={handleInputChange}
                   className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                  placeholder="Enter username..."
+                  placeholder="Saisir le nom d'utilisateur..."
                   disabled={isCreating}
                 />
               </div>
 
               <div>
                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                  Email Address *
+                  Adresse email *
                 </label>
                 <input
                   type="email"
@@ -338,14 +338,14 @@ export const AdminPanel: React.FC = () => {
                   value={formData.email}
                   onChange={handleInputChange}
                   className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                  placeholder="Enter email address..."
+                  placeholder="Saisir l'adresse email..."
                   disabled={isCreating}
                 />
               </div>
 
               <div>
                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                  Password *
+                  Mot de passe *
                 </label>
                 <div className="relative">
                   <input
@@ -355,7 +355,7 @@ export const AdminPanel: React.FC = () => {
                     value={formData.password}
                     onChange={handleInputChange}
                     className="w-full px-3 py-2 pr-10 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                    placeholder="Enter password..."
+                    placeholder="Saisir le mot de passe..."
                     disabled={isCreating}
                   />
                   <button
@@ -372,13 +372,13 @@ export const AdminPanel: React.FC = () => {
                   </button>
                 </div>
                 <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
-                  Minimum 6 characters
+                  6 caractères minimum
                 </p>
               </div>
 
               <div>
                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                  Role *
+                  Rôle *
                 </label>
                 <select
                   name="role"
@@ -387,9 +387,9 @@ export const AdminPanel: React.FC = () => {
                   className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                   disabled={isCreating}
                 >
-                  <option value="player">Player - Can play games</option>
-                  <option value="creator">Creator - Can create and publish games</option>
-                  <option value="admin">Admin - Full system access</option>
+                  <option value="player">Joueur - Peut jouer aux jeux</option>
+                  <option value="creator">Créateur - Peut créer et publier des jeux</option>
+                  <option value="admin">Administrateur - Accès total au système</option>
                 </select>
               </div>
 
@@ -415,12 +415,12 @@ export const AdminPanel: React.FC = () => {
                 {isCreating ? (
                   <>
                     <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
-                    <span>Creating...</span>
+                    <span>En création...</span>
                   </>
                 ) : (
                   <>
                     <UserPlus className="h-4 w-4" />
-                    <span>Create User</span>
+                    <span>Créer un utilisateur</span>
                   </>
                 )}
               </button>
@@ -433,7 +433,7 @@ export const AdminPanel: React.FC = () => {
               <div className="flex items-center space-x-3">
                 <Users className="h-5 w-5 text-green-600 dark:text-green-400" />
                 <h2 className="text-xl font-semibold text-gray-900 dark:text-white">
-                  System Users
+                  Utilisateurs du système
                 </h2>
               </div>
               <button
@@ -442,7 +442,7 @@ export const AdminPanel: React.FC = () => {
                 className="flex items-center space-x-1 px-3 py-1 text-sm bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors"
               >
                 <RefreshCw className={`h-4 w-4 ${isLoading ? 'animate-spin' : ''}`} />
-                <span>Refresh</span>
+                <span>Actualiser</span>
               </button>
             </div>
 
@@ -464,7 +464,7 @@ export const AdminPanel: React.FC = () => {
                           {user.username}
                         </p>
                         <p className="text-sm text-gray-600 dark:text-gray-400">
-                          Created: {new Date(user.created_at).toLocaleDateString()}
+                          Créé le : {new Date(user.created_at).toLocaleDateString()}
                         </p>
                       </div>
                       <div className="flex items-center space-x-2">
@@ -487,9 +487,9 @@ export const AdminPanel: React.FC = () => {
                           onChange={(e) => handleEditRole(user.id, e.target.value)}
                           className="text-xs px-2 py-1 rounded-md border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:border-gray-400 dark:hover:border-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-colors"
                         >
-                          <option value="player">player</option>
-                          <option value="creator">creator</option>
-                          <option value="admin">admin</option>
+                          <option value="player">joueur</option>
+                          <option value="creator">créateur</option>
+                          <option value="admin">administrateur</option>
                         </select>
 
                         {/* Supprimer */}
@@ -566,13 +566,13 @@ export const AdminPanel: React.FC = () => {
                       >
                         <div className="flex items-center space-x-2 flex-1">
                           <label className="text-sm font-medium text-gray-700 dark:text-gray-300 whitespace-nowrap">
-                            New password:
+                            Nouveau mdp:
                           </label>
                           <input
                             type="password"
                             value={newPassword}
                             onChange={(e) => setNewPassword(e.target.value)}
-                            placeholder="Enter new password"
+                            placeholder="Saisir le nouveau mot de passe"
                             className="flex-1 px-3 py-2 rounded-md border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-sm text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                             minLength={6}
                             required
@@ -594,7 +594,7 @@ export const AdminPanel: React.FC = () => {
                             onClick={() => setEditingPasswordUserId(null)}
                             disabled={isUpdatingPassword}
                           >
-                            Cancel
+                            Annuler
                           </button>
                         </div>
                       </form>
@@ -607,13 +607,13 @@ export const AdminPanel: React.FC = () => {
                       >
                         <div className="flex items-center space-x-2 flex-1">
                           <label className="text-sm font-medium text-gray-700 dark:text-gray-300 whitespace-nowrap">
-                            New email:
+                            Nouvel email:
                           </label>
                           <input
                             type="email"
                             value={newEmail}
                             onChange={e => setNewEmail(e.target.value)}
-                            placeholder="Enter new email"
+                            placeholder="Saisir le nouvel email"
                             className="flex-1 px-3 py-2 rounded-md border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-sm text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-yellow-500 focus:border-transparent"
                             required
                             disabled={isUpdatingEmail}
@@ -634,7 +634,7 @@ export const AdminPanel: React.FC = () => {
                             onClick={() => setEditingEmailUserId(null)}
                             disabled={isUpdatingEmail}
                           >
-                            Cancel
+                            Annuler
                           </button>
                         </div>
                       </form>
