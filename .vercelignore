@@ -1,0 +1,13 @@
+Dockerfile
+docker-compose.yml
+nginx.conf
+caddy/
+scripts/
+supabase/
+node_modules/
+.env
+MIGRATION_GUIDE.md
+README.md
+vercel.json
+*.log
+.bolt/
