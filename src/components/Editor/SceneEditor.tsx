@@ -15,6 +15,7 @@ interface SceneEditorProps {
   isCreatingScene?: boolean;
   onObjectSelect?: (objectId: string | null) => void;
   onObjectDeleteRequest?: (objectId: string) => void;
+  onToolSelect?: (tool: "select" | "rectangle" | "circle" | "drag") => void;
 }
 
 export const SceneEditor: React.FC<SceneEditorProps> = ({
@@ -25,6 +26,7 @@ export const SceneEditor: React.FC<SceneEditorProps> = ({
   isCreatingScene = false,
   onObjectSelect,
   onObjectDeleteRequest,
+  onToolSelect,
 }) => {
   const navigate = useNavigate();
   const { currentScene, deleteInteractiveObject, error, clearError } =
@@ -119,6 +121,8 @@ export const SceneEditor: React.FC<SceneEditorProps> = ({
 
     if (success) {
       finishDrawing();
+      // Auto-switch to select mode after object creation
+      onToolSelect?.("select");
     }
   };
 
@@ -156,7 +160,7 @@ export const SceneEditor: React.FC<SceneEditorProps> = ({
   // Early return if no scene
   if (!currentScene) {
     return (
-      <div className="flex-1 flex items-center justify-center">
+      <div className="flex-1 flex items-center justify-center h-full">
         <div className="text-center">
           <p className="text-gray-500 dark:text-gray-400">
             Aucune scène sélectionnée
