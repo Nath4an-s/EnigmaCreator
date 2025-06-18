@@ -167,11 +167,6 @@ export const SoundList: React.FC<SoundListProps> = ({
                   <p className="font-medium text-gray-900 dark:text-white">
                     {getDisplayName(soundFile)}
                   </p>
-                  {selectedSound === `${repositoryUrl}/${soundFile}` && (
-                    <span className="text-xs bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-300 px-2 py-0.5 rounded-full">
-                      Sélectionné
-                    </span>
-                  )}
                 </div>
                 <p className="text-xs text-gray-500 dark:text-gray-400">
                   {soundFile}
