@@ -26,6 +26,7 @@ export const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({
   const [showBasic, setShowBasic] = useState(false);
   const [showIdentifiers, setShowIdentifiers] = useState(false);
   const [showHoverColor, setShowHoverColor] = useState(false);
+  const [isDragOver, setIsDragOver] = useState(false);
   const { currentScene, currentGame, updateInteractiveObject, clearError } =
     useGameStore();
   const [localError, setLocalError] = useState("");
@@ -76,6 +77,51 @@ export const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({
         secondaryAction: { actionType: newActionType },
       };
     });
+  };
+
+  // Helper function to handle image file processing
+  const handleImageFile = async (file: File) => {
+    try {
+      // Vérifier la taille du fichier (max 5MB)
+      if (file.size > 5 * 1024 * 1024) {
+        setLocalError("L'image est trop volumineuse (max 5MB)");
+        return;
+      }
+      
+      // Vérifier le type de fichier
+      if (!file.type.startsWith('image/')) {
+        setLocalError("Le fichier doit être une image");
+        return;
+      }
+      
+      const reader = new FileReader();
+      reader.onload = async (event) => {
+        const base64 = event.target?.result as string;
+        
+        // Mettre à jour les propriétés locales
+        const updatedProperties = { ...localProperties, inspectImage: base64 };
+        setLocalProperties(updatedProperties);
+        
+        // Sauvegarder immédiatement en base
+        setLocalError("");
+        clearError();
+        const success = await updateInteractiveObject(objectId, {
+          properties: updatedProperties,
+        });
+        
+        if (!success) {
+          setLocalError("Échec de la sauvegarde de l'image. Veuillez réessayer.");
+          // Revenir à l'état précédent en cas d'échec
+          setLocalProperties(localProperties);
+        }
+      };
+      reader.onerror = () => {
+        setLocalError("Erreur lors de la lecture du fichier");
+      };
+      reader.readAsDataURL(file);
+    } catch (error) {
+      setLocalError("Erreur lors de l'import de l'image");
+    }
   };
 
   // FIXED: Immediate save function for sound properties
@@ -344,6 +390,7 @@ export const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({
                     <option value="use_item">Utiliser un objet</option>
                     <option value="sequence">Séquence d'objets</option>
                     <option value="switch">Switch</option>
+                    <option value="inspect">Inspecter un objet</option>
                   </select>
                 </div>
 
@@ -365,6 +412,143 @@ export const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({
                       className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
                       rows={3}
                     />
+                  </div>
+                )}
+
+                {localProperties?.actionType === "inspect" && (
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                      Image d'inspection
+                    </label>
+                    
+                    {/* Upload d'image */}
+                    <div className="mb-3">
+                      <label className="block text-xs text-gray-600 dark:text-gray-400 mb-2">
+                        Importer une image
+                      </label>
+                      <div className="relative">
+                        <input
+                          type="file"
+                          accept="image/*"
+                          onChange={async (e) => {
+                            const file = e.target.files?.[0];
+                            if (file) {
+                              await handleImageFile(file);
+                              // Reset the input value to allow re-selecting the same file
+                              e.target.value = '';
+                            }
+                          }}
+                          className="hidden"
+                          id="inspectImageUpload"
+                        />
+                        <label
+                          htmlFor="inspectImageUpload"
+                          className={`flex items-center justify-center w-full px-4 py-3 border-2 border-dashed rounded-lg cursor-pointer transition-colors ${
+                            isDragOver 
+                              ? 'border-primary-500 bg-primary-50 dark:bg-primary-900/20' 
+                              : 'border-gray-300 dark:border-gray-600 bg-gray-50 dark:bg-gray-700 hover:bg-gray-100 dark:hover:bg-gray-600'
+                          }`}
+                          onDragOver={(e) => {
+                            e.preventDefault();
+                            setIsDragOver(true);
+                          }}
+                          onDragLeave={(e) => {
+                            e.preventDefault();
+                            setIsDragOver(false);
+                          }}
+                          onDrop={async (e) => {
+                            e.preventDefault();
+                            setIsDragOver(false);
+                            const files = Array.from(e.dataTransfer.files);
+                            const imageFile = files.find(file => file.type.startsWith('image/'));
+                            if (imageFile) {
+                              await handleImageFile(imageFile);
+                            } else {
+                              setLocalError("Veuillez déposer un fichier image");
+                            }
+                          }}
+                        >
+                          <div className="text-center">
+                            <svg className={`w-6 h-6 mx-auto mb-2 ${isDragOver ? 'text-primary-500' : 'text-gray-400'}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+                            </svg>
+                            <p className={`text-sm ${isDragOver ? 'text-primary-600 dark:text-primary-400' : 'text-gray-600 dark:text-gray-300'}`}>
+                              <span className="font-medium text-primary-600 dark:text-primary-400">
+                                {isDragOver ? 'Déposer l\'image ici' : 'Cliquer pour importer'}
+                              </span>
+                              {!isDragOver && ' ou glisser-déposer'}
+                            </p>
+                            <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                              PNG, JPG, GIF jusqu'à 5MB
+                            </p>
+                          </div>
+                        </label>
+                      </div>
+                    </div>
+
+                    {/* Ou URL */}
+                    <div className="mb-3">
+                      <label className="block text-xs text-gray-600 dark:text-gray-400 mb-1">
+                        Ou entrer une URL
+                      </label>
+                      <input
+                        type="text"
+                        value={localProperties?.inspectImage || ""}
+                        onChange={(e) =>
+                          handlePropertyChange("inspectImage", e.target.value)
+                        }
+                        onBlur={handleBlur}
+                        className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+                        placeholder="https://exemple.com/image.jpg"
+                      />
+                    </div>
+
+                    {localProperties?.inspectImage && (
+                      <div className="mt-2">
+                        <p className="text-sm text-gray-600 dark:text-gray-400 mb-2">
+                          Aperçu de l'image d'inspection:
+                        </p>
+                        <div className="relative bg-gray-100 dark:bg-gray-700 rounded-lg p-2 w-32 h-32 mx-auto">
+                          <img
+                            src={localProperties.inspectImage}
+                            alt="Aperçu inspection"
+                            className="w-full h-full object-contain"
+                            onError={(e) => {
+                              const target = e.target as HTMLImageElement;
+                              target.src =
+                                "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSJjdXJyZW50Q29sb3IiIHN0cm9rZS13aWR0aD0iMiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBjbGFzcz0ibHVjaWRlIGx1Y2lkZS1pbWFnZS1vZmYiPjxsaW5lIHgxPSIyIiB5MT0iMiIgeDI9IjIyIiB5Mj0iMjIiLz48cGF0aCBkPSJNMTAuNSAxMC41IDQgNSIvPjxwYXRoIGQ9Im0xNCAxNCA1IDUiLz48cGF0aCBkPSJNMTYuNSA3LjVDMTggOSAyMSAxMi41IDIxIDEyLjVjMCAwLTEuODggMi0zLjUgMy41Ii8+PHBhdGggZD0iTTIgMTIuNUMyIDEyLjUgNS41IDcgOS41IDVNNSAyMWgxNC4zNGE0IDQgMCAwIDAgMS42Ni03LjI1TTMgM2gxOCIvPjwvc3ZnPg==";
+                            }}
+                          />
+                        </div>
+                        
+                        {/* Bouton pour supprimer l'image */}
+                        <div className="text-center mt-2">
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              const updatedProperties = { ...localProperties, inspectImage: "" };
+                              setLocalProperties(updatedProperties);
+                              
+                              // Sauvegarder immédiatement
+                              setLocalError("");
+                              clearError();
+                              const success = await updateInteractiveObject(objectId, {
+                                properties: updatedProperties,
+                              });
+                              
+                              if (!success) {
+                                setLocalError("Échec de la suppression de l'image. Veuillez réessayer.");
+                                // Revenir à l'état précédent
+                                setLocalProperties(localProperties);
+                              }
+                            }}
+                            className="text-xs text-red-600 hover:text-red-800 dark:text-red-400 dark:hover:text-red-300"
+                          >
+                            Supprimer l'image
+                          </button>
+                        </div>
+                      </div>
+                    )}
                   </div>
                 )}
 
@@ -588,21 +772,6 @@ export const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({
                   </>
                 )}
 
-                <div className="flex items-center mt-2">
-                  <input
-                    type="checkbox"
-                    id="popupFullscreen"
-                    checked={localProperties?.popupFullscreen || false}
-                    onChange={(e) => handlePropertyChange("popupFullscreen", e.target.checked)}
-                    onBlur={handleBlur}
-                    className="h-4 w-4"
-                  />
-                  <label htmlFor="popupFullscreen" className="ml-2 block text-sm text-gray-700 dark:text-gray-300">
-                    Ouvrir en popup plein écran
-                  </label>
-                </div>
-
-                {/* Checkbox for deleteWhenComplete - common to all actions */}
                 <div className="flex items-center mt-2">
                   <input
                     type="checkbox"
