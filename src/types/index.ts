@@ -113,6 +113,9 @@ export interface InteractiveObject {
 
     // Nouvelle propriété pour la couleur de hover (optionnelle)
     hoverColor?: string;
+
+    // ADDED: Option for fullscreen popup display in GameEngine
+    popupFullscreen?: boolean;
   };
   conditions?: {
     requiredItems?: string[];

@@ -588,6 +588,20 @@ export const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({
                   </>
                 )}
 
+                <div className="flex items-center mt-2">
+                  <input
+                    type="checkbox"
+                    id="popupFullscreen"
+                    checked={localProperties?.popupFullscreen || false}
+                    onChange={(e) => handlePropertyChange("popupFullscreen", e.target.checked)}
+                    onBlur={handleBlur}
+                    className="h-4 w-4"
+                  />
+                  <label htmlFor="popupFullscreen" className="ml-2 block text-sm text-gray-700 dark:text-gray-300">
+                    Ouvrir en popup plein écran
+                  </label>
+                </div>
+
                 {/* Checkbox for deleteWhenComplete - common to all actions */}
                 <div className="flex items-center mt-2">
                   <input
