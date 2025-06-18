@@ -10,9 +10,10 @@ import { ItemDetailsModal } from './ItemDetailsModal';
 interface GameEngineProps {
   game: Game;
   onExit: () => void;
+  onSceneChange?: (sceneId: string) => void;
 }
 
-export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
+export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit, onSceneChange }) => {
   const location = useLocation();
   const startSceneId = location.state?.startSceneId;
   const {
@@ -636,6 +637,13 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
       document.body.style.overflow = '';
     };
   }, [isFullscreen]);
+
+  // Ajoute un effet pour notifier le parent à chaque changement de currentSceneId
+  useEffect(() => {
+    if (onSceneChange) {
+      onSceneChange(currentSceneId);
+    }
+  }, [currentSceneId, onSceneChange]);
 
   if (!currentScene) {
     return (
