@@ -1,11 +1,11 @@
-import React, { useEffect, useState } from 'react';
-import { useParams, useNavigate, useLocation } from 'react-router-dom';
-import { useGameStore } from '../stores/gameStore';
-import { usePlayerStore } from '../stores/playerStore';
-import { useAuthStore } from '../stores/authStore';
-import { GameEngine } from '../components/Game/GameEngine';
-import { AlertCircle, RefreshCw } from 'lucide-react';
-import type { Game } from '../types';
+import React, { useEffect, useState } from "react";
+import { useParams, useNavigate, useLocation } from "react-router-dom";
+import { useGameStore } from "../stores/gameStore";
+import { usePlayerStore } from "../stores/playerStore";
+import { useAuthStore } from "../stores/authStore";
+import { GameEngine } from "../components/Game/GameEngine";
+import { AlertCircle, RefreshCw } from "lucide-react";
+import type { Game } from "../types";
 
 export const PlayGame: React.FC = () => {
   const { gameId } = useParams<{ gameId: string }>();
@@ -16,49 +16,51 @@ export const PlayGame: React.FC = () => {
   const { profile } = useAuthStore();
   const [game, setGame] = useState<Game | null>(null);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  const [error, setError] = useState("");
   const [currentSceneId, setCurrentSceneId] = useState<string | null>(null);
 
   // Determine if we're coming from editor or games
-  const isFromEditor = location.state?.from === 'editor';
-  const isFromDashboard = location.state?.from === 'dashboard';
+  const isFromEditor = location.state?.from === "editor";
+  const isFromDashboard = location.state?.from === "dashboard";
 
   useEffect(() => {
+    // Scroll to top when component mounts
+    window.scrollTo(0, 0);
+
     const loadGameData = async () => {
       if (!gameId) {
-        navigate('/games');
+        navigate("/games");
         return;
       }
 
       try {
         setLoading(true);
-        setError('');
+        setError("");
         clearError();
-        
+
         // Always reset game state for fresh start
         resetGameState();
-        
+
         const foundGame = await loadGame(gameId);
-        
+
         if (!foundGame) {
-          setError('Game not found or failed to load');
+          setError("Game not found or failed to load");
           setLoading(false);
           return;
         }
 
         // Check if game is published or user is the creator
         if (!foundGame.published && foundGame.creatorId !== profile?.id) {
-          setError('This game is not published yet');
+          setError("This game is not published yet");
           setLoading(false);
           return;
         }
 
         setGame(foundGame);
         setLoading(false);
-        
       } catch (error) {
-        console.error('Error loading game:', error);
-        setError('Failed to load game. Please try again.');
+        console.error("Error loading game:", error);
+        setError("Failed to load game. Please try again.");
         setLoading(false);
       }
     };
@@ -69,7 +71,8 @@ export const PlayGame: React.FC = () => {
   useEffect(() => {
     if (game) {
       // On récupère la scène de départ (preview ou première scène)
-      const startSceneId = location.state?.startSceneId || game.scenes[0]?.id || null;
+      const startSceneId =
+        location.state?.startSceneId || game.scenes[0]?.id || null;
       setCurrentSceneId(startSceneId);
     }
   }, [game, location.state]);
@@ -79,17 +82,17 @@ export const PlayGame: React.FC = () => {
     // Navigate back based on where we came from
     if (isFromEditor) {
       navigate(`/editor/${gameId}`, {
-        state: { returnSceneId: currentSceneId }
+        state: { returnSceneId: currentSceneId },
       });
     } else if (isFromDashboard) {
-      navigate('/dashboard');
+      navigate("/dashboard");
     } else {
-      navigate('/games');
+      navigate("/games");
     }
   };
 
   const handleRetry = () => {
-    setError('');
+    setError("");
     setLoading(true);
     // Trigger reload by changing a dependency
     window.location.reload();
@@ -122,10 +125,12 @@ export const PlayGame: React.FC = () => {
                 <span>Retry</span>
               </button>
               <button
-                onClick={() => isFromDashboard ? navigate('/dashboard') : navigate('/games')}
+                onClick={() =>
+                  isFromDashboard ? navigate("/dashboard") : navigate("/games")
+                }
                 className="px-4 py-2 bg-gray-600 text-white rounded-lg hover:bg-gray-700 transition-colors"
               >
-                Back to {isFromDashboard ? 'Dashboard' : 'Games'}
+                Back to {isFromDashboard ? "Dashboard" : "Games"}
               </button>
             </div>
           </div>
@@ -140,15 +145,23 @@ export const PlayGame: React.FC = () => {
         <div className="text-center">
           <p className="text-white text-xl mb-4">Jeu introuvable</p>
           <button
-            onClick={() => isFromDashboard ? navigate('/dashboard') : navigate('/games')}
+            onClick={() =>
+              isFromDashboard ? navigate("/dashboard") : navigate("/games")
+            }
             className="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors"
           >
-            Retour au {isFromDashboard ? 'Tableau de bord' : 'Jeux'}
+            Retour au {isFromDashboard ? "Tableau de bord" : "Jeux"}
           </button>
         </div>
       </div>
     );
   }
 
-  return <GameEngine game={game} onExit={handleExit} onSceneChange={setCurrentSceneId} />;
+  return (
+    <GameEngine
+      game={game}
+      onExit={handleExit}
+      onSceneChange={setCurrentSceneId}
+    />
+  );
 };
