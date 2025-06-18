@@ -22,6 +22,7 @@ export const PlayGame: React.FC = () => {
   // Determine if we're coming from editor or games
   const isFromEditor = location.state?.from === "editor";
   const isFromDashboard = location.state?.from === "dashboard";
+  const editorState = location.state?.editorState;
 
   useEffect(() => {
     // Scroll to top when component mounts
@@ -86,7 +87,7 @@ export const PlayGame: React.FC = () => {
     // Navigate back based on where we came from
     if (isFromEditor) {
       navigate(`/editor/${gameId}`, {
-        state: { returnSceneId: currentSceneId },
+        state: { editorState },
       });
     } else if (isFromDashboard) {
       navigate("/dashboard");

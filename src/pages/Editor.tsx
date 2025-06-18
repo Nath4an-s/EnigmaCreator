@@ -78,6 +78,9 @@ export const Editor: React.FC = () => {
     name: string;
   } | null>(null);
 
+  // Editor state preservation for preview/test game
+  const [hasRestoredState, setHasRestoredState] = useState(false);
+
   useEffect(() => {
     const loadGameData = async () => {
       if (gameId) {
@@ -114,12 +117,49 @@ export const Editor: React.FC = () => {
     }
   }, [currentGame]);
 
+  // Handle return from preview/test game and initial scene selection
   useEffect(() => {
-    if (currentGame && location.state?.returnSceneId) {
-      const scene = currentGame.scenes.find(s => s.id === location.state.returnSceneId);
-      if (scene) setCurrentScene(scene);
+    if (!currentGame) return;
+
+    // Check if we're returning from play game with saved editor state
+    if (location.state?.editorState && !hasRestoredState) {
+      const returnState = location.state.editorState;
+
+      // Restore the scene
+      if (returnState.sceneId) {
+        const scene = currentGame.scenes.find(
+          (s) => s.id === returnState.sceneId,
+        );
+        if (scene) {
+          setCurrentScene(scene);
+        }
+      } else if (currentGame.scenes.length > 0) {
+        // If no specific scene to restore, set first scene
+        setCurrentScene(currentGame.scenes[0]);
+      }
+
+      // Restore the tool and selected object
+      setSelectedTool(returnState.selectedTool || "select");
+      setSelectedObjectId(returnState.selectedObjectId || null);
+
+      // Mark state as restored and clear location state
+      setHasRestoredState(true);
+      window.history.replaceState({}, document.title);
+    } else if (
+      !currentScene &&
+      currentGame.scenes.length > 0 &&
+      !location.state?.editorState
+    ) {
+      // If no current scene and not returning from play game, set first scene
+      setCurrentScene(currentGame.scenes[0]);
     }
-  }, [currentGame, location.state]);
+  }, [
+    currentGame,
+    location.state,
+    hasRestoredState,
+    currentScene,
+    setCurrentScene,
+  ]);
 
   const handleCreateScene = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -453,17 +493,39 @@ export const Editor: React.FC = () => {
         onBack={() => navigate("/dashboard")}
         onToggleSceneList={() => setIsSceneListCollapsed(!isSceneListCollapsed)}
         onToolSelect={setSelectedTool}
-        onPreviewScene={() =>
-          currentScene &&
+        onPreviewScene={() => {
+          if (currentScene) {
+            // Save current editor state
+            const currentEditorState = {
+              sceneId: currentScene.id,
+              selectedTool,
+              selectedObjectId,
+            };
+
+            navigate(`/play/${currentGame.id}`, {
+              state: {
+                from: "editor",
+                startSceneId: currentScene.id,
+                editorState: currentEditorState,
+              },
+            });
+          }
+        }}
+        onTestGame={() => {
+          // Save current editor state for test game (return to current scene)
+          const currentEditorState = {
+            sceneId: currentScene?.id || null,
+            selectedTool,
+            selectedObjectId,
+          };
+
           navigate(`/play/${currentGame.id}`, {
-            state: { from: "editor", startSceneId: currentScene.id },
-          })
-        }
-        onTestGame={() =>
-          navigate(`/play/${currentGame.id}`, {
-            state: { from: "editor" },
-          })
-        }
+            state: {
+              from: "editor",
+              editorState: currentEditorState,
+            },
+          });
+        }}
         onPublish={handlePublish}
       />
 
@@ -761,7 +823,9 @@ export const Editor: React.FC = () => {
                           maxLength={200} // added character limit similar to Dashboard
                           value={gameDescription}
                           onChange={(e) => setGameDescription(e.target.value)}
-                          onBlur={(e) => handleGameDescriptionChange(e.target.value)}
+                          onBlur={(e) =>
+                            handleGameDescriptionChange(e.target.value)
+                          }
                           className="w-full px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
                           rows={3}
                         />
@@ -1019,7 +1083,10 @@ export const Editor: React.FC = () => {
                   type="url"
                   value={editingScene.backgroundImage}
                   onChange={(e) =>
-                    setEditingScene({ ...editingScene, backgroundImage: e.target.value })
+                    setEditingScene({
+                      ...editingScene,
+                      backgroundImage: e.target.value,
+                    })
                   }
                   className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
                   placeholder="https://..."
@@ -1029,8 +1096,8 @@ export const Editor: React.FC = () => {
                     src={editingScene.backgroundImage}
                     alt="Aperçu de l'image de fond"
                     className="mt-2 w-full rounded-lg object-cover max-h-40 border"
-                    style={{ background: '#eee' }}
-                    onError={(e) => (e.currentTarget.style.display = 'none')}
+                    style={{ background: "#eee" }}
+                    onError={(e) => (e.currentTarget.style.display = "none")}
                   />
                 )}
               </div>
