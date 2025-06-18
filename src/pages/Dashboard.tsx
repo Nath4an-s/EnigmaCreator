@@ -11,6 +11,7 @@ import {
   AlertCircle,
   RefreshCw,
   AlertTriangle,
+  User,
 } from "lucide-react";
 import { useAuthStore } from "../stores/authStore";
 import { useGameStore } from "../stores/gameStore";
@@ -399,6 +400,12 @@ export const Dashboard: React.FC = () => {
                   </div>
 
                   <div className="flex items-center space-x-4 text-sm text-gray-500 dark:text-gray-400 mb-4">
+                    {profile?.role === 'admin' && (
+                      <div className="flex items-center">
+                        <User className="h-4 w-4 mr-1" />
+                        {game.creator?.username || 'Anonyme'}
+                      </div>
+                    )}
                     <div className="flex items-center">
                       <Calendar className="h-4 w-4 mr-1" />
                       {new Date(game.createdAt).toLocaleDateString()}

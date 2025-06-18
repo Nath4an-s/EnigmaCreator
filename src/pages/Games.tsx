@@ -134,7 +134,7 @@ export const Games: React.FC = () => {
                     <div className="flex items-center space-x-4">
                       <div className="flex items-center">
                         <User className="h-4 w-4 mr-1" />
-                        <span>Cr&eacute;ateur</span>
+                        <span>{game.creator?.username || 'Anonyme'}</span>
                       </div>
                       <div className="flex items-center">
                         <Calendar className="h-4 w-4 mr-1" />
