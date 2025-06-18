@@ -78,6 +78,15 @@ export const Editor: React.FC = () => {
     name: string;
   } | null>(null);
 
+  // Properties panel states for preservation
+  const [showBasic, setShowBasic] = useState(false);
+  const [showIdentifiers, setShowIdentifiers] = useState(false);
+  const [showHoverColor, setShowHoverColor] = useState(false);
+  const [showAdvanced, setShowAdvanced] = useState(false);
+  const [showSound, setShowSound] = useState(false);
+  const [showSprite, setShowSprite] = useState(false);
+  const [showConditional, setShowConditional] = useState(false);
+
   // Editor state preservation for preview/test game
   const [hasRestoredState, setHasRestoredState] = useState(false);
 
@@ -141,6 +150,29 @@ export const Editor: React.FC = () => {
       // Restore the tool and selected object
       setSelectedTool(returnState.selectedTool || "select");
       setSelectedObjectId(returnState.selectedObjectId || null);
+
+      // Restore UI panel states
+      if (returnState.expandedScenes) {
+        setExpandedScenes(new Set(returnState.expandedScenes));
+      }
+      if (returnState.isSceneListCollapsed !== undefined) {
+        setIsSceneListCollapsed(returnState.isSceneListCollapsed);
+      }
+      if (returnState.isSettingsExpanded !== undefined) {
+        setIsSettingsExpanded(returnState.isSettingsExpanded);
+      }
+
+      // Restore properties panel states
+      if (returnState.propertiesPanelStates) {
+        const panelStates = returnState.propertiesPanelStates;
+        setShowBasic(panelStates.showBasic || false);
+        setShowIdentifiers(panelStates.showIdentifiers || false);
+        setShowHoverColor(panelStates.showHoverColor || false);
+        setShowAdvanced(panelStates.showAdvanced || false);
+        setShowSound(panelStates.showSound || false);
+        setShowSprite(panelStates.showSprite || false);
+        setShowConditional(panelStates.showConditional || false);
+      }
 
       // Mark state as restored and clear location state
       setHasRestoredState(true);
@@ -500,6 +532,18 @@ export const Editor: React.FC = () => {
               sceneId: currentScene.id,
               selectedTool,
               selectedObjectId,
+              expandedScenes: Array.from(expandedScenes),
+              isSceneListCollapsed,
+              isSettingsExpanded,
+              propertiesPanelStates: {
+                showBasic,
+                showIdentifiers,
+                showHoverColor,
+                showAdvanced,
+                showSound,
+                showSprite,
+                showConditional,
+              },
             };
 
             navigate(`/play/${currentGame.id}`, {
@@ -517,6 +561,18 @@ export const Editor: React.FC = () => {
             sceneId: currentScene?.id || null,
             selectedTool,
             selectedObjectId,
+            expandedScenes: Array.from(expandedScenes),
+            isSceneListCollapsed,
+            isSettingsExpanded,
+            propertiesPanelStates: {
+              showBasic,
+              showIdentifiers,
+              showHoverColor,
+              showAdvanced,
+              showSound,
+              showSprite,
+              showConditional,
+            },
           };
 
           navigate(`/play/${currentGame.id}`, {
@@ -853,6 +909,24 @@ export const Editor: React.FC = () => {
               onObjectSelect={setSelectedObjectId}
               onObjectDeleteRequest={handleObjectDeleteRequest}
               onToolSelect={setSelectedTool}
+              propertiesPanelStates={{
+                showBasic,
+                showIdentifiers,
+                showHoverColor,
+                showAdvanced,
+                showSound,
+                showSprite,
+                showConditional,
+              }}
+              onPropertiesPanelStateChange={{
+                setShowBasic,
+                setShowIdentifiers,
+                setShowHoverColor,
+                setShowAdvanced,
+                setShowSound,
+                setShowSprite,
+                setShowConditional,
+              }}
             />
           ) : (
             <div className="flex-1 flex items-center justify-center h-full">
