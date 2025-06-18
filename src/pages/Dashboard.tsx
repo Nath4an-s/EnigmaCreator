@@ -475,6 +475,7 @@ export const Dashboard: React.FC = () => {
                   Description
                 </label>
                 <textarea
+                  maxLength={200} // added character limit
                   value={newGameData.description}
                   onChange={(e) =>
                     setNewGameData((prev) => ({
@@ -487,6 +488,9 @@ export const Dashboard: React.FC = () => {
                   placeholder="Describe your game..."
                   disabled={isCreatingGame}
                 />
+                <div className="text-right text-sm text-gray-600 dark:text-gray-300">
+                  {newGameData.description.length} / 200
+                </div>
               </div>
 
               {localError && (
