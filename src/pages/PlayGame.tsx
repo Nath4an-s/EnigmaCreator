@@ -54,6 +54,7 @@ export const PlayGame: React.FC = () => {
         if (
           !foundGame.published &&
           foundGame.creatorId !== profile?.id &&
+          profile?.role !== 'admin' &&
           location.state?.from !== "editor"
         ) {
           setError("This game is not published yet");
