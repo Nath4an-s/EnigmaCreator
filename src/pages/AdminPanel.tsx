@@ -64,10 +64,37 @@ export const AdminPanel: React.FC = () => {
   };
 
   const handleDeleteUser = async (userId: string) => {
-    // On ne supprime plus directement, on ouvre le dialog
     const user = users.find((u) => u.id === userId);
-    if (user) setDeleteDialog({ userId, username: user.username });
+    if (!user) return;
+
+    if (!window.confirm(`Are you sure you want to delete user "${user.username}"?`)) return;
+
+    try {
+      // Supprimer de ta table "profiles"
+      const { error: dbError } = await supabase.from('profiles').delete().eq('id', userId);
+      if (dbError) throw dbError;
+
+      // Supprimer le compte dans Supabase Auth via Edge Function
+      const response = await fetch('https://edheaoeaitqehfbdzcky.supabase.co/functions/v1/delete-user', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_ANON_KEY}`
+        },
+        body: JSON.stringify({ userId })
+      });
+
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || 'Failed to delete user from auth');
+
+      await loadUsers();
+      setSuccess(`User "${user.username}" deleted successfully`);
+    } catch (err: any) {
+      console.error(err);
+      setError('Failed to delete user');
+    }
   };
+
 
   const confirmDeleteUser = async () => {
     if (!deleteDialog) return;
