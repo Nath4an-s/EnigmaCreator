@@ -86,10 +86,10 @@ export const Dashboard: React.FC = () => {
         setShowCreateModal(false);
         navigate(`/editor/${game.id}`);
       } else {
-        setLocalError("Failed to create game. Please try again.");
+        setLocalError("Échec de la création du jeu. Veuillez réessayer.");
       }
     } catch (err) {
-      setLocalError("Network error. Please check your connection.");
+      setLocalError("Erreur de réseau. Veuillez vérifier votre connexion.");
     } finally {
       setIsCreatingGame(false);
     }
@@ -138,7 +138,7 @@ export const Dashboard: React.FC = () => {
       useGameStore.setState({ games: updatedGames });
     } else {
       setLocalError(
-        `Failed to ${publishConfirmation.currentStatus ? "unpublish" : "publish"} game. Please try again.`,
+        `Échec de ${publishConfirmation.currentStatus ? "dépublication" : "publication"} du jeu. Veuillez réessayer.`,
       );
     }
 
@@ -152,7 +152,7 @@ export const Dashboard: React.FC = () => {
     setLocalError("");
     const success = await deleteGame(deleteConfirmation.gameId);
     if (!success) {
-      setLocalError("Failed to delete game. Please try again.");
+      setLocalError("Échec de la suppression du jeu. Veuillez réessayer.");
     }
     setDeleteConfirmation(null);
   };
@@ -214,11 +214,11 @@ export const Dashboard: React.FC = () => {
         {/* Header */}
         <div className="mb-8">
           <h1 className="text-3xl font-bold text-gray-900 dark:text-white mb-2">
-            Dashboard de {profile?.username}
+            Tableau de bord de {profile?.username}
           </h1>
           <p className="text-gray-600 dark:text-gray-300">
-            Bienvenue, {profile?.username}! G&eacute;rez vos jeux,
-            cr&eacute;ez-en de nouveaux et explorez vos statistiques.
+            Bienvenue, {profile?.username}! Gérez vos jeux,
+            créez-en de nouveaux et explorez vos statistiques.
           </p>
         </div>
 
@@ -233,7 +233,7 @@ export const Dashboard: React.FC = () => {
               className="flex items-center space-x-1 px-3 py-1 bg-red-100 dark:bg-red-800/30 text-red-700 dark:text-red-300 rounded-lg hover:bg-red-200 dark:hover:bg-red-800/50 transition-colors"
             >
               <RefreshCw className="h-4 w-4" />
-              <span>Retry</span>
+              <span>Réessayer</span>
             </button>
           </div>
         )}
@@ -250,7 +250,7 @@ export const Dashboard: React.FC = () => {
                   {userGames.length}
                 </p>
                 <p className="text-gray-600 dark:text-gray-300 text-sm">
-                  Nombre de Jeux
+                  Nombre de jeux
                 </p>
               </div>
             </div>
@@ -266,7 +266,7 @@ export const Dashboard: React.FC = () => {
                   {userGames.filter((g) => g.published).length}
                 </p>
                 <p className="text-gray-600 dark:text-gray-300 text-sm">
-                  Publi&eacute;s
+                  Publiés
                 </p>
               </div>
             </div>
@@ -303,7 +303,7 @@ export const Dashboard: React.FC = () => {
                   )}
                 </p>
                 <p className="text-gray-600 dark:text-gray-300 text-sm">
-                  Moy. de Sc&egrave;nes
+                  Moy. de scènes
                 </p>
               </div>
             </div>
@@ -314,7 +314,7 @@ export const Dashboard: React.FC = () => {
         <div className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700 p-6">
           <div className="flex items-center justify-between mb-6">
             <h2 className="text-xl font-semibold text-gray-900 dark:text-white">
-              Your Games
+              Vos jeux
             </h2>
             <button
               onClick={() => setShowCreateModal(true)}
@@ -322,7 +322,7 @@ export const Dashboard: React.FC = () => {
               className="flex items-center space-x-2 px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <Plus className="h-4 w-4" />
-              <span>{isCreatingGame ? "Creating..." : "New Game"}</span>
+              <span>{isCreatingGame ? "Création..." : "Nouveau jeu"}</span>
             </button>
           </div>
 
@@ -364,7 +364,7 @@ export const Dashboard: React.FC = () => {
                 disabled={isCreatingGame}
                 className="px-6 py-3 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                {isCreatingGame ? "Creating..." : "Create Your First Game"}
+                {isCreatingGame ? "Création..." : "Créer votre premier jeu"}
               </button>
             </div>
           ) : (
@@ -380,7 +380,7 @@ export const Dashboard: React.FC = () => {
                         {game.title}
                       </h3>
                       <p className="text-gray-600 dark:text-gray-300 text-sm mt-1 line-clamp-2">
-                        {game.description || "No description"}
+                        {game.description || "Aucune description"}
                       </p>
                     </div>
                     <div className="flex items-center space-x-1 ml-2">
@@ -394,7 +394,7 @@ export const Dashboard: React.FC = () => {
                             : "bg-gray-100 text-gray-800 dark:bg-gray-800/30 dark:text-gray-400"
                         } hover:opacity-80 transition-opacity`}
                       >
-                        {game.published ? "Published" : "Draft"}
+                        {game.published ? "Publié" : "Brouillon"}
                       </button>
                     </div>
                   </div>
@@ -412,7 +412,7 @@ export const Dashboard: React.FC = () => {
                     </div>
                     <div className="flex items-center">
                       <Settings className="h-4 w-4 mr-1" />
-                      {game.scenes.length} scenes
+                      {game.scenes.length} scènes
                     </div>
                   </div>
 
@@ -422,7 +422,7 @@ export const Dashboard: React.FC = () => {
                       className="flex-1 flex items-center justify-center space-x-1 px-3 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors text-sm"
                     >
                       <Edit className="h-4 w-4" />
-                      <span>Edit</span>
+                      <span>Modifier</span>
                     </button>
                     <button
                       onClick={() =>
@@ -431,14 +431,14 @@ export const Dashboard: React.FC = () => {
                         })
                       }
                       className="flex items-center justify-center px-3 py-2 bg-secondary-600 text-white rounded-lg hover:bg-secondary-700 transition-colors"
-                      title="Play Game"
+                      title="Jouer au jeu"
                     >
                       <Play className="h-4 w-4" />
                     </button>
                     <button
                       onClick={() => handleDeleteGame(game.id, game.title)}
                       className="flex items-center justify-center px-3 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors"
-                      title="Delete Game"
+                      title="Supprimer le jeu"
                     >
                       <Trash2 className="h-4 w-4" />
                     </button>
@@ -455,7 +455,7 @@ export const Dashboard: React.FC = () => {
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
           <div className="bg-white dark:bg-gray-800 rounded-xl shadow-xl max-w-md w-full p-6 animate-bounce-in">
             <h3 className="text-xl font-semibold text-gray-900 dark:text-white mb-4">
-              Cr&eacute;er un nouveau jeu
+              Créer un nouveau jeu
             </h3>
             <form onSubmit={handleCreateGame} className="space-y-4">
               <div>
@@ -473,7 +473,7 @@ export const Dashboard: React.FC = () => {
                     }))
                   }
                   className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
-                  placeholder="Enter game title..."
+                  placeholder="Entrez le titre du jeu..."
                   disabled={isCreatingGame}
                 />
               </div>
@@ -492,7 +492,7 @@ export const Dashboard: React.FC = () => {
                   }
                   className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
                   rows={3}
-                  placeholder="Describe your game..."
+                  placeholder="Décrivez votre jeu..."
                   disabled={isCreatingGame}
                 />
                 <div className="text-right text-sm text-gray-600 dark:text-gray-300">
@@ -512,7 +512,7 @@ export const Dashboard: React.FC = () => {
                   disabled={isCreatingGame || !newGameData.title.trim()}
                   className="flex-1 px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                 >
-                  {isCreatingGame ? "Creating..." : "Create Game"}
+                  {isCreatingGame ? "Création..." : "Créer le jeu"}
                 </button>
                 <button
                   type="button"
@@ -524,7 +524,7 @@ export const Dashboard: React.FC = () => {
                   disabled={isCreatingGame}
                   className="px-4 py-2 text-gray-600 dark:text-gray-300 hover:text-gray-800 dark:hover:text-white transition-colors disabled:opacity-50"
                 >
-                  Cancel
+                  Annuler
                 </button>
               </div>
             </form>
@@ -553,15 +553,15 @@ export const Dashboard: React.FC = () => {
               </div>
               <h3 className="text-xl font-semibold text-gray-900 dark:text-white">
                 {publishConfirmation.currentStatus
-                  ? "Unpublish Game"
-                  : "Publish Game"}
+                  ? "Dépublier le jeu"
+                  : "Publier le jeu"}
               </h3>
             </div>
 
             <p className="text-gray-600 dark:text-gray-300 mb-6">
               {publishConfirmation.currentStatus
-                ? "Are you sure you want to unpublish this game? It will no longer be visible to other users."
-                : "Are you sure you want to publish this game? It will be visible to all users."}
+                ? "Êtes-vous sûr de vouloir dépublier ce jeu? Il ne sera plus visible aux autres utilisateurs."
+                : "Êtes-vous sûr de vouloir publier ce jeu? Il sera visible à tous les utilisateurs."}
             </p>
 
             <div className="flex items-center space-x-3">
@@ -569,7 +569,7 @@ export const Dashboard: React.FC = () => {
                 onClick={handleConfirmPublish}
                 className="flex-1 px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors"
               >
-                {publishConfirmation.currentStatus ? "Unpublish" : "Publish"}
+                {publishConfirmation.currentStatus ? "Dépublier" : "Publier"}
               </button>
               <button
                 onClick={() => setPublishConfirmation(null)}
@@ -611,10 +611,10 @@ export const Dashboard: React.FC = () => {
             </div>
 
             <p className="text-gray-600 dark:text-gray-300 mb-6">
-              &Ecirc;tes-vous s&ucirc;r de vouloir supprimer{" "}
+              Êtes-vous sûr de vouloir supprimer{" "}
               <span className="font-medium">{deleteConfirmation.title}</span>?
-              Cette action ne peut pas &ecirc;tre annul&eacute;e et toutes les
-              donn&eacute;es du jeu seront perdues d&eacute;finitivement.
+              Cette action ne peut pas être annulée et toutes les
+              données du jeu seront perdues définitivement.
             </p>
             <div className="flex items-center space-x-3">
               <button

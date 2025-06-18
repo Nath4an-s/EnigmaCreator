@@ -47,10 +47,10 @@ export const Games: React.FC = () => {
         {/* Header */}
         <div className="text-center mb-12">
           <h1 className="text-4xl font-bold text-gray-900 dark:text-white mb-4">
-            D&eacute;couvrez d'incroyables jeux
+            Découvrez d'incroyables jeux
           </h1>
           <p className="text-xl text-gray-600 dark:text-gray-300 max-w-2xl mx-auto">
-            Explorez une collection d'aventures point-and-click cr&eacute;atives cr&eacute;&eacute;es par notre communaut&eacute;
+            Explorez une collection d'aventures point-and-click créatives créées par notre communauté
           </p>
         </div>
 
@@ -65,7 +65,7 @@ export const Games: React.FC = () => {
               className="flex items-center space-x-1 px-3 py-1 bg-red-100 dark:bg-red-800/30 text-red-700 dark:text-red-300 rounded-lg hover:bg-red-200 dark:hover:bg-red-800/50 transition-colors"
             >
               <RefreshCw className="h-4 w-4" />
-              <span>Retry</span>
+              <span>Réessayer</span>
             </button>
           </div>
         )}
@@ -77,16 +77,16 @@ export const Games: React.FC = () => {
               <Play className="h-12 w-12 text-gray-400" />
             </div>
             <h3 className="text-xl font-semibold text-gray-900 dark:text-white mb-2">
-              Aucun jeu n'a &eacute;t&eacute; publi&eacute; encore
+              Aucun jeu n'a été publié encore
             </h3>
             <p className="text-gray-600 dark:text-gray-300 mb-8">
-              Soyez le premier &agrave; cr&eacute;er et &agrave; publier une incroyable aventure en point-and-click !
+              Soyez le premier à créer et à publier une incroyable aventure en point-and-click !
             </p>
             <button
               onClick={() => navigate('/register')}
               className="px-6 py-3 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors font-medium"
             >
-              Commencer &agrave; cr&eacute;er
+              Commencer à créer
             </button>
           </div>
         ) : (
@@ -126,7 +126,7 @@ export const Games: React.FC = () => {
                     {game.title}
                   </h3>
                   <p className="text-gray-600 dark:text-gray-300 text-sm mb-4 line-clamp-2">
-                    {game.description || 'An exciting point-and-click adventure awaits!'}
+                    {game.description || 'Une aventure point-and-click passionnante vous attend !'}
                   </p>
 
                   {/* Game Stats */}
@@ -165,15 +165,15 @@ export const Games: React.FC = () => {
         {publishedGames.length > 0 && !isAuthenticated && (
           <div className="mt-16">
             <div className="bg-gradient-to-r from-primary-600 to-purple-700 rounded-2xl p-8 text-center text-white">
-              <h2 className="text-3xl font-bold mb-4">Ready to Create Your Own?</h2>
+              <h2 className="text-3xl font-bold mb-4">Prêt à créer le vôtre ?</h2>
               <p className="text-primary-100 mb-6 text-lg">
-                Rejoignez notre communaut&eacute; de cr&eacute;ateurs et construisez des aventures incroyables en point-and-click
+                Rejoignez notre communauté de créateurs et construisez des aventures incroyables en point-and-click
               </p>
               <button
                 onClick={() => navigate('/register')}
                 className="px-8 py-3 bg-accent-500 text-white rounded-lg hover:bg-accent-600 transition-colors font-semibold"
               >
-                Commencer &agrave; cr&eacute;er gratuitement
+                Commencer à créer gratuitement
               </button>
             </div>
           </div>

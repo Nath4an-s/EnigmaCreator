@@ -45,7 +45,7 @@ export const PlayGame: React.FC = () => {
         const foundGame = await loadGame(gameId);
 
         if (!foundGame) {
-          setError("Game not found or failed to load");
+          setError("Jeu introuvable ou échec du chargement");
           setLoading(false);
           return;
         }
@@ -57,7 +57,7 @@ export const PlayGame: React.FC = () => {
           profile?.role !== 'admin' &&
           location.state?.from !== "editor"
         ) {
-          setError("This game is not published yet");
+          setError("Ce jeu n'est pas encore publié");
           setLoading(false);
           return;
         }
@@ -66,7 +66,7 @@ export const PlayGame: React.FC = () => {
         setLoading(false);
       } catch (error) {
         console.error("Error loading game:", error);
-        setError("Failed to load game. Please try again.");
+        setError("Échec du chargement du jeu. Veuillez réessayer.");
         setLoading(false);
       }
     };
@@ -128,7 +128,7 @@ export const PlayGame: React.FC = () => {
                 className="flex items-center space-x-2 px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors"
               >
                 <RefreshCw className="h-4 w-4" />
-                <span>Retry</span>
+                <span>Réessayer</span>
               </button>
               <button
                 onClick={() =>
@@ -136,7 +136,7 @@ export const PlayGame: React.FC = () => {
                 }
                 className="px-4 py-2 bg-gray-600 text-white rounded-lg hover:bg-gray-700 transition-colors"
               >
-                Back to {isFromDashboard ? "Dashboard" : "Games"}
+                Retour aux {isFromDashboard ? "Tableau de bord" : "Jeux"}
               </button>
             </div>
           </div>
@@ -156,7 +156,7 @@ export const PlayGame: React.FC = () => {
             }
             className="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors"
           >
-            Retour au {isFromDashboard ? "Tableau de bord" : "Jeux"}
+            Retour aux {isFromDashboard ? "Tableau de bord" : "Jeux"}
           </button>
         </div>
       </div>

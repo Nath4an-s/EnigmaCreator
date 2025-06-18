@@ -54,7 +54,7 @@ export const SoundList: React.FC<SoundListProps> = ({
   return (
     <div className="sounds-container">
       <h2 className="font-medium text-gray-900 dark:text-white mb-4">
-        Available Sounds
+        Sons disponibles
       </h2>
 
       {/* Search Bar */}
@@ -82,7 +82,7 @@ export const SoundList: React.FC<SoundListProps> = ({
               <p className="text-xs text-green-600 dark:text-green-400">
                 {getFilenameFromUrl(selectedSound)
                   ? getDisplayName(getFilenameFromUrl(selectedSound))
-                  : "Custom URL"}
+                  : "URL personnalisée"}
               </p>
             </div>
             <div className="flex items-center space-x-2">
@@ -103,8 +103,8 @@ export const SoundList: React.FC<SoundListProps> = ({
                   }`}
                   title={
                     playingSound === getFilenameFromUrl(selectedSound)
-                      ? "Stop sound"
-                      : "Play sound preview"
+                      ? "Arrêter le son"
+                      : "Écouter un aperçu"
                   }
                 >
                   {playingSound === getFilenameFromUrl(selectedSound) ? (
@@ -117,7 +117,7 @@ export const SoundList: React.FC<SoundListProps> = ({
               <button
                 onClick={onClearSelection}
                 className="p-1 text-green-600 dark:text-green-400 hover:bg-green-100 dark:hover:bg-green-800/30 rounded transition-colors"
-                title="Clear selection"
+                title="Effacer la sélection"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -152,7 +152,7 @@ export const SoundList: React.FC<SoundListProps> = ({
                     ? "bg-orange-100 dark:bg-orange-900/20 text-orange-600 dark:text-orange-400 hover:bg-orange-200 dark:hover:bg-orange-900/30 scale-110"
                     : "bg-blue-100 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400 hover:bg-blue-200 dark:hover:bg-blue-900/30"
                 }`}
-                title={playingSound === soundFile ? "Stop sound" : "Play sound"}
+                title={playingSound === soundFile ? "Arrêter le son" : "Jouer le son"}
               >
                 {playingSound === soundFile ? (
                   <Pause className="h-4 w-4" />
@@ -184,13 +184,13 @@ export const SoundList: React.FC<SoundListProps> = ({
                 }`}
                 title={
                   selectedSound === `${repositoryUrl}/${soundFile}`
-                    ? "Currently selected"
-                    : "Select this sound"
+                    ? "Actuellement sélectionné"
+                    : "Sélectionner ce son"
                 }
               >
                 {selectedSound === `${repositoryUrl}/${soundFile}`
-                  ? "Selected"
-                  : "Select"}
+                  ? "Sélectionné"
+                  : "Sélectionner"}
               </button>
             </div>
           ))}

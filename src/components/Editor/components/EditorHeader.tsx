@@ -50,7 +50,7 @@ export const EditorHeader: React.FC<EditorHeaderProps> = ({
           <button
             onClick={onBack}
             className="p-2 text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition-colors"
-            title="Back to Dashboard"
+            title="Retour au tableau de bord"
           >
             <ArrowLeft className="h-5 w-5" />
           </button>
@@ -63,7 +63,7 @@ export const EditorHeader: React.FC<EditorHeaderProps> = ({
                 ? "text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-gray-700"
                 : "text-primary-600 dark:text-primary-400 bg-primary-50 dark:bg-primary-900/20"
             }`}
-            title={isSceneListCollapsed ? "Show Scene List" : "Hide Scene List"}
+            title={isSceneListCollapsed ? "Afficher la liste des scènes" : "Masquer la liste des scènes"}
           >
             <Menu className="h-5 w-5" />
           </button>
@@ -75,11 +75,11 @@ export const EditorHeader: React.FC<EditorHeaderProps> = ({
             </span>
             <ChevronRight className="h-4 w-4 text-gray-400" />
             <span className="text-gray-600 dark:text-gray-300 truncate max-w-40">
-              {sceneName || "No scene selected"}
+              {sceneName || "Aucune scène sélectionnée"}
             </span>
             {isPublished && (
               <span className="ml-2 px-2 py-1 text-xs bg-green-100 dark:bg-green-900/20 text-green-700 dark:text-green-300 rounded-full">
-                Published
+                Publié
               </span>
             )}
           </div>
@@ -95,7 +95,7 @@ export const EditorHeader: React.FC<EditorHeaderProps> = ({
                 ? "bg-primary-600 text-white"
                 : "text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600"
             }`}
-            title="Select & Resize Mode"
+            title="Mode Sélection et redimensionnement"
           >
             <MousePointer className="h-4 w-4" />
           </button>
@@ -107,7 +107,7 @@ export const EditorHeader: React.FC<EditorHeaderProps> = ({
                 ? "bg-primary-600 text-white"
                 : "text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600"
             }`}
-            title="Drag & Drop Mode"
+            title="Mode Glisser-déposer"
           >
             <Move className="h-4 w-4" />
           </button>
@@ -119,7 +119,7 @@ export const EditorHeader: React.FC<EditorHeaderProps> = ({
                 ? "bg-primary-600 text-white"
                 : "text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600"
             }`}
-            title="Create Rectangle"
+            title="Créer un rectangle"
           >
             <Square className="h-4 w-4" />
           </button>
@@ -131,7 +131,7 @@ export const EditorHeader: React.FC<EditorHeaderProps> = ({
                 ? "bg-primary-600 text-white"
                 : "text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600"
             }`}
-            title="Create Circle"
+            title="Créer un cercle"
           >
             <Circle className="h-4 w-4" />
           </button>
@@ -145,7 +145,7 @@ export const EditorHeader: React.FC<EditorHeaderProps> = ({
             className="flex items-center space-x-1 px-3 py-2 text-sm text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded-lg transition-colors disabled:opacity-50"
           >
             <Eye className="h-4 w-4" />
-            <span>Preview Scene</span>
+            <span>Aperçu de la scène</span>
           </button>
 
           <button
@@ -154,7 +154,7 @@ export const EditorHeader: React.FC<EditorHeaderProps> = ({
             className="flex items-center space-x-1 px-3 py-2 text-sm text-green-600 dark:text-green-400 hover:bg-green-50 dark:hover:bg-green-900/20 rounded-lg transition-colors disabled:opacity-50"
           >
             <Play className="h-4 w-4" />
-            <span>Test Game</span>
+            <span>Tester le jeu</span>
           </button>
 
           <button
@@ -163,7 +163,7 @@ export const EditorHeader: React.FC<EditorHeaderProps> = ({
             className="flex items-center space-x-1 px-4 py-2 bg-accent-600 text-white rounded-lg hover:bg-accent-700 transition-colors disabled:opacity-50"
           >
             <Save className="h-4 w-4" />
-            <span>{isPublished ? "Update" : "Publish"}</span>
+            <span>{isPublished ? "Mettre à jour" : "Publier"}</span>
           </button>
         </div>
       </div>
@@ -172,7 +172,7 @@ export const EditorHeader: React.FC<EditorHeaderProps> = ({
       {isCreatingObject && (
         <div className="mt-2 flex items-center space-x-2 text-sm text-primary-600 dark:text-primary-400">
           <div className="animate-spin rounded-full h-3 w-3 border-b-2 border-primary-500"></div>
-          <span>Creating object...</span>
+          <span>Création d'objet...</span>
         </div>
       )}
     </div>
