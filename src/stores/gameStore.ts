@@ -1,6 +1,6 @@
-import { create } from 'zustand';
-import { supabase } from '../lib/supabase';
-import type { Game, Scene, InteractiveObject } from '../types';
+import { create } from "zustand";
+import { supabase } from "../lib/supabase";
+import type { Game, Scene, InteractiveObject } from "../types";
 
 interface GameState {
   games: Game[];
@@ -8,25 +8,39 @@ interface GameState {
   currentScene: Scene | null;
   isLoading: boolean;
   error: string | null;
-  
+
   // Game management
-  createGame: (title: string, description: string, creatorId: string) => Promise<Game | null>;
+  createGame: (
+    title: string,
+    description: string,
+    creatorId: string,
+  ) => Promise<Game | null>;
   updateGame: (gameId: string, updates: Partial<Game>) => Promise<boolean>;
   deleteGame: (gameId: string) => Promise<boolean>;
   loadGame: (gameId: string) => Promise<Game | null>;
   publishGame: (gameId: string) => Promise<boolean>;
-  
+
   // Scene management
-  createScene: (gameId: string, name: string, backgroundImage: string) => Promise<Scene | null>;
+  createScene: (
+    gameId: string,
+    name: string,
+    backgroundImage: string,
+  ) => Promise<Scene | null>;
   updateScene: (sceneId: string, updates: Partial<Scene>) => Promise<boolean>;
   deleteScene: (sceneId: string) => Promise<boolean>;
   setCurrentScene: (scene: Scene | null) => void;
-  
+
   // Interactive object management
-  addInteractiveObject: (sceneId: string, object: Omit<InteractiveObject, 'id' | 'sceneId'>) => Promise<boolean>;
-  updateInteractiveObject: (objectId: string, updates: Partial<InteractiveObject>) => Promise<boolean>;
+  addInteractiveObject: (
+    sceneId: string,
+    object: Omit<InteractiveObject, "id" | "sceneId">,
+  ) => Promise<boolean>;
+  updateInteractiveObject: (
+    objectId: string,
+    updates: Partial<InteractiveObject>,
+  ) => Promise<boolean>;
   deleteInteractiveObject: (objectId: string) => Promise<boolean>;
-  
+
   // Data loading
   loadGames: (creatorId?: string, options?: { all?: boolean }) => Promise<void>;
   loadPublishedGames: () => Promise<void>;
@@ -43,20 +57,21 @@ export const useGameStore = create<GameState>((set, get) => ({
 
   clearError: () => set({ error: null }),
 
-  resetStore: () => set({
-    games: [],
-    currentGame: null,
-    currentScene: null,
-    isLoading: false,
-    error: null,
-  }),
+  resetStore: () =>
+    set({
+      games: [],
+      currentGame: null,
+      currentScene: null,
+      isLoading: false,
+      error: null,
+    }),
 
   createGame: async (title, description, creatorId) => {
     try {
       set({ error: null });
-      
+
       const { data, error } = await supabase
-        .from('games')
+        .from("games")
         .insert({
           title,
           description,
@@ -66,8 +81,8 @@ export const useGameStore = create<GameState>((set, get) => ({
         .single();
 
       if (error) {
-        console.error('❌ Error creating game:', error);
-        set({ error: 'Failed to create game. Please try again.' });
+        console.error("❌ Error creating game:", error);
+        set({ error: "Failed to create game. Please try again." });
         return null;
       }
 
@@ -84,7 +99,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       };
 
       // Add to games list and set as current
-      set(state => ({
+      set((state) => ({
         games: [newGame, ...state.games],
         currentGame: newGame,
         currentScene: null,
@@ -92,8 +107,8 @@ export const useGameStore = create<GameState>((set, get) => ({
 
       return newGame;
     } catch (error) {
-      console.error('💥 Unexpected error creating game:', error);
-      set({ error: 'Network error. Please check your connection.' });
+      console.error("💥 Unexpected error creating game:", error);
+      set({ error: "Network error. Please check your connection." });
       return null;
     }
   },
@@ -101,76 +116,80 @@ export const useGameStore = create<GameState>((set, get) => ({
   updateGame: async (gameId, updates) => {
     try {
       set({ error: null });
-      
+
       // Si les scènes sont mises à jour avec un nouvel ordre
       if (updates.scenes && Array.isArray(updates.scenes)) {
         // Met à jour l'ordre des scènes dans la base de données
-        const updatePromises = updates.scenes.map((scene: Scene, index: number) =>
-          supabase
-            .from('scenes')
-            .update({ position: index })
-            .eq('id', scene.id)
+        const updatePromises = updates.scenes.map(
+          (scene: Scene, index: number) =>
+            supabase
+              .from("scenes")
+              .update({ position: index })
+              .eq("id", scene.id),
         );
 
         const results = await Promise.all(updatePromises);
-        const hasError = results.some(result => result.error);
-        
+        const hasError = results.some((result) => result.error);
+
         if (hasError) {
-          console.error('Error updating scene positions');
-          set({ error: 'Failed to update scene order. Please try again.' });
+          console.error("Error updating scene positions");
+          set({ error: "Failed to update scene order. Please try again." });
           return false;
         }
 
         // Met à jour le state local
-        set(state => {
+        set((state) => {
           if (!state.currentGame) return state;
 
-          const sortedScenes = [...updates.scenes as Scene[]].sort((a, b) => a.position - b.position);
-          
+          const sortedScenes = [...(updates.scenes as Scene[])].sort(
+            (a, b) => a.position - b.position,
+          );
+
           const updatedGame = {
             ...state.currentGame,
-            scenes: sortedScenes
+            scenes: sortedScenes,
           };
 
           return {
             ...state,
             currentGame: updatedGame,
-            games: state.games.map(g => g.id === gameId ? updatedGame : g)
+            games: state.games.map((g) => (g.id === gameId ? updatedGame : g)),
           };
         });
       }
 
       // Met à jour les autres propriétés du jeu si nécessaire
-      if (Object.keys(updates).some(key => key !== 'scenes')) {
+      if (Object.keys(updates).some((key) => key !== "scenes")) {
         const gameUpdates = { ...updates };
         delete gameUpdates.scenes;
 
         const { error } = await supabase
-          .from('games')
+          .from("games")
           .update(gameUpdates)
-          .eq('id', gameId);
+          .eq("id", gameId);
 
         if (error) {
-          console.error('Error updating game:', error);
-          set({ error: 'Failed to update game. Please try again.' });
+          console.error("Error updating game:", error);
+          set({ error: "Failed to update game. Please try again." });
           return false;
         }
 
         // Mettre à jour le state local
-        set(state => ({
-          games: state.games.map(game =>
-            game.id === gameId ? { ...game, ...gameUpdates } : game
+        set((state) => ({
+          games: state.games.map((game) =>
+            game.id === gameId ? { ...game, ...gameUpdates } : game,
           ),
-          currentGame: state.currentGame?.id === gameId
-            ? { ...state.currentGame, ...gameUpdates }
-            : state.currentGame
+          currentGame:
+            state.currentGame?.id === gameId
+              ? { ...state.currentGame, ...gameUpdates }
+              : state.currentGame,
         }));
       }
 
       return true;
     } catch (error) {
-      console.error('Error updating game:', error);
-      set({ error: 'Network error. Please check your connection.' });
+      console.error("Error updating game:", error);
+      set({ error: "Network error. Please check your connection." });
       return false;
     }
   },
@@ -178,28 +197,27 @@ export const useGameStore = create<GameState>((set, get) => ({
   deleteGame: async (gameId) => {
     try {
       set({ error: null });
-      
-      const { error } = await supabase
-        .from('games')
-        .delete()
-        .eq('id', gameId);
+
+      const { error } = await supabase.from("games").delete().eq("id", gameId);
 
       if (error) {
-        console.error('Error deleting game:', error);
-        set({ error: 'Failed to delete game. Please try again.' });
+        console.error("Error deleting game:", error);
+        set({ error: "Failed to delete game. Please try again." });
         return false;
       }
 
-      set(state => ({
-        games: state.games.filter(game => game.id !== gameId),
-        currentGame: state.currentGame?.id === gameId ? null : state.currentGame,
-        currentScene: state.currentGame?.id === gameId ? null : state.currentScene,
+      set((state) => ({
+        games: state.games.filter((game) => game.id !== gameId),
+        currentGame:
+          state.currentGame?.id === gameId ? null : state.currentGame,
+        currentScene:
+          state.currentGame?.id === gameId ? null : state.currentScene,
       }));
 
       return true;
     } catch (error) {
-      console.error('Error deleting game:', error);
-      set({ error: 'Network error. Please check your connection.' });
+      console.error("Error deleting game:", error);
+      set({ error: "Network error. Please check your connection." });
       return false;
     }
   },
@@ -209,30 +227,32 @@ export const useGameStore = create<GameState>((set, get) => ({
       set({ isLoading: true, error: null });
 
       const { data: gameData, error: gameError } = await supabase
-        .from('games')
-        .select(`
+        .from("games")
+        .select(
+          `
           *,
           scenes (
             *,
             interactive_objects (*)
           )
-        `)
-        .eq('id', gameId)
+        `,
+        )
+        .eq("id", gameId)
         .single();
 
       if (gameError) {
-        console.error('❌ Error loading game:', gameError);
-        
+        console.error("❌ Error loading game:", gameError);
+
         // Check if the error is specifically about no rows found (game not found)
-        if (gameError.code === 'PGRST116') {
-          set({ 
-            isLoading: false, 
-            error: 'Game not found.' 
+        if (gameError.code === "PGRST116") {
+          set({
+            isLoading: false,
+            error: "Game not found.",
           });
         } else {
-          set({ 
-            isLoading: false, 
-            error: 'Failed to load game. Please try again.' 
+          set({
+            isLoading: false,
+            error: "Failed to load game. Please try again.",
           });
         }
         return null;
@@ -272,19 +292,19 @@ export const useGameStore = create<GameState>((set, get) => ({
           .sort((a: Scene, b: Scene) => a.position - b.position),
       };
 
-      set({ 
+      set({
         currentGame: game,
-        currentScene: game.scenes.length > 0 ? game.scenes[0] : null,
+        // Don't automatically set currentScene - let Editor component manage this
         isLoading: false,
         error: null,
       });
 
       return game;
     } catch (error) {
-      console.error('💥 Unexpected error loading game:', error);
-      set({ 
-        isLoading: false, 
-        error: 'Network error. Please check your connection.' 
+      console.error("💥 Unexpected error loading game:", error);
+      set({
+        isLoading: false,
+        error: "Network error. Please check your connection.",
       });
       return null;
     }
@@ -300,20 +320,20 @@ export const useGameStore = create<GameState>((set, get) => ({
 
       // Fetch the current number of scenes for this game to determine the next position
       const { data: scenes, error: scenesError } = await supabase
-        .from('scenes')
-        .select('id')
-        .eq('game_id', gameId);
+        .from("scenes")
+        .select("id")
+        .eq("game_id", gameId);
 
       if (scenesError) {
-        console.error('❌ Error fetching scenes:', scenesError);
-        set({ error: 'Failed to fetch scenes. Please try again.' });
+        console.error("❌ Error fetching scenes:", scenesError);
+        set({ error: "Failed to fetch scenes. Please try again." });
         return null;
       }
 
       const nextPosition = scenes ? scenes.length : 0;
 
       const { data, error } = await supabase
-        .from('scenes')
+        .from("scenes")
         .insert({
           game_id: gameId,
           name,
@@ -326,8 +346,8 @@ export const useGameStore = create<GameState>((set, get) => ({
         .single();
 
       if (error) {
-        console.error('❌ Error creating scene:', error);
-        set({ error: 'Failed to create scene. Please try again.' });
+        console.error("❌ Error creating scene:", error);
+        set({ error: "Failed to create scene. Please try again." });
         return null;
       }
 
@@ -342,22 +362,26 @@ export const useGameStore = create<GameState>((set, get) => ({
         interactiveObjects: [],
       };
 
-      set(state => ({
-        games: state.games.map(game =>
+      set((state) => ({
+        games: state.games.map((game) =>
           game.id === gameId
             ? { ...game, scenes: [...game.scenes, newScene] }
-            : game
+            : game,
         ),
-        currentGame: state.currentGame?.id === gameId
-          ? { ...state.currentGame, scenes: [...state.currentGame.scenes, newScene] }
-          : state.currentGame,
+        currentGame:
+          state.currentGame?.id === gameId
+            ? {
+                ...state.currentGame,
+                scenes: [...state.currentGame.scenes, newScene],
+              }
+            : state.currentGame,
         currentScene: newScene,
       }));
 
       return newScene;
     } catch (error) {
-      console.error('💥 Unexpected error creating scene:', error);
-      set({ error: 'Network error. Please check your connection.' });
+      console.error("💥 Unexpected error creating scene:", error);
+      set({ error: "Network error. Please check your connection." });
       return null;
     }
   },
@@ -365,45 +389,48 @@ export const useGameStore = create<GameState>((set, get) => ({
   updateScene: async (sceneId, updates) => {
     try {
       set({ error: null });
-      
+
       const dbUpdates: any = { ...updates };
-      if (typeof dbUpdates.backgroundImage !== 'undefined') {
+      if (typeof dbUpdates.backgroundImage !== "undefined") {
         dbUpdates.background_image = dbUpdates.backgroundImage;
         delete dbUpdates.backgroundImage;
       }
       const { error } = await supabase
-        .from('scenes')
+        .from("scenes")
         .update(dbUpdates)
-        .eq('id', sceneId);
+        .eq("id", sceneId);
 
       if (error) {
-        console.error('Error updating scene:', error);
-        set({ error: 'Failed to update scene. Please try again.' });
+        console.error("Error updating scene:", error);
+        set({ error: "Failed to update scene. Please try again." });
         return false;
       }
 
-      set(state => ({
-        games: state.games.map(game => ({
+      set((state) => ({
+        games: state.games.map((game) => ({
           ...game,
-          scenes: game.scenes.map(scene =>
-            scene.id === sceneId ? { ...scene, ...updates } : scene
+          scenes: game.scenes.map((scene) =>
+            scene.id === sceneId ? { ...scene, ...updates } : scene,
           ),
         })),
-        currentGame: state.currentGame ? {
-          ...state.currentGame,
-          scenes: state.currentGame.scenes.map(scene =>
-            scene.id === sceneId ? { ...scene, ...updates } : scene
-          ),
-        } : null,
-        currentScene: state.currentScene?.id === sceneId
-          ? { ...state.currentScene, ...updates }
-          : state.currentScene,
+        currentGame: state.currentGame
+          ? {
+              ...state.currentGame,
+              scenes: state.currentGame.scenes.map((scene) =>
+                scene.id === sceneId ? { ...scene, ...updates } : scene,
+              ),
+            }
+          : null,
+        currentScene:
+          state.currentScene?.id === sceneId
+            ? { ...state.currentScene, ...updates }
+            : state.currentScene,
       }));
 
       return true;
     } catch (error) {
-      console.error('Error updating scene:', error);
-      set({ error: 'Network error. Please check your connection.' });
+      console.error("Error updating scene:", error);
+      set({ error: "Network error. Please check your connection." });
       return false;
     }
   },
@@ -411,34 +438,39 @@ export const useGameStore = create<GameState>((set, get) => ({
   deleteScene: async (sceneId) => {
     try {
       set({ error: null });
-      
+
       const { error } = await supabase
-        .from('scenes')
+        .from("scenes")
         .delete()
-        .eq('id', sceneId);
+        .eq("id", sceneId);
 
       if (error) {
-        console.error('Error deleting scene:', error);
-        set({ error: 'Failed to delete scene. Please try again.' });
+        console.error("Error deleting scene:", error);
+        set({ error: "Failed to delete scene. Please try again." });
         return false;
       }
 
-      set(state => ({
-        games: state.games.map(game => ({
+      set((state) => ({
+        games: state.games.map((game) => ({
           ...game,
-          scenes: game.scenes.filter(scene => scene.id !== sceneId),
+          scenes: game.scenes.filter((scene) => scene.id !== sceneId),
         })),
-        currentGame: state.currentGame ? {
-          ...state.currentGame,
-          scenes: state.currentGame.scenes.filter(scene => scene.id !== sceneId),
-        } : null,
-        currentScene: state.currentScene?.id === sceneId ? null : state.currentScene,
+        currentGame: state.currentGame
+          ? {
+              ...state.currentGame,
+              scenes: state.currentGame.scenes.filter(
+                (scene) => scene.id !== sceneId,
+              ),
+            }
+          : null,
+        currentScene:
+          state.currentScene?.id === sceneId ? null : state.currentScene,
       }));
 
       return true;
     } catch (error) {
-      console.error('Error deleting scene:', error);
-      set({ error: 'Network error. Please check your connection.' });
+      console.error("Error deleting scene:", error);
+      set({ error: "Network error. Please check your connection." });
       return false;
     }
   },
@@ -450,9 +482,9 @@ export const useGameStore = create<GameState>((set, get) => ({
   addInteractiveObject: async (sceneId, object) => {
     try {
       set({ error: null });
-      
+
       const { data, error } = await supabase
-        .from('interactive_objects')
+        .from("interactive_objects")
         .insert({
           scene_id: sceneId,
           type: object.type,
@@ -468,8 +500,8 @@ export const useGameStore = create<GameState>((set, get) => ({
         .single();
 
       if (error) {
-        console.error('❌ Error adding interactive object:', error);
-        set({ error: 'Failed to add object. Please try again.' });
+        console.error("❌ Error adding interactive object:", error);
+        set({ error: "Failed to add object. Please try again." });
         return false;
       }
 
@@ -486,32 +518,50 @@ export const useGameStore = create<GameState>((set, get) => ({
         conditions: data.conditions,
       };
 
-      set(state => ({
-        games: state.games.map(game => ({
+      set((state) => ({
+        games: state.games.map((game) => ({
           ...game,
-          scenes: game.scenes.map(scene =>
+          scenes: game.scenes.map((scene) =>
             scene.id === sceneId
-              ? { ...scene, interactiveObjects: [...scene.interactiveObjects, newObject] }
-              : scene
+              ? {
+                  ...scene,
+                  interactiveObjects: [...scene.interactiveObjects, newObject],
+                }
+              : scene,
           ),
         })),
-        currentGame: state.currentGame ? {
-          ...state.currentGame,
-          scenes: state.currentGame.scenes.map(scene =>
-            scene.id === sceneId
-              ? { ...scene, interactiveObjects: [...scene.interactiveObjects, newObject] }
-              : scene
-          ),
-        } : null,
-        currentScene: state.currentScene?.id === sceneId
-          ? { ...state.currentScene, interactiveObjects: [...state.currentScene.interactiveObjects, newObject] }
-          : state.currentScene,
+        currentGame: state.currentGame
+          ? {
+              ...state.currentGame,
+              scenes: state.currentGame.scenes.map((scene) =>
+                scene.id === sceneId
+                  ? {
+                      ...scene,
+                      interactiveObjects: [
+                        ...scene.interactiveObjects,
+                        newObject,
+                      ],
+                    }
+                  : scene,
+              ),
+            }
+          : null,
+        currentScene:
+          state.currentScene?.id === sceneId
+            ? {
+                ...state.currentScene,
+                interactiveObjects: [
+                  ...state.currentScene.interactiveObjects,
+                  newObject,
+                ],
+              }
+            : state.currentScene,
       }));
 
       return true;
     } catch (error) {
-      console.error('💥 Unexpected error adding interactive object:', error);
-      set({ error: 'Network error. Please check your connection.' });
+      console.error("💥 Unexpected error adding interactive object:", error);
+      set({ error: "Network error. Please check your connection." });
       return false;
     }
   },
@@ -519,49 +569,53 @@ export const useGameStore = create<GameState>((set, get) => ({
   updateInteractiveObject: async (objectId, updates) => {
     try {
       set({ error: null });
-      
+
       const { error } = await supabase
-        .from('interactive_objects')
+        .from("interactive_objects")
         .update(updates)
-        .eq('id', objectId);
+        .eq("id", objectId);
 
       if (error) {
-        console.error('Error updating interactive object:', error);
-        set({ error: 'Failed to update object. Please try again.' });
+        console.error("Error updating interactive object:", error);
+        set({ error: "Failed to update object. Please try again." });
         return false;
       }
 
-      set(state => ({
-        games: state.games.map(game => ({
+      set((state) => ({
+        games: state.games.map((game) => ({
           ...game,
-          scenes: game.scenes.map(scene => ({
+          scenes: game.scenes.map((scene) => ({
             ...scene,
-            interactiveObjects: scene.interactiveObjects.map(obj =>
-              obj.id === objectId ? { ...obj, ...updates } : obj
+            interactiveObjects: scene.interactiveObjects.map((obj) =>
+              obj.id === objectId ? { ...obj, ...updates } : obj,
             ),
           })),
         })),
-        currentGame: state.currentGame ? {
-          ...state.currentGame,
-          scenes: state.currentGame.scenes.map(scene => ({
-            ...scene,
-            interactiveObjects: scene.interactiveObjects.map(obj =>
-              obj.id === objectId ? { ...obj, ...updates } : obj
-            ),
-          })),
-        } : null,
-        currentScene: state.currentScene ? {
-          ...state.currentScene,
-          interactiveObjects: state.currentScene.interactiveObjects.map(obj =>
-            obj.id === objectId ? { ...obj, ...updates } : obj
-          ),
-        } : state.currentScene,
+        currentGame: state.currentGame
+          ? {
+              ...state.currentGame,
+              scenes: state.currentGame.scenes.map((scene) => ({
+                ...scene,
+                interactiveObjects: scene.interactiveObjects.map((obj) =>
+                  obj.id === objectId ? { ...obj, ...updates } : obj,
+                ),
+              })),
+            }
+          : null,
+        currentScene: state.currentScene
+          ? {
+              ...state.currentScene,
+              interactiveObjects: state.currentScene.interactiveObjects.map(
+                (obj) => (obj.id === objectId ? { ...obj, ...updates } : obj),
+              ),
+            }
+          : state.currentScene,
       }));
 
       return true;
     } catch (error) {
-      console.error('Error updating interactive object:', error);
-      set({ error: 'Network error. Please check your connection.' });
+      console.error("Error updating interactive object:", error);
+      set({ error: "Network error. Please check your connection." });
       return false;
     }
   },
@@ -569,43 +623,53 @@ export const useGameStore = create<GameState>((set, get) => ({
   deleteInteractiveObject: async (objectId) => {
     try {
       set({ error: null });
-      
+
       const { error } = await supabase
-        .from('interactive_objects')
+        .from("interactive_objects")
         .delete()
-        .eq('id', objectId);
+        .eq("id", objectId);
 
       if (error) {
-        console.error('Error deleting interactive object:', error);
-        set({ error: 'Failed to delete object. Please try again.' });
+        console.error("Error deleting interactive object:", error);
+        set({ error: "Failed to delete object. Please try again." });
         return false;
       }
 
-      set(state => ({
-        games: state.games.map(game => ({
+      set((state) => ({
+        games: state.games.map((game) => ({
           ...game,
-          scenes: game.scenes.map(scene => ({
+          scenes: game.scenes.map((scene) => ({
             ...scene,
-            interactiveObjects: scene.interactiveObjects.filter(obj => obj.id !== objectId),
+            interactiveObjects: scene.interactiveObjects.filter(
+              (obj) => obj.id !== objectId,
+            ),
           })),
         })),
-        currentGame: state.currentGame ? {
-          ...state.currentGame,
-          scenes: state.currentGame.scenes.map(scene => ({
-            ...scene,
-            interactiveObjects: scene.interactiveObjects.filter(obj => obj.id !== objectId),
-          })),
-        } : null,
-        currentScene: state.currentScene ? {
-          ...state.currentScene,
-          interactiveObjects: state.currentScene.interactiveObjects.filter(obj => obj.id !== objectId),
-        } : state.currentScene,
+        currentGame: state.currentGame
+          ? {
+              ...state.currentGame,
+              scenes: state.currentGame.scenes.map((scene) => ({
+                ...scene,
+                interactiveObjects: scene.interactiveObjects.filter(
+                  (obj) => obj.id !== objectId,
+                ),
+              })),
+            }
+          : null,
+        currentScene: state.currentScene
+          ? {
+              ...state.currentScene,
+              interactiveObjects: state.currentScene.interactiveObjects.filter(
+                (obj) => obj.id !== objectId,
+              ),
+            }
+          : state.currentScene,
       }));
 
       return true;
     } catch (error) {
-      console.error('💥 Unexpected error deleting interactive object:', error);
-      set({ error: 'Network error. Please check your connection.' });
+      console.error("💥 Unexpected error deleting interactive object:", error);
+      set({ error: "Network error. Please check your connection." });
       return false;
     }
   },
@@ -614,9 +678,7 @@ export const useGameStore = create<GameState>((set, get) => ({
     try {
       set({ isLoading: true, error: null });
 
-      let query = supabase
-        .from('games')
-        .select(`
+      let query = supabase.from("games").select(`
           *,
           scenes (
             *,
@@ -625,18 +687,20 @@ export const useGameStore = create<GameState>((set, get) => ({
         `);
 
       if (creatorId) {
-        query = query.eq('creator_id', creatorId);
+        query = query.eq("creator_id", creatorId);
       } else if (!options?.all) {
-        query = query.eq('published', true);
+        query = query.eq("published", true);
       }
 
-      const { data, error } = await query.order('created_at', { ascending: false });
+      const { data, error } = await query.order("created_at", {
+        ascending: false,
+      });
 
       if (error) {
-        console.error('❌ Error loading games:', error);
-        set({ 
-          isLoading: false, 
-          error: 'Failed to load games. Please try again.' 
+        console.error("❌ Error loading games:", error);
+        set({
+          isLoading: false,
+          error: "Failed to load games. Please try again.",
         });
         return;
       }
@@ -675,10 +739,10 @@ export const useGameStore = create<GameState>((set, get) => ({
 
       set({ games, isLoading: false, error: null });
     } catch (error) {
-      console.error('💥 Unexpected error loading games:', error);
-      set({ 
-        isLoading: false, 
-        error: 'Network error. Please check your connection.' 
+      console.error("💥 Unexpected error loading games:", error);
+      set({
+        isLoading: false,
+        error: "Network error. Please check your connection.",
       });
     }
   },
