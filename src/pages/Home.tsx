@@ -21,8 +21,8 @@ export const Home: React.FC = () => {
                 </span>
               </h1>
               <p className="text-xl md:text-2xl text-blue-100 max-w-3xl mx-auto leading-relaxed">
-                Cr&eacute;ez des jeux de puzzle bas&eacute;s sur des conditions avec notre &eacute;diteur visuel. 
-                Concevez des sc&egrave;nes, cr&eacute;ez des objets interactifs et cr&eacute;ez des intrigues captivantes.
+                Créez des jeux de puzzle basés sur des conditions avec notre éditeur visuel. 
+                Concevez des scènes, créez des objets interactifs et créez des intrigues captivantes.
               </p>
             </div>
             
@@ -31,7 +31,7 @@ export const Home: React.FC = () => {
                 to={isAuthenticated ? "/dashboard" : "/register"}
                 className="group px-8 py-4 bg-orange-500 text-white font-semibold rounded-xl hover:bg-orange-600 transition-all transform hover:scale-105 shadow-lg hover:shadow-xl"
               >
-                {isAuthenticated ? "Go to Dashboard" : "Start Creating"}
+                {isAuthenticated ? "Aller au tableau de bord" : "Commencer à créer"}
                 <ArrowRight className="ml-2 h-5 w-5 inline-block group-hover:translate-x-1 transition-transform" />
               </Link>
               <Link
@@ -43,7 +43,7 @@ export const Home: React.FC = () => {
             </div>
             
             <div className="text-blue-200 text-sm">
-              Un projet par des &eacute;tudiants de l'INSA Centre Val de Loire
+              Un projet par des étudiants de l'INSA Centre Val de Loire
             </div>
           </div>
         </div>
@@ -62,10 +62,10 @@ export const Home: React.FC = () => {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-16">
             <h2 className="text-4xl font-bold text-gray-900 dark:text-white mb-4">
-              Cr&eacute;ation de jeux bas&eacute;s sur des conditions
+              Création de jeux basés sur des conditions
             </h2>
             <p className="text-xl text-gray-600 dark:text-gray-300 max-w-2xl mx-auto">
-              Cr&eacute;ez des histoires interactives complexes o&ugrave; chaque action a des cons&eacute;quences et d&eacute;bloque de nouvelles possibilit&eacute;s
+              Créez des histoires interactives complexes où chaque action a des conséquences et débloque de nouvelles possibilités
             </p>
           </div>
           
@@ -164,16 +164,16 @@ export const Home: React.FC = () => {
                 <div className="bg-white dark:bg-gray-800 p-4 rounded-lg shadow-sm">
                   <div className="flex items-center mb-2">
                     <Lock className="h-5 w-5 text-blue-500 mr-2" />
-                    <span className="font-semibold text-gray-900 dark:text-white">Navigation entre les sc&egrave;nes</span>
+                    <span className="font-semibold text-gray-900 dark:text-white">Navigation entre les scènes</span>
                   </div>
                   <p className="text-sm text-gray-600 dark:text-gray-300">
-                    Connectez des sc&egrave;nes avec des fl&egrave;ches cliquables et des transitions conditionnelles
+                    Connectez des scènes avec des flèches cliquables et des transitions conditionnelles
                   </p>
                 </div>
                 <div className="bg-white dark:bg-gray-800 p-4 rounded-lg shadow-sm">
                   <div className="flex items-center mb-2">
                     <FileText className="h-5 w-5 text-green-500 mr-2" />
-                    <span className="font-semibold text-gray-900 dark:text-white">R&eacute;cits enrichis</span>
+                    <span className="font-semibold text-gray-900 dark:text-white">Récits enrichis</span>
                   </div>
                   <p className="text-sm text-gray-600 dark:text-gray-300">
                     Créez des récits immersifs avec des bulles de texte et des choix de dialogue
@@ -182,10 +182,10 @@ export const Home: React.FC = () => {
                 <div className="bg-white dark:bg-gray-800 p-4 rounded-lg shadow-sm">
                   <div className="flex items-center mb-2">
                     <Zap className="h-5 w-5 text-orange-500 mr-2" />
-                    <span className="font-semibold text-gray-900 dark:text-white">Tests en temps r&eacute;el</span>
+                    <span className="font-semibold text-gray-900 dark:text-white">Tests en temps réel</span>
                   </div>
                   <p className="text-sm text-gray-600 dark:text-gray-300">
-                    Testez votre jeu en direct &agrave; mesure que vous le construisez
+                    Testez votre jeu en direct à mesure que vous le construisez
                   </p>
                 </div>
               </div>
@@ -212,9 +212,9 @@ export const Home: React.FC = () => {
               <div className="w-16 h-16 bg-blue-100 dark:bg-blue-900/20 rounded-full flex items-center justify-center mx-auto">
                 <Users className="h-8 w-8 text-blue-600 dark:text-blue-400" />
               </div>
-              <h3 className="text-xl font-semibold text-gray-900 dark:text-white">Projet &eacute;tudiant</h3>
+              <h3 className="text-xl font-semibold text-gray-900 dark:text-white">Projet étudiant</h3>
               <p className="text-gray-600 dark:text-gray-300">
-                D&eacute;velopp&eacute; par des &eacute;tudiants en ing&eacute;nierie pour explorer les m&eacute;dias interactifs et le d&eacute;veloppement de jeux
+                Développé par des étudiants en ingénierie pour explorer les médias interactifs et le développement de jeux
               </p>
             </div>
             
@@ -224,7 +224,7 @@ export const Home: React.FC = () => {
               </div>
               <h3 className="text-xl font-semibold text-gray-900 dark:text-white">Accent sur l'apprentissage</h3>
               <p className="text-gray-600 dark:text-gray-300">
-                Accent sur la conception de base de donn&eacute;es, les technologies web et la conception d'exp&eacute;rience utilisateur
+                Accent sur la conception de base de données, les technologies web et la conception d'expérience utilisateur
               </p>
             </div>
             
@@ -248,8 +248,8 @@ export const Home: React.FC = () => {
             Prêt à créer votre aventure ?
           </h2>
           <p className="text-xl text-blue-100 mb-8 leading-relaxed">
-            Commencez &agrave; construire votre propre aventure de point-and-click bas&eacute;e sur des conditions. 
-            Concevez des &eacute;nigmes, cr&eacute;ez des interactions, et faites vivre votre histoire.
+            Commencez à construire votre propre aventure de point-and-click basée sur des conditions. 
+            Concevez des énigmes, créez des interactions, et faites vivre votre histoire.
           </p>
           <Link
             to={isAuthenticated ? "/dashboard" : "/editor"}

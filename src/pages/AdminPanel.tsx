@@ -57,7 +57,7 @@ export const AdminPanel: React.FC = () => {
       setUsers(data || []);
     } catch (error) {
       console.error('Error loading users:', error);
-      setError('Failed to load users');
+      setError('Échec du chargement des utilisateurs');
     } finally {
       setIsLoading(false);
     }
@@ -67,7 +67,7 @@ export const AdminPanel: React.FC = () => {
     const user = users.find((u) => u.id === userId);
     if (!user) return;
 
-    if (!window.confirm(`Are you sure you want to delete user "${user.username}"?`)) return;
+    if (!window.confirm(`Êtes-vous sûr de vouloir supprimer l'utilisateur "${user.username}" ?`)) return;
 
     try {
       // Supprimer de ta table "profiles"
@@ -88,10 +88,10 @@ export const AdminPanel: React.FC = () => {
       if (!response.ok) throw new Error(result.error || 'Failed to delete user from auth');
 
       await loadUsers();
-      setSuccess(`User "${user.username}" deleted successfully`);
+      setSuccess(`Utilisateur "${user.username}" supprimé avec succès`);
     } catch (err: any) {
       console.error(err);
-      setError('Failed to delete user');
+      setError('Échec de la suppression de l\'utilisateur');
     }
   };
 
@@ -102,10 +102,10 @@ export const AdminPanel: React.FC = () => {
       const { error } = await supabase.from('profiles').delete().eq('id', deleteDialog.userId);
       if (error) throw error;
       await loadUsers();
-      setSuccess("User deleted successfully");
+      setSuccess("Utilisateur supprimé avec succès");
     } catch (err: any) {
       console.error(err);
-      setError("Failed to delete user");
+      setError("Échec de la suppression de l'utilisateur");
     } finally {
       setDeleteDialog(null);
     }
@@ -119,10 +119,10 @@ export const AdminPanel: React.FC = () => {
         .eq('id', userId);
       if (error) throw error;
       await loadUsers();
-      setSuccess("User role updated");
+      setSuccess("Rôle de l'utilisateur mis à jour");
     } catch (err: any) {
       console.error(err);
-      setError("Failed to update user role");
+      setError("Échec de la mise à jour du rôle de l'utilisateur");
     }
   };
 
@@ -135,15 +135,15 @@ export const AdminPanel: React.FC = () => {
     try {
       // Validate form
       if (!formData.username.trim() || !formData.email.trim() || !formData.password.trim()) {
-        throw new Error('All fields are required');
+        throw new Error('Tous les champs sont requis');
       }
 
       if (formData.password.length < 6) {
-        throw new Error('Password must be at least 6 characters long');
+        throw new Error('Le mot de passe doit contenir au moins 6 caractères');
       }
 
       if (formData.username.length < 3) {
-        throw new Error('Username must be at least 3 characters long');
+        throw new Error('Le nom d\'utilisateur doit contenir au moins 3 caractères');
       }
 
       // Check if username already exists
@@ -154,7 +154,7 @@ export const AdminPanel: React.FC = () => {
         .single();
 
       if (existingUser) {
-        throw new Error('Username already exists');
+        throw new Error('Le nom d\'utilisateur existe déjà');
       }
 
       const response = await fetch('https://edheaoeaitqehfbdzcky.supabase.co/functions/v1/create-user', {
@@ -174,16 +174,16 @@ export const AdminPanel: React.FC = () => {
       const result = await response.json();
 
       if (!response.ok) {
-        throw new Error(result.error || 'Failed to create user');
+        throw new Error(result.error || 'Échec de la création de l\'utilisateur');
       }
 
-      setSuccess(`User "${formData.username}" created successfully!`);
+      setSuccess(`Utilisateur "${formData.username}" créé avec succès !`);
       setFormData({ username: '', email: '', password: '', role: 'player' });
       await loadUsers(); // recharge la liste des utilisateurs
 
     } catch (error: any) {
       console.error('Error creating user:', error);
-      setError(error.message || 'Failed to create user');
+      setError(error.message || 'Échec de la création de l\'utilisateur');
     } finally {
       setIsCreating(false);
     }

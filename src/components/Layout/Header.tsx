@@ -74,11 +74,11 @@ export const Header: React.FC = () => {
           {hasError && (
             <div className="flex items-center space-x-2 px-3 py-1 bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400 rounded-lg text-sm">
               <AlertCircle className="h-4 w-4" />
-              <span>Connection issue</span>
+              <span>Problème de connexion</span>
               <button
                 onClick={handleRefresh}
                 className="p-1 hover:bg-red-100 dark:hover:bg-red-800/30 rounded transition-colors"
-                title="Refresh connection"
+                title="Actualiser la connexion"
               >
                 <RefreshCw className="h-3 w-3" />
               </button>
@@ -96,7 +96,7 @@ export const Header: React.FC = () => {
               }`}
             >
               <Home className="h-4 w-4" />
-              <span>Home</span>
+              <span>Accueil</span>
             </Link>
 
             <Link
@@ -108,7 +108,7 @@ export const Header: React.FC = () => {
               }`}
             >
               <Play className="h-4 w-4" />
-              <span>Games</span>
+              <span>Jeux</span>
             </Link>
 
             {isAuthenticated &&
@@ -122,7 +122,7 @@ export const Header: React.FC = () => {
                   }`}
                 >
                   <Settings className="h-4 w-4" />
-                  <span>Dashboard</span>
+                  <span>Tableau de bord</span>
                 </Link>
               )}
 
@@ -136,7 +136,7 @@ export const Header: React.FC = () => {
                 }`}
               >
                 <Shield className="h-4 w-4" />
-                <span>Admin</span>
+                <span>Administration</span>
               </Link>
             )}
           </nav>
@@ -195,7 +195,7 @@ export const Header: React.FC = () => {
                 <button
                   onClick={handleLogout}
                   className="p-2 rounded-lg text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
-                  aria-label="Logout"
+                  aria-label="Se déconnecter"
                 >
                   <LogOut className="h-5 w-5" />
                 </button>

@@ -33,10 +33,10 @@ export const LoginForm: React.FC = () => {
           navigate('/games');
         }
       } else {
-        setError(result.error || 'Invalid email or password');
+        setError(result.error || 'Email ou mot de passe invalide');
       }
     } catch (err) {
-      setError('An error occurred. Please try again.');
+      setError('Une erreur est survenue. Veuillez réessayer.');
     } finally {
       setIsLoading(false);
     }
@@ -51,14 +51,14 @@ export const LoginForm: React.FC = () => {
     try {
       const result = await resetPassword(resetEmail);
       if (result.success) {
-        setResetMessage('Password reset email sent! Check your inbox.');
+        setResetMessage('Email de réinitialisation envoyé ! Vérifiez votre boîte de réception.');
         setShowResetPassword(false);
         setResetEmail('');
       } else {
-        setError(result.error || 'Failed to send reset email');
+        setError(result.error || 'Échec de l\'envoi de l\'email de réinitialisation');
       }
     } catch (err) {
-      setError('An error occurred. Please try again.');
+      setError('Une erreur est survenue. Veuillez réessayer.');
     } finally {
       setIsLoading(false);
     }
@@ -70,17 +70,17 @@ export const LoginForm: React.FC = () => {
         <div className="max-w-md w-full space-y-8">
           <div className="text-center">
             <h2 className="mt-6 text-3xl font-bold text-gray-900 dark:text-white">
-              Reset your password
+              Réinitialisez votre mot de passe
             </h2>
             <p className="mt-2 text-sm text-gray-600 dark:text-gray-400">
-              Enter your email address and we'll send you a reset link
+              Entrez votre adresse email et nous vous enverrons un lien de réinitialisation
             </p>
           </div>
           
           <form onSubmit={handleResetPassword} className="mt-8 space-y-6">
             <div>
               <label htmlFor="reset-email" className="sr-only">
-                Email address
+                Adresse email
               </label>
               <div className="relative">
                 <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
@@ -94,7 +94,7 @@ export const LoginForm: React.FC = () => {
                   value={resetEmail}
                   onChange={(e) => setResetEmail(e.target.value)}
                   className="block w-full pl-10 pr-3 py-3 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent"
-                  placeholder="Email address"
+                  placeholder="Adresse email"
                 />
               </div>
             </div>
@@ -112,14 +112,14 @@ export const LoginForm: React.FC = () => {
                 disabled={isLoading}
                 className="flex-1 flex justify-center py-3 px-4 border border-transparent text-sm font-medium rounded-lg text-white bg-primary-600 hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
               >
-                {isLoading ? 'Sending...' : 'Send Reset Link'}
+                {isLoading ? 'Envoi...' : 'Envoyer le lien de réinitialisation'}
               </button>
               <button
                 type="button"
                 onClick={() => setShowResetPassword(false)}
                 className="px-4 py-3 text-sm font-medium text-gray-600 dark:text-gray-300 hover:text-gray-800 dark:hover:text-white transition-colors"
               >
-                Cancel
+                Annuler
               </button>
             </div>
           </form>
@@ -133,10 +133,10 @@ export const LoginForm: React.FC = () => {
       <div className="max-w-md w-full space-y-8">
         <div className="text-center">
           <h2 className="mt-6 text-3xl font-bold text-gray-900 dark:text-white">
-            Welcome back
+            Bon retour
           </h2>
           <p className="mt-2 text-sm text-gray-600 dark:text-gray-400">
-            Sign in to your account
+            Connectez-vous à votre compte
           </p>
         </div>
         
@@ -144,7 +144,7 @@ export const LoginForm: React.FC = () => {
           <div className="space-y-4">
             <div>
               <label htmlFor="email" className="sr-only">
-                Email address
+                Adresse email
               </label>
               <div className="relative">
                 <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
@@ -158,14 +158,14 @@ export const LoginForm: React.FC = () => {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   className="block w-full pl-10 pr-3 py-3 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent"
-                  placeholder="Email address"
+                  placeholder="Adresse email"
                 />
               </div>
             </div>
             
             <div>
               <label htmlFor="password" className="sr-only">
-                Password
+                Mot de passe
               </label>
               <div className="relative">
                 <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
@@ -179,7 +179,7 @@ export const LoginForm: React.FC = () => {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   className="block w-full pl-10 pr-12 py-3 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent"
-                  placeholder="Password"
+                  placeholder="Mot de passe"
                 />
                 <button
                   type="button"
@@ -202,7 +202,7 @@ export const LoginForm: React.FC = () => {
               onClick={() => setShowResetPassword(true)}
               className="text-sm text-primary-600 hover:text-primary-500 transition-colors"
             >
-              Forgot your password?
+              Mot de passe oublié ?
             </button>
           </div>
 
@@ -227,17 +227,17 @@ export const LoginForm: React.FC = () => {
             <span className="absolute left-0 inset-y-0 flex items-center pl-3">
               <LogIn className="h-5 w-5 text-primary-200 group-hover:text-primary-100" />
             </span>
-            {isLoading ? 'Signing in...' : 'Sign in'}
+            {isLoading ? 'Connexion...' : 'Se connecter'}
           </button>
 
           <div className="text-center">
             <p className="text-sm text-gray-600 dark:text-gray-400">
-              Don't have an account?{' '}
+              Vous n'avez pas de compte ?{' '}
               <Link
                 to="/register"
                 className="font-medium text-primary-600 hover:text-primary-500 transition-colors"
               >
-                Sign up
+                S'inscrire
               </Link>
             </p>
           </div>
