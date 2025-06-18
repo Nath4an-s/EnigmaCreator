@@ -16,6 +16,10 @@ export interface Game {
   updatedAt: string;
   scenes: Scene[];
   thumbnail?: string;
+  creator?: {
+    id: string;
+    username: string;
+  };
 }
 
 export interface Scene {
