@@ -35,6 +35,9 @@ export const AdminPanel: React.FC = () => {
     role: 'player'
   });
   const [deleteDialog, setDeleteDialog] = useState<{ userId: string; username: string } | null>(null);
+  const [editingPasswordUserId, setEditingPasswordUserId] = useState<string | null>(null);
+  const [newPassword, setNewPassword] = useState('');
+  const [isUpdatingPassword, setIsUpdatingPassword] = useState(false);
 
   // Redirect if not admin
   useEffect(() => {
@@ -194,6 +197,43 @@ export const AdminPanel: React.FC = () => {
       ...prev,
       [e.target.name]: e.target.value
     }));
+  };
+
+  const handlePasswordChange = async (e: React.FormEvent, userId: string) => {
+    e.preventDefault();
+    setError('');
+    setSuccess('');
+    setIsUpdatingPassword(true);
+
+    try {
+      // Validate new password
+      if (newPassword.length < 6) {
+        throw new Error('Password must be at least 6 characters long');
+      }
+
+      // Update password in Supabase Auth via Edge Function
+      const response = await fetch('https://edheaoeaitqehfbdzcky.supabase.co/functions/v1/update-password', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_ANON_KEY}`
+        },
+        body: JSON.stringify({ userId, newPassword })
+      });
+
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || 'Failed to update password');
+
+      setSuccess('Password updated successfully');
+      setNewPassword('');
+      setEditingPasswordUserId(null);
+      await loadUsers();
+    } catch (error: any) {
+      console.error('Error updating password:', error);
+      setError(error.message || 'Failed to update password');
+    } finally {
+      setIsUpdatingPassword(false);
+    }
   };
 
   if (!isAuthenticated || profile?.role !== 'admin') {
@@ -376,69 +416,129 @@ export const AdminPanel: React.FC = () => {
                 {users.map((user) => (
                   <div
                     key={user.id}
-                    className="flex items-center justify-between p-3 bg-gray-50 dark:bg-gray-700 rounded-lg"
+                    className="bg-gray-50 dark:bg-gray-700 rounded-lg overflow-hidden"
                   >
-                    <div>
-                      <p className="font-medium text-gray-900 dark:text-white">
-                        {user.username}
-                      </p>
-                      <p className="text-sm text-gray-600 dark:text-gray-400">
-                        Created: {new Date(user.created_at).toLocaleDateString()}
-                      </p>
-                    </div>
-                    <div className="flex items-center space-x-2">
-                      {/* Affichage du rôle avec style */}
-                      <span
-                        className={`px-2 py-1 text-xs font-medium rounded-full ${
-                          user.role === 'admin'
-                            ? 'bg-red-100 text-red-800 dark:bg-red-900/20 dark:text-red-400'
-                            : user.role === 'creator'
-                            ? 'bg-blue-100 text-blue-800 dark:bg-blue-900/20 dark:text-blue-400'
-                            : 'bg-gray-100 text-gray-800 dark:bg-gray-800/30 dark:text-gray-400'
-                        }`}
-                      >
-                        {user.role}
-                      </span>
-                      
-                      {/* Changement rapide de rôle avec style amélioré */}
-                      <select
-                        value={user.role}
-                        onChange={(e) => handleEditRole(user.id, e.target.value)}
-                        className="text-xs px-2 py-1 rounded-md border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:border-gray-400 dark:hover:border-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-colors"
-                      >
-                        <option value="player">player</option>
-                        <option value="creator">creator</option>
-                        <option value="admin">admin</option>
-                      </select>
-                      
-                      {/* Bouton de suppression avec icône poubelle */}
-                      <button
-                        onClick={() => handleDeleteUser(user.id)}
-                        className="p-1.5 text-red-500 hover:text-white hover:bg-red-500 dark:text-red-400 dark:hover:text-white dark:hover:bg-red-600 rounded-md transition-all duration-200 hover:scale-105 focus:outline-none focus:ring-2 focus:ring-red-300"
-                        title="Supprimer l'utilisateur"
-                      >
-                        <svg 
-                          xmlns="http://www.w3.org/2000/svg" 
-                          width="14" 
-                          height="14" 
-                          viewBox="0 0 24 24" 
-                          fill="none" 
-                          stroke="currentColor" 
-                          strokeWidth="2" 
-                          strokeLinecap="round" 
-                          strokeLinejoin="round"
+                    <div className="flex items-center justify-between p-3">
+                      <div>
+                        <p className="font-medium text-gray-900 dark:text-white">
+                          {user.username}
+                        </p>
+                        <p className="text-sm text-gray-600 dark:text-gray-400">
+                          Created: {new Date(user.created_at).toLocaleDateString()}
+                        </p>
+                      </div>
+                      <div className="flex items-center space-x-2">
+                        {/* Rôle */}
+                        <span
+                          className={`px-2 py-1 text-xs font-medium rounded-full ${
+                            user.role === 'admin'
+                              ? 'bg-red-100 text-red-800 dark:bg-red-900/20 dark:text-red-400'
+                              : user.role === 'creator'
+                              ? 'bg-blue-100 text-blue-800 dark:bg-blue-900/20 dark:text-blue-400'
+                              : 'bg-gray-100 text-gray-800 dark:bg-gray-800/30 dark:text-gray-400'
+                          }`}
                         >
-                          <path d="M3 6h18"></path>
-                          <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"></path>
-                          <path d="M8 6V4c0-1 1-2 2-2h4c0 1 1 2 2 2v2"></path>
-                          <line x1="10" y1="11" x2="10" y2="17"></line>
-                          <line x1="14" y1="11" x2="14" y2="17"></line>
-                        </svg>
-                      </button>
+                          {user.role}
+                        </span>
+
+                        {/* Sélecteur de rôle */}
+                        <select
+                          value={user.role}
+                          onChange={(e) => handleEditRole(user.id, e.target.value)}
+                          className="text-xs px-2 py-1 rounded-md border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:border-gray-400 dark:hover:border-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-colors"
+                        >
+                          <option value="player">player</option>
+                          <option value="creator">creator</option>
+                          <option value="admin">admin</option>
+                        </select>
+
+                        {/* Supprimer */}
+                        <button
+                          onClick={() => handleDeleteUser(user.id)}
+                          className="p-1.5 text-red-500 hover:text-white hover:bg-red-500 dark:text-red-400 dark:hover:text-white dark:hover:bg-red-600 rounded-md transition-all duration-200 hover:scale-105 focus:outline-none focus:ring-2 focus:ring-red-300"
+                          title="Supprimer l'utilisateur"
+                        >
+                          {/* Trash icon */}
+                          <svg
+                            xmlns="http://www.w3.org/2000/svg"
+                            width="14"
+                            height="14"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                          >
+                            <path d="M3 6h18"></path>
+                            <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"></path>
+                            <path d="M8 6V4c0-1 1-2 2-2h4c0 1 1 2 2 2v2"></path>
+                            <line x1="10" y1="11" x2="10" y2="17"></line>
+                            <line x1="14" y1="11" x2="14" y2="17"></line>
+                          </svg>
+                        </button>
+
+                        {/* Modifier mot de passe */}
+                        <button
+                          onClick={() => {
+                            setEditingPasswordUserId(user.id);
+                            setNewPassword('');
+                          }}
+                          className="p-1.5 text-blue-500 hover:text-white hover:bg-blue-500 dark:text-blue-400 dark:hover:text-white dark:hover:bg-blue-600 rounded-md transition-all duration-200 hover:scale-105 focus:outline-none focus:ring-2 focus:ring-blue-300"
+                          title="Modifier le mot de passe"
+                        >
+                          {/* Pencil icon */}
+                          <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                            <path d="M12 20h9"/>
+                            <path d="M16.5 3.5a2.121 2.121 0 1 1 3 3L7 19.5 3 21l1.5-4L16.5 3.5z"/>
+                          </svg>
+                        </button>
+                      </div>
                     </div>
 
+                    {editingPasswordUserId === user.id && (
+                      <form
+                        onSubmit={(e) => handlePasswordChange(e, user.id)}
+                        className="flex items-center justify-between px-3 pb-3"
+                      >
+                        <div className="flex items-center space-x-2 flex-1">
+                          <label className="text-sm font-medium text-gray-700 dark:text-gray-300 whitespace-nowrap">
+                            New password:
+                          </label>
+                          <input
+                            type="password"
+                            value={newPassword}
+                            onChange={(e) => setNewPassword(e.target.value)}
+                            placeholder="Enter new password"
+                            className="flex-1 px-3 py-2 rounded-md border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-sm text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                            minLength={6}
+                            required
+                            disabled={isUpdatingPassword}
+                            autoFocus
+                          />
+                        </div>
+                        <div className="flex items-center space-x-2 ml-3">
+                          <button
+                            type="submit"
+                            className="px-3 py-2 bg-green-600 hover:bg-green-700 text-white rounded-md text-sm font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-green-500 disabled:opacity-50 disabled:cursor-not-allowed"
+                            disabled={isUpdatingPassword}
+                          >
+                            {isUpdatingPassword ? 'Saving...' : 'Save'}
+                          </button>
+                          <button
+                            type="button"
+                            className="px-3 py-2 bg-gray-500 hover:bg-gray-600 text-white rounded-md text-sm font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-gray-400 disabled:opacity-50 disabled:cursor-not-allowed"
+                            onClick={() => setEditingPasswordUserId(null)}
+                            disabled={isUpdatingPassword}
+                          >
+                            Cancel
+                          </button>
+                        </div>
+                      </form>
+                    )}
                   </div>
                 ))}
+
                 
                 {users.length === 0 && (
                   <div className="text-center py-8">
