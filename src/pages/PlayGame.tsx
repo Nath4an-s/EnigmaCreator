@@ -17,6 +17,7 @@ export const PlayGame: React.FC = () => {
   const [game, setGame] = useState<Game | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [currentSceneId, setCurrentSceneId] = useState<string | null>(null);
 
   // Determine if we're coming from editor or games
   const isFromEditor = location.state?.from === 'editor';
@@ -65,12 +66,21 @@ export const PlayGame: React.FC = () => {
     loadGameData();
   }, [gameId, profile?.id, loadGame, clearError, resetGameState, navigate]);
 
+  useEffect(() => {
+    if (game) {
+      // On récupère la scène de départ (preview ou première scène)
+      const startSceneId = location.state?.startSceneId || game.scenes[0]?.id || null;
+      setCurrentSceneId(startSceneId);
+    }
+  }, [game, location.state]);
+
   const handleExit = () => {
-    // Reset game state when exiting
     resetGameState();
     // Navigate back based on where we came from
     if (isFromEditor) {
-      navigate(`/editor/${gameId}`);
+      navigate(`/editor/${gameId}`, {
+        state: { returnSceneId: currentSceneId }
+      });
     } else if (isFromDashboard) {
       navigate('/dashboard');
     } else {
@@ -140,5 +150,5 @@ export const PlayGame: React.FC = () => {
     );
   }
 
-  return <GameEngine game={game} onExit={handleExit} />;
+  return <GameEngine game={game} onExit={handleExit} onSceneChange={setCurrentSceneId} />;
 };

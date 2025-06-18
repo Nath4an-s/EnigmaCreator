@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useCallback, useRef } from "react";
-import { useParams, useNavigate } from "react-router-dom";
+import { useParams, useNavigate, useLocation } from "react-router-dom";
 import {
   Plus,
   Layers,
@@ -25,6 +25,7 @@ import { supabase } from "../lib/supabase";
 export const Editor: React.FC = () => {
   const { gameId } = useParams<{ gameId: string }>();
   const navigate = useNavigate();
+  const location = useLocation();
   const { profile } = useAuthStore();
   const {
     currentGame,
@@ -111,6 +112,13 @@ export const Editor: React.FC = () => {
       setGameDescription(currentGame.description);
     }
   }, [currentGame]);
+
+  useEffect(() => {
+    if (currentGame && location.state?.returnSceneId) {
+      const scene = currentGame.scenes.find(s => s.id === location.state.returnSceneId);
+      if (scene) setCurrentScene(scene);
+    }
+  }, [currentGame, location.state]);
 
   const handleCreateScene = async (e: React.FormEvent) => {
     e.preventDefault();
