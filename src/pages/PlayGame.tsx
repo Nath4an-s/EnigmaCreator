@@ -50,7 +50,11 @@ export const PlayGame: React.FC = () => {
         }
 
         // Check if game is published or user is the creator
-        if (!foundGame.published && foundGame.creatorId !== profile?.id) {
+        if (
+          !foundGame.published &&
+          foundGame.creatorId !== profile?.id &&
+          location.state?.from !== "editor"
+        ) {
           setError("This game is not published yet");
           setLoading(false);
           return;
