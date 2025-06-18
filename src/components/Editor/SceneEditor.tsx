@@ -16,6 +16,24 @@ interface SceneEditorProps {
   onObjectSelect?: (objectId: string | null) => void;
   onObjectDeleteRequest?: (objectId: string) => void;
   onToolSelect?: (tool: "select" | "rectangle" | "circle" | "drag") => void;
+  propertiesPanelStates?: {
+    showBasic: boolean;
+    showIdentifiers: boolean;
+    showHoverColor: boolean;
+    showAdvanced: boolean;
+    showSound: boolean;
+    showSprite: boolean;
+    showConditional: boolean;
+  };
+  onPropertiesPanelStateChange?: {
+    setShowBasic: (value: boolean) => void;
+    setShowIdentifiers: (value: boolean) => void;
+    setShowHoverColor: (value: boolean) => void;
+    setShowAdvanced: (value: boolean) => void;
+    setShowSound: (value: boolean) => void;
+    setShowSprite: (value: boolean) => void;
+    setShowConditional: (value: boolean) => void;
+  };
 }
 
 export const SceneEditor: React.FC<SceneEditorProps> = ({
@@ -27,6 +45,8 @@ export const SceneEditor: React.FC<SceneEditorProps> = ({
   onObjectSelect,
   onObjectDeleteRequest,
   onToolSelect,
+  propertiesPanelStates,
+  onPropertiesPanelStateChange,
 }) => {
   const navigate = useNavigate();
   const { currentScene, deleteInteractiveObject, error, clearError } =
@@ -220,6 +240,8 @@ export const SceneEditor: React.FC<SceneEditorProps> = ({
               objectId={selectedObject}
               onDeleteRequest={() => onObjectDeleteRequest?.(selectedObject)}
               onClose={closePanel}
+              propertiesPanelStates={propertiesPanelStates}
+              onPropertiesPanelStateChange={onPropertiesPanelStateChange}
             />
           )}
         </div>

@@ -15,25 +15,76 @@ interface ObjectPropertiesPanelProps {
   objectId: string;
   onDeleteRequest?: () => void;
   onClose: () => void;
+  propertiesPanelStates?: {
+    showBasic: boolean;
+    showIdentifiers: boolean;
+    showHoverColor: boolean;
+    showAdvanced: boolean;
+    showSound: boolean;
+    showSprite: boolean;
+    showConditional: boolean;
+  };
+  onPropertiesPanelStateChange?: {
+    setShowBasic: (value: boolean) => void;
+    setShowIdentifiers: (value: boolean) => void;
+    setShowHoverColor: (value: boolean) => void;
+    setShowAdvanced: (value: boolean) => void;
+    setShowSound: (value: boolean) => void;
+    setShowSprite: (value: boolean) => void;
+    setShowConditional: (value: boolean) => void;
+  };
 }
 
 export const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({
   objectId,
   onDeleteRequest,
   onClose,
+  propertiesPanelStates,
+  onPropertiesPanelStateChange,
 }) => {
-  // Ajouter un nouveau state
-  const [showBasic, setShowBasic] = useState(false);
-  const [showIdentifiers, setShowIdentifiers] = useState(false);
-  const [showHoverColor, setShowHoverColor] = useState(false);
+  // Use external state if provided, otherwise fallback to internal state
+  const [internalShowBasic, setInternalShowBasic] = useState(false);
+  const [internalShowIdentifiers, setInternalShowIdentifiers] = useState(false);
+  const [internalShowHoverColor, setInternalShowHoverColor] = useState(false);
+  const [internalShowAdvanced, setInternalShowAdvanced] = useState(false);
+  const [internalShowSound, setInternalShowSound] = useState(false);
+  const [internalShowSprite, setInternalShowSprite] = useState(false);
+  const [internalShowConditional, setInternalShowConditional] = useState(false);
+
+  const showBasic = propertiesPanelStates?.showBasic ?? internalShowBasic;
+  const showIdentifiers =
+    propertiesPanelStates?.showIdentifiers ?? internalShowIdentifiers;
+  const showHoverColor =
+    propertiesPanelStates?.showHoverColor ?? internalShowHoverColor;
+  const showAdvanced =
+    propertiesPanelStates?.showAdvanced ?? internalShowAdvanced;
+  const showSound = propertiesPanelStates?.showSound ?? internalShowSound;
+  const showSprite = propertiesPanelStates?.showSprite ?? internalShowSprite;
+  const showConditional =
+    propertiesPanelStates?.showConditional ?? internalShowConditional;
+
+  const setShowBasic =
+    onPropertiesPanelStateChange?.setShowBasic ?? setInternalShowBasic;
+  const setShowIdentifiers =
+    onPropertiesPanelStateChange?.setShowIdentifiers ??
+    setInternalShowIdentifiers;
+  const setShowHoverColor =
+    onPropertiesPanelStateChange?.setShowHoverColor ??
+    setInternalShowHoverColor;
+  const setShowAdvanced =
+    onPropertiesPanelStateChange?.setShowAdvanced ?? setInternalShowAdvanced;
+  const setShowSound =
+    onPropertiesPanelStateChange?.setShowSound ?? setInternalShowSound;
+  const setShowSprite =
+    onPropertiesPanelStateChange?.setShowSprite ?? setInternalShowSprite;
+  const setShowConditional =
+    onPropertiesPanelStateChange?.setShowConditional ??
+    setInternalShowConditional;
+
   const [isDragOver, setIsDragOver] = useState(false);
   const { currentScene, currentGame, updateInteractiveObject, clearError } =
     useGameStore();
   const [localError, setLocalError] = useState("");
-  const [showAdvanced, setShowAdvanced] = useState(false);
-  const [showSound, setShowSound] = useState(false);
-  const [showSprite, setShowSprite] = useState(false);
-  const [showConditional, setShowConditional] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [localProperties, setLocalProperties] = useState<any>(null);
   const obj = currentScene?.interactiveObjects.find((o) => o.id === objectId);
@@ -87,30 +138,32 @@ export const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({
         setLocalError("L'image est trop volumineuse (max 5MB)");
         return;
       }
-      
+
       // Vérifier le type de fichier
-      if (!file.type.startsWith('image/')) {
+      if (!file.type.startsWith("image/")) {
         setLocalError("Le fichier doit être une image");
         return;
       }
-      
+
       const reader = new FileReader();
       reader.onload = async (event) => {
         const base64 = event.target?.result as string;
-        
+
         // Mettre à jour les propriétés locales
         const updatedProperties = { ...localProperties, inspectImage: base64 };
         setLocalProperties(updatedProperties);
-        
+
         // Sauvegarder immédiatement en base
         setLocalError("");
         clearError();
         const success = await updateInteractiveObject(objectId, {
           properties: updatedProperties,
         });
-        
+
         if (!success) {
-          setLocalError("Échec de la sauvegarde de l'image. Veuillez réessayer.");
+          setLocalError(
+            "Échec de la sauvegarde de l'image. Veuillez réessayer.",
+          );
           // Revenir à l'état précédent en cas d'échec
           setLocalProperties(localProperties);
         }
@@ -420,7 +473,7 @@ export const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({
                     <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                       Image d'inspection
                     </label>
-                    
+
                     {/* Upload d'image */}
                     <div className="mb-3">
                       <label className="block text-xs text-gray-600 dark:text-gray-400 mb-2">
@@ -435,7 +488,7 @@ export const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({
                             if (file) {
                               await handleImageFile(file);
                               // Reset the input value to allow re-selecting the same file
-                              e.target.value = '';
+                              e.target.value = "";
                             }
                           }}
                           className="hidden"
@@ -444,9 +497,9 @@ export const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({
                         <label
                           htmlFor="inspectImageUpload"
                           className={`flex items-center justify-center w-full px-4 py-3 border-2 border-dashed rounded-lg cursor-pointer transition-colors ${
-                            isDragOver 
-                              ? 'border-primary-500 bg-primary-50 dark:bg-primary-900/20' 
-                              : 'border-gray-300 dark:border-gray-600 bg-gray-50 dark:bg-gray-700 hover:bg-gray-100 dark:hover:bg-gray-600'
+                            isDragOver
+                              ? "border-primary-500 bg-primary-50 dark:bg-primary-900/20"
+                              : "border-gray-300 dark:border-gray-600 bg-gray-50 dark:bg-gray-700 hover:bg-gray-100 dark:hover:bg-gray-600"
                           }`}
                           onDragOver={(e) => {
                             e.preventDefault();
@@ -460,23 +513,41 @@ export const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({
                             e.preventDefault();
                             setIsDragOver(false);
                             const files = Array.from(e.dataTransfer.files);
-                            const imageFile = files.find(file => file.type.startsWith('image/'));
+                            const imageFile = files.find((file) =>
+                              file.type.startsWith("image/"),
+                            );
                             if (imageFile) {
                               await handleImageFile(imageFile);
                             } else {
-                              setLocalError("Veuillez déposer un fichier image");
+                              setLocalError(
+                                "Veuillez déposer un fichier image",
+                              );
                             }
                           }}
                         >
                           <div className="text-center">
-                            <svg className={`w-6 h-6 mx-auto mb-2 ${isDragOver ? 'text-primary-500' : 'text-gray-400'}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+                            <svg
+                              className={`w-6 h-6 mx-auto mb-2 ${isDragOver ? "text-primary-500" : "text-gray-400"}`}
+                              fill="none"
+                              stroke="currentColor"
+                              viewBox="0 0 24 24"
+                            >
+                              <path
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                strokeWidth={2}
+                                d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"
+                              />
                             </svg>
-                            <p className={`text-sm ${isDragOver ? 'text-primary-600 dark:text-primary-400' : 'text-gray-600 dark:text-gray-300'}`}>
+                            <p
+                              className={`text-sm ${isDragOver ? "text-primary-600 dark:text-primary-400" : "text-gray-600 dark:text-gray-300"}`}
+                            >
                               <span className="font-medium text-primary-600 dark:text-primary-400">
-                                {isDragOver ? 'Déposer l\'image ici' : 'Cliquer pour importer'}
+                                {isDragOver
+                                  ? "Déposer l'image ici"
+                                  : "Cliquer pour importer"}
                               </span>
-                              {!isDragOver && ' ou glisser-déposer'}
+                              {!isDragOver && " ou glisser-déposer"}
                             </p>
                             <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
                               PNG, JPG, GIF jusqu'à 5MB
@@ -520,24 +591,32 @@ export const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({
                             }}
                           />
                         </div>
-                        
+
                         {/* Bouton pour supprimer l'image */}
                         <div className="text-center mt-2">
                           <button
                             type="button"
                             onClick={async () => {
-                              const updatedProperties = { ...localProperties, inspectImage: "" };
+                              const updatedProperties = {
+                                ...localProperties,
+                                inspectImage: "",
+                              };
                               setLocalProperties(updatedProperties);
-                              
+
                               // Sauvegarder immédiatement
                               setLocalError("");
                               clearError();
-                              const success = await updateInteractiveObject(objectId, {
-                                properties: updatedProperties,
-                              });
-                              
+                              const success = await updateInteractiveObject(
+                                objectId,
+                                {
+                                  properties: updatedProperties,
+                                },
+                              );
+
                               if (!success) {
-                                setLocalError("Échec de la suppression de l'image. Veuillez réessayer.");
+                                setLocalError(
+                                  "Échec de la suppression de l'image. Veuillez réessayer.",
+                                );
                                 // Revenir à l'état précédent
                                 setLocalProperties(localProperties);
                               }
