@@ -231,6 +231,7 @@ export const useGameStore = create<GameState>((set, get) => ({
         .select(
           `
           *,
+          creator:profiles(id, username),
           scenes (
             *,
             interactive_objects (*)
@@ -267,6 +268,10 @@ export const useGameStore = create<GameState>((set, get) => ({
         createdAt: gameData.created_at,
         updatedAt: gameData.updated_at,
         thumbnail: gameData.thumbnail,
+        creator: gameData.creator ? {
+          id: gameData.creator.id,
+          username: gameData.creator.username
+        } : undefined,
         scenes: gameData.scenes
           .map((scene: any) => ({
             id: scene.id,
@@ -680,6 +685,7 @@ export const useGameStore = create<GameState>((set, get) => ({
 
       let query = supabase.from("games").select(`
           *,
+          creator:profiles(id, username),
           scenes (
             *,
             interactive_objects (*)
@@ -714,6 +720,10 @@ export const useGameStore = create<GameState>((set, get) => ({
         createdAt: gameData.created_at,
         updatedAt: gameData.updated_at,
         thumbnail: gameData.thumbnail,
+        creator: gameData.creator ? {
+          id: gameData.creator.id,
+          username: gameData.creator.username
+        } : undefined,
         scenes: gameData.scenes.map((scene: any) => ({
           id: scene.id,
           gameId: scene.game_id,
