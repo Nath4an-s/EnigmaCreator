@@ -1156,7 +1156,7 @@ export const GameEngine: React.FC<GameEngineProps> = ({
                       <img
                         src={popupObject.properties.sprite}
                         alt={popupObject.properties.name}
-                        className="w-full h-auto object-contain mb-4"
+                        className="max-w-[60vw] max-h-[60vh] mx-auto block object-contain mb-4"
                         style={{
                           transform: popupObject.properties.spriteScale
                             ? `scale(${popupObject.properties.spriteScale})`
