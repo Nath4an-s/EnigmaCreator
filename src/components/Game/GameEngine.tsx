@@ -49,6 +49,7 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
   const [soundMuted, setSoundMuted] = useState(false);
   const [soundVolume, setSoundVolume] = useState(0.5);
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [dialogCloseCallback, setDialogCloseCallback] = useState<(() => void) | null>(null);
   const [windowSize, setWindowSize] = useState({
     width: window.innerWidth,
     height: window.innerHeight
@@ -75,6 +76,15 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
       resetGameState();
     };
   }, [resetGameState]);
+
+  const handleDialogClose = useCallback(() => {
+        setDialog(null);
+        // Execute secondary action if there's a callback waiting
+        if (dialogCloseCallback) {
+            dialogCloseCallback();
+            setDialogCloseCallback(null);
+        }
+    }, [dialogCloseCallback]);
 
   // Update the playSound function to respect both mute and volume settings
   const playSound = useCallback((soundUrl: string) => {
@@ -110,55 +120,53 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
     const secondaryAction = obj.properties.secondaryAction;
     if (!secondaryAction) return;
 
-    switch (secondaryAction.actionType) {
-      case 'collect': {
-        const itemId = secondaryAction.collectibleId || `${obj.id}_secondary_item`;
-        const itemName = secondaryAction.name || 'Objet bonus';
+    // Create a function to execute after the first dialog is closed
+    const executeAfterDialog = () => {
+      switch (secondaryAction.actionType) {
+        case 'collect': {
+          const itemId = secondaryAction.collectibleId || `${obj.id}_secondary_item`;
+          const itemName = secondaryAction.name || 'Objet bonus';
 
-        if(hasItem(itemId)) return; // Don't grant duplicate items from secondary actions
+          if(hasItem(itemId)) return;
 
-        const newItem: InventoryItem = {
-          id: itemId,
-          name: itemName,
-          description: secondaryAction.description || '',
-          icon: '📦',
-          sprite: secondaryAction.sprite,
-          spriteScale: secondaryAction.spriteScale || 1,
-        };
-        addToInventory(newItem);
+          const newItem: InventoryItem = {
+            id: itemId,
+            name: itemName,
+            description: secondaryAction.description || '',
+            icon: '📦',
+            sprite: secondaryAction.sprite,
+            spriteScale: secondaryAction.spriteScale || 1,
+          };
+          addToInventory(newItem);
 
-        if (secondaryAction.collectSound) {
-          playSound(secondaryAction.collectSound);
+          if (secondaryAction.collectSound) {
+            playSound(secondaryAction.collectSound);
+          }
+
+          setDialog({
+            title: 'Objet Obtenu!',
+            message: `Vous avez reçu: ${itemName}`,
+          });
+          confetti({ particleCount: 50, spread: 70, origin: { y: 0.6 } });
+          break;
         }
+        case 'message':
+          setDialog({
+            title: 'Message',
+            message: secondaryAction.dialogText || '...',
+          });
+          break;
 
-        // Use a different dialog to not overwrite the primary success message immediately
-        setTimeout(() => {
-            setDialog({
-                title: 'Objet Obtenu!',
-                message: `Vous avez reçu: ${itemName}`,
-            });
-            confetti({ particleCount: 50, spread: 70, origin: { y: 0.6 } });
-        }, 800);
-        break;
+        case 'scene_change':
+          if (secondaryAction.targetSceneId) {
+            handleSceneChange(secondaryAction.targetSceneId);
+          }
+          break;
       }
-      case 'message':
-        setTimeout(() => {
-            setDialog({
-                title: 'Message',
-                message: secondaryAction.dialogText || '...',
-            });
-        }, 800);
-        break;
+    };
 
-      case 'scene_change':
-        if (secondaryAction.targetSceneId) {
-          // Add a delay so the player can read the primary success message
-          setTimeout(() => {
-            handleSceneChange(secondaryAction.targetSceneId!);
-          }, 1500);
-        }
-        break;
-    }
+    // Store the callback to be executed after dialog closes
+    setDialogCloseCallback(() => executeAfterDialog);
   }, [addToInventory, playSound, handleSceneChange, hasItem]);
 
 
@@ -806,7 +814,6 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
               <button
                 onClick={() => setShowInventory(true)}
                 className="absolute bottom-8 right-8 z-50 bg-gray-800 hover:bg-gray-700 text-white rounded-full shadow-lg p-4 flex items-center justify-center transition-colors border border-gray-700"
-                style={{ boxShadow: '0 4px 24px rgba(0,0,0,0.25)' }}
                 title="Ouvrir l'inventaire"
               >
                 <Package className="h-6 w-6" />
@@ -887,16 +894,19 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
               </div>
             )}
 
-            {/* Dialog Modal (déplacé ici) */}
+            {/* Dialog Modal */}
             {dialog && (
               <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-                <div className="bg-white dark:bg-gray-800 rounded-lg shadow-xl max-w-md w-full p-6 animate-bounce-in">
+                <div 
+                  key={Date.now()} // Forces React to create new element for each dialog
+                  className="bg-white dark:bg-gray-800 rounded-lg shadow-xl max-w-md w-full p-6 animate-bounce-in"
+                >
                   <div className="flex items-center justify-between mb-4">
                     <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
                       {dialog.title}
                     </h3>
                     <button
-                      onClick={() => setDialog(null)}
+                      onClick={handleDialogClose}
                       className="p-1 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 transition-colors"
                     >
                       <X className="h-4 w-4" />
@@ -907,7 +917,7 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
                   </p>
                   <div className="flex justify-end">
                     <button
-                      onClick={() => setDialog(null)}
+                      onClick={handleDialogClose}
                       className="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors"
                     >
                       OK
