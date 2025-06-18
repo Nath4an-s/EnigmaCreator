@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useCallback, useRef } from "react";
-import { useParams, useNavigate } from "react-router-dom";
+import { useParams, useNavigate, useLocation } from "react-router-dom";
 import {
   Plus,
   Layers,
@@ -25,6 +25,7 @@ import { supabase } from "../lib/supabase";
 export const Editor: React.FC = () => {
   const { gameId } = useParams<{ gameId: string }>();
   const navigate = useNavigate();
+  const location = useLocation();
   const { profile } = useAuthStore();
   const {
     currentGame,
@@ -50,6 +51,7 @@ export const Editor: React.FC = () => {
   const [editingScene, setEditingScene] = useState<{
     id: string;
     name: string;
+    backgroundImage: string;
   } | null>(null);
   const [sceneToDelete, setSceneToDelete] = useState<string | null>(null);
   const [newSceneData, setNewSceneData] = useState({
@@ -112,6 +114,13 @@ export const Editor: React.FC = () => {
     }
   }, [currentGame]);
 
+  useEffect(() => {
+    if (currentGame && location.state?.returnSceneId) {
+      const scene = currentGame.scenes.find(s => s.id === location.state.returnSceneId);
+      if (scene) setCurrentScene(scene);
+    }
+  }, [currentGame, location.state]);
+
   const handleCreateScene = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!gameId || !newSceneData.name.trim() || isCreatingScene) return;
@@ -150,6 +159,7 @@ export const Editor: React.FC = () => {
     try {
       const success = await updateScene(editingScene.id, {
         name: editingScene.name.trim(),
+        backgroundImage: editingScene.backgroundImage,
       });
 
       if (success) {
@@ -582,6 +592,7 @@ export const Editor: React.FC = () => {
                                   setEditingScene({
                                     id: scene.id,
                                     name: scene.name,
+                                    backgroundImage: scene.backgroundImage,
                                   });
                                   setShowEditSceneModal(true);
                                 }}
@@ -747,14 +758,16 @@ export const Editor: React.FC = () => {
                           Description
                         </label>
                         <textarea
+                          maxLength={200} // added character limit similar to Dashboard
                           value={gameDescription}
                           onChange={(e) => setGameDescription(e.target.value)}
-                          onBlur={(e) =>
-                            handleGameDescriptionChange(e.target.value)
-                          }
+                          onBlur={(e) => handleGameDescriptionChange(e.target.value)}
                           className="w-full px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
                           rows={3}
                         />
+                        <div className="text-right text-xs text-gray-500 dark:text-gray-400 mt-1">
+                          {gameDescription.length} / 200
+                        </div>
                       </div>
                     </div>
                   </div>
@@ -775,9 +788,10 @@ export const Editor: React.FC = () => {
               isCreatingScene={isCreatingScene}
               onObjectSelect={setSelectedObjectId}
               onObjectDeleteRequest={handleObjectDeleteRequest}
+              onToolSelect={setSelectedTool}
             />
           ) : (
-            <div className="flex-1 flex items-center justify-center">
+            <div className="flex-1 flex items-center justify-center h-full">
               <div className="text-center">
                 <Image className="h-16 w-16 text-gray-300 dark:text-gray-600 mx-auto mb-4" />
                 <h3 className="text-lg font-medium text-gray-900 dark:text-white mb-2">
@@ -996,6 +1010,29 @@ export const Editor: React.FC = () => {
                   className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
                   placeholder="Enter scene name..."
                 />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                  URL de l'image de fond
+                </label>
+                <input
+                  type="url"
+                  value={editingScene.backgroundImage}
+                  onChange={(e) =>
+                    setEditingScene({ ...editingScene, backgroundImage: e.target.value })
+                  }
+                  className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+                  placeholder="https://..."
+                />
+                {editingScene.backgroundImage && (
+                  <img
+                    src={editingScene.backgroundImage}
+                    alt="Aperçu de l'image de fond"
+                    className="mt-2 w-full rounded-lg object-cover max-h-40 border"
+                    style={{ background: '#eee' }}
+                    onError={(e) => (e.currentTarget.style.display = 'none')}
+                  />
+                )}
               </div>
 
               {localError && (

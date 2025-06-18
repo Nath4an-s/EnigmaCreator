@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Shield, UserPlus, Users, Eye, EyeOff, AlertCircle, CheckCircle, RefreshCw } from 'lucide-react';
 import { useAuthStore } from '../stores/authStore';
 import { supabase } from '../lib/supabase';
+import { DeleteConfirmationDialog } from "../components/Editor/components/DeleteConfirmationDialog";
 
 interface CreateUserForm {
   username: string;
@@ -33,6 +34,7 @@ export const AdminPanel: React.FC = () => {
     password: '',
     role: 'player'
   });
+  const [deleteDialog, setDeleteDialog] = useState<{ userId: string; username: string } | null>(null);
 
   // Redirect if not admin
   useEffect(() => {
@@ -62,32 +64,40 @@ export const AdminPanel: React.FC = () => {
   };
 
   const handleDeleteUser = async (userId: string) => {
-  if (!window.confirm("Are you sure you want to delete this user?")) return;
-  try {
-    const { error } = await supabase.from('profiles').delete().eq('id', userId);
-    if (error) throw error;
-    await loadUsers();
-    setSuccess("User deleted successfully");
-  } catch (err: any) {
-    console.error(err);
-    setError("Failed to delete user");
-  }
-};
+    // On ne supprime plus directement, on ouvre le dialog
+    const user = users.find((u) => u.id === userId);
+    if (user) setDeleteDialog({ userId, username: user.username });
+  };
 
-const handleEditRole = async (userId: string, newRole: string) => {
-  try {
-    const { error } = await supabase
-      .from('profiles')
-      .update({ role: newRole })
-      .eq('id', userId);
-    if (error) throw error;
-    await loadUsers();
-    setSuccess("User role updated");
-  } catch (err: any) {
-    console.error(err);
-    setError("Failed to update user role");
-  }
-};
+  const confirmDeleteUser = async () => {
+    if (!deleteDialog) return;
+    try {
+      const { error } = await supabase.from('profiles').delete().eq('id', deleteDialog.userId);
+      if (error) throw error;
+      await loadUsers();
+      setSuccess("User deleted successfully");
+    } catch (err: any) {
+      console.error(err);
+      setError("Failed to delete user");
+    } finally {
+      setDeleteDialog(null);
+    }
+  };
+
+  const handleEditRole = async (userId: string, newRole: string) => {
+    try {
+      const { error } = await supabase
+        .from('profiles')
+        .update({ role: newRole })
+        .eq('id', userId);
+      if (error) throw error;
+      await loadUsers();
+      setSuccess("User role updated");
+    } catch (err: any) {
+      console.error(err);
+      setError("Failed to update user role");
+    }
+  };
 
   const handleCreateUser = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -414,6 +424,14 @@ const handleEditRole = async (userId: string, newRole: string) => {
           </div>
         </div>
       </div>
+      <DeleteConfirmationDialog
+        isOpen={!!deleteDialog}
+        title="Supprimer le compte utilisateur"
+        objectName={deleteDialog?.username}
+        message="Êtes-vous sûr de vouloir supprimer ce compte ? Cette action est irréversible. Toutes les données associées à cet utilisateur seront définitivement perdues."
+        onConfirm={confirmDeleteUser}
+        onCancel={() => setDeleteDialog(null)}
+      />
     </div>
   );
 };

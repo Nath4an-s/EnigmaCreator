@@ -1,5 +1,4 @@
 import React from "react";
-import { Plus } from "lucide-react";
 import { InteractiveObject } from "./InteractiveObject";
 import {
   Scene,
@@ -161,22 +160,6 @@ export const CanvasArea: React.FC<CanvasAreaProps> = ({
               }}
             />
           )}
-
-        {/* Empty State */}
-        {currentScene.interactiveObjects.length === 0 && !isCreatingObject && (
-          <div className="absolute inset-0 flex items-center justify-center">
-            <div className="text-center">
-              <Plus className="h-12 w-12 text-gray-300 dark:text-gray-600 mx-auto mb-4" />
-              <p className="text-gray-400 dark:text-gray-500">
-                Utilisez les outils de création dans l'en-tête pour ajouter des
-                objets interactifs
-              </p>
-              <p className="text-sm text-gray-300 dark:text-gray-600 mt-2">
-                Sélectionnez Rectangle ou Cercle, puis dessinez sur le canevas
-              </p>
-            </div>
-          </div>
-        )}
 
         {/* Creating Object Loading State */}
         {isCreatingObject && (

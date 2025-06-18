@@ -366,9 +366,14 @@ export const useGameStore = create<GameState>((set, get) => ({
     try {
       set({ error: null });
       
+      const dbUpdates: any = { ...updates };
+      if (typeof dbUpdates.backgroundImage !== 'undefined') {
+        dbUpdates.background_image = dbUpdates.backgroundImage;
+        delete dbUpdates.backgroundImage;
+      }
       const { error } = await supabase
         .from('scenes')
-        .update(updates)
+        .update(dbUpdates)
         .eq('id', sceneId);
 
       if (error) {
