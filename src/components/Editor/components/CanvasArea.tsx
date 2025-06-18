@@ -70,10 +70,10 @@ export const CanvasArea: React.FC<CanvasAreaProps> = ({
   };
 
   return (
-    <div className="flex-1 overflow-auto bg-gray-100 dark:bg-gray-900 p-4 relative">
+    <div className="flex-1 overflow-auto bg-gray-100 dark:bg-gray-900 p-4 relative flex items-center justify-center">
       <div
         ref={canvasRef}
-        className="relative bg-gray-300 dark:bg-gray-800 rounded-lg shadow-lg mx-auto overflow-hidden"
+        className="relative bg-gray-300 dark:bg-gray-800 rounded-lg shadow-lg overflow-hidden"
         style={{
           width: currentScene.width,
           height: currentScene.height,
