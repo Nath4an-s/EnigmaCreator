@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import {
   Puzzle,
@@ -16,9 +16,11 @@ import {
 import { useAuthStore } from "../../stores/authStore";
 import { useGameStore } from "../../stores/gameStore";
 import { useTheme } from "../../hooks/useTheme";
+import { AccountSettingsDialog } from "./AccountSettingsDialog";
 import loutreImage from "../../loutre.png";
 
 export const Header: React.FC = () => {
+  const [showAccountSettings, setShowAccountSettings] = useState(false);
   const {
     user,
     profile,
@@ -157,7 +159,11 @@ export const Header: React.FC = () => {
             {/* User menu */}
             {isAuthenticated ? (
               <div className="flex items-center space-x-3">
-                <div className="flex items-center space-x-2">
+                <button
+                  onClick={() => setShowAccountSettings(true)}
+                  className="flex items-center space-x-2 p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
+                  title="Paramètres du compte"
+                >
                   <div
                     className={`p-2 rounded-full ${
                       profile?.role === "admin"
@@ -185,7 +191,7 @@ export const Header: React.FC = () => {
                       {profile?.role}
                     </span>
                   </div>
-                </div>
+                </button>
                 <button
                   onClick={handleLogout}
                   className="p-2 rounded-lg text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
@@ -207,6 +213,12 @@ export const Header: React.FC = () => {
           </div>
         </div>
       </div>
+      
+      {/* Account Settings Dialog */}
+      <AccountSettingsDialog
+        isOpen={showAccountSettings}
+        onClose={() => setShowAccountSettings(false)}
+      />
     </header>
   );
 };
