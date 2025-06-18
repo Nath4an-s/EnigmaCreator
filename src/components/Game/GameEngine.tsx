@@ -903,6 +903,7 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit, onSceneCha
                 <ItemDetailsModal
                   item={selectedItem}
                   onClose={() => setSelectedItem(null)}
+                  isFullscreen={isFullscreen}
                 />
               </div>
             )}
