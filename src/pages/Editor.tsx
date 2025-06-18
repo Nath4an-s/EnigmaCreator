@@ -775,9 +775,10 @@ export const Editor: React.FC = () => {
               isCreatingScene={isCreatingScene}
               onObjectSelect={setSelectedObjectId}
               onObjectDeleteRequest={handleObjectDeleteRequest}
+              onToolSelect={setSelectedTool}
             />
           ) : (
-            <div className="flex-1 flex items-center justify-center">
+            <div className="flex-1 flex items-center justify-center h-full">
               <div className="text-center">
                 <Image className="h-16 w-16 text-gray-300 dark:text-gray-600 mx-auto mb-4" />
                 <h3 className="text-lg font-medium text-gray-900 dark:text-white mb-2">

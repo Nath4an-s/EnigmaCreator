@@ -214,9 +214,9 @@ export const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({
               </span>
             </div>
             {showIdentifiers ? (
-              <ChevronUp className="h-4 w-4" />
+              <ChevronUp className="h-4 w-4 text-gray-600 dark:text-gray-300" />
             ) : (
-              <ChevronDown className="h-4 w-4" />
+              <ChevronDown className="h-4 w-4 text-gray-600 dark:text-gray-300" />
             )}
           </button>
 
@@ -300,9 +300,9 @@ export const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({
               </span>
             </div>
             {showBasic ? (
-              <ChevronUp className="h-4 w-4" />
+              <ChevronUp className="h-4 w-4 text-gray-600 dark:text-gray-300" />
             ) : (
-              <ChevronDown className="h-4 w-4" />
+              <ChevronDown className="h-4 w-4 text-gray-600 dark:text-gray-300" />
             )}
           </button>
 
@@ -632,9 +632,9 @@ export const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({
               </span>
             </div>
             {showSprite ? (
-              <ChevronUp className="h-4 w-4" />
+              <ChevronUp className="h-4 w-4 text-gray-600 dark:text-gray-300" />
             ) : (
-              <ChevronDown className="h-4 w-4" />
+              <ChevronDown className="h-4 w-4 text-gray-600 dark:text-gray-300" />
             )}
           </button>
 
@@ -712,9 +712,9 @@ export const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({
               </span>
             </div>
             {showSound ? (
-              <ChevronUp className="h-4 w-4" />
+              <ChevronUp className="h-4 w-4 text-gray-600 dark:text-gray-300" />
             ) : (
-              <ChevronDown className="h-4 w-4" />
+              <ChevronDown className="h-4 w-4 text-gray-600 dark:text-gray-300" />
             )}
           </button>
 
@@ -795,9 +795,9 @@ export const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({
               </span>
             </div>
             {showConditional ? (
-              <ChevronUp className="h-4 w-4" />
+              <ChevronUp className="h-4 w-4 text-gray-600 dark:text-gray-300" />
             ) : (
-              <ChevronDown className="h-4 w-4" />
+              <ChevronDown className="h-4 w-4 text-gray-600 dark:text-gray-300" />
             )}
           </button>
 
@@ -971,9 +971,9 @@ export const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({
               </span>
             </div>
             {showAdvanced ? (
-              <ChevronUp className="h-4 w-4" />
+              <ChevronUp className="h-4 w-4 text-gray-600 dark:text-gray-300" />
             ) : (
-              <ChevronDown className="h-4 w-4" />
+              <ChevronDown className="h-4 w-4 text-gray-600 dark:text-gray-300" />
             )}
           </button>
 
@@ -1123,9 +1123,9 @@ export const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({
               </span>
             </div>
             {showHoverColor ? (
-              <ChevronUp className="h-4 w-4" />
+              <ChevronUp className="h-4 w-4 text-gray-600 dark:text-gray-300" />
             ) : (
-              <ChevronDown className="h-4 w-4" />
+              <ChevronDown className="h-4 w-4 text-gray-600 dark:text-gray-300" />
             )}
           </button>
           {showHoverColor && (
