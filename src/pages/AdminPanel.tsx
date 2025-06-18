@@ -120,48 +120,30 @@ const handleEditRole = async (userId: string, newRole: string) => {
         throw new Error('Username already exists');
       }
 
-      // Create user via Supabase Auth
-      const { data: authData, error: authError } = await supabase.auth.signUp({
-        email: formData.email.trim(),
-        password: formData.password,
-        options: {
-          data: {
-            username: formData.username.trim(),
-            role: formData.role,
-          },
+      const response = await fetch('https://edheaoeaitqehfbdzcky.supabase.co/functions/v1/create-user', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_ANON_KEY}` // clé publique
         },
+        body: JSON.stringify({
+          email: formData.email.trim(),
+          password: formData.password,
+          username: formData.username.trim(),
+          role: formData.role
+        })
       });
 
-      if (authError) throw authError;
+      const result = await response.json();
 
-      if (authData.user) {
-        // Wait a moment for the trigger to create the profile
-        await new Promise(resolve => setTimeout(resolve, 1000));
-        
-        // Verify profile was created and update if needed
-        const { data: profile, error: profileError } = await supabase
-          .from('profiles')
-          .select('*')
-          .eq('id', authData.user.id)
-          .single();
-
-        if (profileError) {
-          // If profile doesn't exist, create it manually
-          const { error: insertError } = await supabase
-            .from('profiles')
-            .insert({
-              id: authData.user.id,
-              username: formData.username.trim(),
-              role: formData.role,
-            });
-
-          if (insertError) throw insertError;
-        }
-
-        setSuccess(`User "${formData.username}" created successfully!`);
-        setFormData({ username: '', email: '', password: '', role: 'player' });
-        await loadUsers(); // Refresh user list
+      if (!response.ok) {
+        throw new Error(result.error || 'Failed to create user');
       }
+
+      setSuccess(`User "${formData.username}" created successfully!`);
+      setFormData({ username: '', email: '', password: '', role: 'player' });
+      await loadUsers(); // recharge la liste des utilisateurs
+
     } catch (error: any) {
       console.error('Error creating user:', error);
       setError(error.message || 'Failed to create user');
