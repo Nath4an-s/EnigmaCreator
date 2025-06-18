@@ -1,5 +1,5 @@
-import React, { useState, useMemo } from 'react';
-import { Play, Pause, Check, Copy, X, Search } from 'lucide-react';
+import React, { useState, useMemo } from "react";
+import { Play, Pause, X, Search } from "lucide-react";
 
 interface SoundListProps {
   availableSounds: string[];
@@ -24,34 +24,38 @@ export const SoundList: React.FC<SoundListProps> = ({
   onStopSound,
   onClearSelection,
 }) => {
-  const [searchQuery, setSearchQuery] = useState('');
+  const [searchQuery, setSearchQuery] = useState("");
 
   const filteredSounds = useMemo(() => {
     if (!searchQuery) return availableSounds;
     const query = searchQuery.toLowerCase();
-    return availableSounds.filter(sound => {
+    return availableSounds.filter((sound) => {
       const displayName = getDisplayName(sound).toLowerCase();
       const fileName = sound.toLowerCase();
-      
+
       // Vérifie d'abord si le nom commence par la recherche
-      const startsWithQuery = displayName.startsWith(query) || fileName.startsWith(query);
-      
+      const startsWithQuery =
+        displayName.startsWith(query) || fileName.startsWith(query);
+
       // Si ce n'est pas le cas, vérifie si le nom contient la recherche
-      const containsQuery = displayName.includes(query) || fileName.includes(query);
-      
+      const containsQuery =
+        displayName.includes(query) || fileName.includes(query);
+
       return startsWithQuery || containsQuery;
     });
   }, [availableSounds, searchQuery, getDisplayName]);
 
   const getFilenameFromUrl = (url: string | undefined): string => {
-    if (!url) return '';
-    const parts = url.split('/');
+    if (!url) return "";
+    const parts = url.split("/");
     return parts[parts.length - 1];
   };
 
   return (
     <div className="sounds-container">
-      <h2 className="font-medium text-gray-900 dark:text-white mb-4">Available Sounds</h2>
+      <h2 className="font-medium text-gray-900 dark:text-white mb-4">
+        Available Sounds
+      </h2>
 
       {/* Search Bar */}
       <div className="relative mb-4">
@@ -76,19 +80,38 @@ export const SoundList: React.FC<SoundListProps> = ({
                 ✅ Sélection actuelle
               </p>
               <p className="text-xs text-green-600 dark:text-green-400">
-                {getFilenameFromUrl(selectedSound) ?
-                  getDisplayName(getFilenameFromUrl(selectedSound)) :
-                  'Custom URL'}
+                {getFilenameFromUrl(selectedSound)
+                  ? getDisplayName(getFilenameFromUrl(selectedSound))
+                  : "Custom URL"}
               </p>
             </div>
             <div className="flex items-center space-x-2">
               {getFilenameFromUrl(selectedSound) && (
                 <button
-                  onClick={() => onPlaySound(getFilenameFromUrl(selectedSound))}
-                  className="p-1 text-green-600 dark:text-green-400 hover:bg-green-100 dark:hover:bg-green-800/30 rounded transition-colors"
-                  title="Aperçu du son sélectionné"
+                  onClick={() => {
+                    const filename = getFilenameFromUrl(selectedSound);
+                    if (playingSound === filename) {
+                      onStopSound();
+                    } else {
+                      onPlaySound(filename);
+                    }
+                  }}
+                  className={`p-1 rounded transition-colors ${
+                    playingSound === getFilenameFromUrl(selectedSound)
+                      ? "text-orange-600 dark:text-orange-400 hover:bg-orange-100 dark:hover:bg-orange-800/30"
+                      : "text-green-600 dark:text-green-400 hover:bg-green-100 dark:hover:bg-green-800/30"
+                  }`}
+                  title={
+                    playingSound === getFilenameFromUrl(selectedSound)
+                      ? "Stop sound"
+                      : "Play sound preview"
+                  }
                 >
-                  <Play className="h-4 w-4" />
+                  {playingSound === getFilenameFromUrl(selectedSound) ? (
+                    <Pause className="h-4 w-4" />
+                  ) : (
+                    <Play className="h-4 w-4" />
+                  )}
                 </button>
               )}
               <button
@@ -111,19 +134,25 @@ export const SoundList: React.FC<SoundListProps> = ({
               key={soundFile}
               className={`flex items-center space-x-3 p-3 rounded-lg border transition-all ${
                 selectedSound === `${repositoryUrl}/${soundFile}`
-                  ? 'border-green-500 bg-green-50 dark:bg-green-900/20'
-                  : 'border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-800 hover:border-gray-300 dark:hover:border-gray-500'
+                  ? "border-green-500 bg-green-50 dark:bg-green-900/20"
+                  : "border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-800 hover:border-gray-300 dark:hover:border-gray-500"
               }`}
             >
               {/* Play/Pause Button */}
               <button
-                onClick={() => playingSound === soundFile ? onStopSound() : onPlaySound(soundFile)}
-                className={`flex-shrink-0 p-2 rounded-full transition-colors ${
+                onClick={() => {
+                  if (playingSound === soundFile) {
+                    onStopSound();
+                  } else {
+                    onPlaySound(soundFile);
+                  }
+                }}
+                className={`flex-shrink-0 p-2 rounded-full transition-all duration-200 ${
                   playingSound === soundFile
-                    ? 'bg-orange-100 dark:bg-orange-900/20 text-orange-600 dark:text-orange-400 hover:bg-orange-200 dark:hover:bg-orange-900/30'
-                    : 'bg-blue-100 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400 hover:bg-blue-200 dark:hover:bg-blue-900/30'
+                    ? "bg-orange-100 dark:bg-orange-900/20 text-orange-600 dark:text-orange-400 hover:bg-orange-200 dark:hover:bg-orange-900/30 scale-110"
+                    : "bg-blue-100 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400 hover:bg-blue-200 dark:hover:bg-blue-900/30"
                 }`}
-                title={playingSound === soundFile ? 'Stop' : 'Aperçu'}
+                title={playingSound === soundFile ? "Stop sound" : "Play sound"}
               >
                 {playingSound === soundFile ? (
                   <Pause className="h-4 w-4" />
@@ -155,12 +184,18 @@ export const SoundList: React.FC<SoundListProps> = ({
                 disabled={selectedSound === `${repositoryUrl}/${soundFile}`}
                 className={`px-3 py-1 text-xs rounded transition-colors ${
                   selectedSound === `${repositoryUrl}/${soundFile}`
-                    ? 'bg-green-600 text-white cursor-default'
-                    : 'bg-blue-600 text-white hover:bg-blue-700'
+                    ? "bg-green-600 text-white cursor-default"
+                    : "bg-blue-600 text-white hover:bg-blue-700"
                 }`}
-                title={selectedSound === `${repositoryUrl}/${soundFile}` ? 'Currently selected' : 'Select this sound'}
+                title={
+                  selectedSound === `${repositoryUrl}/${soundFile}`
+                    ? "Currently selected"
+                    : "Select this sound"
+                }
               >
-                {selectedSound === `${repositoryUrl}/${soundFile}` ? 'Selected' : 'Select'}
+                {selectedSound === `${repositoryUrl}/${soundFile}`
+                  ? "Selected"
+                  : "Select"}
               </button>
             </div>
           ))}
