@@ -38,6 +38,9 @@ export const AdminPanel: React.FC = () => {
   const [editingPasswordUserId, setEditingPasswordUserId] = useState<string | null>(null);
   const [newPassword, setNewPassword] = useState('');
   const [isUpdatingPassword, setIsUpdatingPassword] = useState(false);
+  const [editingEmailUserId, setEditingEmailUserId] = useState<string | null>(null);
+  const [newEmail, setNewEmail] = useState('');
+  const [isUpdatingEmail, setIsUpdatingEmail] = useState(false);
 
   // Redirect if not admin
   useEffect(() => {
@@ -233,6 +236,43 @@ export const AdminPanel: React.FC = () => {
       setError(error.message || 'Failed to update password');
     } finally {
       setIsUpdatingPassword(false);
+    }
+  };
+
+  const handleEmailChange = async (e: React.FormEvent, userId: string) => {
+    e.preventDefault();
+    setError('');
+    setSuccess('');
+    setIsUpdatingEmail(true);
+
+    try {
+      // Validate new email
+      if (!newEmail.trim()) {
+        throw new Error('Email is required');
+      }
+
+      // Update email in Supabase Auth via Edge Function
+      const response = await fetch('https://edheaoeaitqehfbdzcky.supabase.co/functions/v1/update-email', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_ANON_KEY}`
+        },
+        body: JSON.stringify({ userId, newEmail })
+      });
+
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || 'Failed to update email');
+
+      setSuccess('Email updated successfully');
+      setNewEmail('');
+      setEditingEmailUserId(null);
+      await loadUsers();
+    } catch (error: any) {
+      console.error('Error updating email:', error);
+      setError(error.message || 'Failed to update email');
+    } finally {
+      setIsUpdatingEmail(false);
     }
   };
 
@@ -455,7 +495,7 @@ export const AdminPanel: React.FC = () => {
                         {/* Supprimer */}
                         <button
                           onClick={() => handleDeleteUser(user.id)}
-                          className="p-1.5 text-red-500 hover:text-white hover:bg-red-500 dark:text-red-400 dark:hover:text-white dark:hover:bg-red-600 rounded-md transition-all duration-200 hover:scale-105 focus:outline-none focus:ring-2 focus:ring-red-300"
+                          className="p-1.5 text-red-500 hover:text-white hover:bg-red-500 dark:text-red-400 dark:hover:text-white dark:hover:bg-red-600 rounded-md transition-all duration-200 hover:scale-105 focus:outline-none focus:ring-2 focus:ring-red-300 flex items-center justify-center"
                           title="Supprimer l'utilisateur"
                         >
                           {/* Trash icon */}
@@ -481,16 +521,39 @@ export const AdminPanel: React.FC = () => {
                         {/* Modifier mot de passe */}
                         <button
                           onClick={() => {
-                            setEditingPasswordUserId(user.id);
-                            setNewPassword('');
+                            if (editingPasswordUserId === user.id) {
+                              setEditingPasswordUserId(null);
+                            } else {
+                              setEditingPasswordUserId(user.id);
+                              setNewPassword('');
+                            }
                           }}
-                          className="p-1.5 text-blue-500 hover:text-white hover:bg-blue-500 dark:text-blue-400 dark:hover:text-white dark:hover:bg-blue-600 rounded-md transition-all duration-200 hover:scale-105 focus:outline-none focus:ring-2 focus:ring-blue-300"
+                          className="p-1.5 text-blue-500 hover:text-white hover:bg-blue-500 dark:text-blue-400 dark:hover:text-white dark:hover:bg-blue-600 rounded-md transition-all duration-200 hover:scale-105 focus:outline-none focus:ring-2 focus:ring-blue-300 flex items-center justify-center"
                           title="Modifier le mot de passe"
                         >
-                          {/* Pencil icon */}
-                          <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                            <path d="M12 20h9"/>
-                            <path d="M16.5 3.5a2.121 2.121 0 1 1 3 3L7 19.5 3 21l1.5-4L16.5 3.5z"/>
+                          <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                            <rect width="18" height="11" x="3" y="11" rx="2" ry="2"/>
+                            <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+                          </svg>
+                        </button>
+
+                        {/* Modifier l'email */}
+                        <button
+                          onClick={() => {
+                            if (editingEmailUserId === user.id) {
+                              setEditingEmailUserId(null);
+                            } else {
+                              setEditingEmailUserId(user.id);
+                              setNewEmail('');
+                            }
+                          }}
+                          className="p-1.5 text-yellow-500 hover:text-white hover:bg-yellow-500 dark:text-yellow-400 dark:hover:text-white dark:hover:bg-yellow-600 rounded-md transition-all duration-200 hover:scale-105 focus:outline-none focus:ring-2 focus:ring-yellow-300 flex items-center justify-center"
+                          title="Modifier l'email"
+                        >
+                          {/* Envelope icon */}
+                          <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                            <rect x="2" y="4" width="20" height="16" rx="2" />
+                            <path d="M22 6 12 13 2 6" />
                           </svg>
                         </button>
                       </div>
@@ -536,9 +599,48 @@ export const AdminPanel: React.FC = () => {
                         </div>
                       </form>
                     )}
+
+                    {editingEmailUserId === user.id && (
+                      <form
+                        onSubmit={e => handleEmailChange(e, user.id)}
+                        className="flex items-center justify-between px-3 pb-3"
+                      >
+                        <div className="flex items-center space-x-2 flex-1">
+                          <label className="text-sm font-medium text-gray-700 dark:text-gray-300 whitespace-nowrap">
+                            New email:
+                          </label>
+                          <input
+                            type="email"
+                            value={newEmail}
+                            onChange={e => setNewEmail(e.target.value)}
+                            placeholder="Enter new email"
+                            className="flex-1 px-3 py-2 rounded-md border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-sm text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-yellow-500 focus:border-transparent"
+                            required
+                            disabled={isUpdatingEmail}
+                            autoFocus
+                          />
+                        </div>
+                        <div className="flex items-center space-x-2 ml-3">
+                          <button
+                            type="submit"
+                            className="px-3 py-2 bg-yellow-600 hover:bg-yellow-700 text-white rounded-md text-sm font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-yellow-500 disabled:opacity-50 disabled:cursor-not-allowed"
+                            disabled={isUpdatingEmail}
+                          >
+                            {isUpdatingEmail ? 'Saving...' : 'Save'}
+                          </button>
+                          <button
+                            type="button"
+                            className="px-3 py-2 bg-gray-500 hover:bg-gray-600 text-white rounded-md text-sm font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-gray-400 disabled:opacity-50 disabled:cursor-not-allowed"
+                            onClick={() => setEditingEmailUserId(null)}
+                            disabled={isUpdatingEmail}
+                          >
+                            Cancel
+                          </button>
+                        </div>
+                      </form>
+                    )}
                   </div>
                 ))}
-
                 
                 {users.length === 0 && (
                   <div className="text-center py-8">
