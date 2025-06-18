@@ -987,7 +987,7 @@ export const GameEngine: React.FC<GameEngineProps> = ({
             {!showInventory && (
               <button
                 onClick={() => setShowInventory(true)}
-                className="absolute bottom-8 right-8 z-50 bg-gray-800 hover:bg-gray-700 text-white rounded-full shadow-lg p-4 flex items-center justify-center transition-colors border border-gray-700"
+                className="absolute bottom-2 right-2 z-50 bg-gray-800 hover:bg-gray-700 text-white rounded-full shadow-lg p-4 flex items-center justify-center transition-colors border border-gray-700"
                 title="Ouvrir l'inventaire"
               >
                 <Package className="h-6 w-6" />
