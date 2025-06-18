@@ -60,7 +60,7 @@ export interface InteractiveObject {
     dialogText?: string;
     collectibleId?: string;
     requiredItems?: string[];
-    actionType: 'message' | 'collect' | 'scene_change' | 'dialog' | 'password' | 'use_item' | 'sequence' | 'switch' | string;
+    actionType: 'message' | 'collect' | 'scene_change' | 'dialog' | 'password' | 'use_item' | 'sequence' | 'switch' | 'inspect' | string;
 
     // Password action properties
     password?: string;
@@ -94,6 +94,11 @@ export interface InteractiveObject {
       objectId: string;
       action: 'show' | 'hide' | 'enable' | 'disable';
     }>;
+
+    // Inspect action properties
+    inspectTitle?: string;
+    inspectDescription?: string;
+    inspectImage?: string;
 
     // Sound properties
     clickSound?: string;

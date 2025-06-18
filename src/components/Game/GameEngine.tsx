@@ -583,6 +583,11 @@ export const GameEngine: React.FC<GameEngineProps> = ({
           actionSucceeded = true;
           break;
 
+        case "inspect":
+          setPopupObject(obj);
+          actionSucceeded = true;
+          break;
+
         default:
           setDialog({
             title: obj.properties.name,
@@ -1148,15 +1153,21 @@ export const GameEngine: React.FC<GameEngineProps> = ({
                   >
                     <X className="h-6 w-6" />
                   </button>
-                  <div className="p-8 overflow-auto h-full">
-                    <h2 className="text-2xl font-bold mb-4">
+                  <div className="p-8 overflow-auto h-full flex flex-col items-center justify-center">
+                    <h2 className="text-3xl font-bold mb-8 text-center text-gray-900 dark:text-white">
                       {popupObject.properties.name}
                     </h2>
-                    {popupObject.properties.sprite ? (
+                    {popupObject.properties.actionType === "inspect" && popupObject.properties.inspectImage ? (
+                      <img
+                        src={popupObject.properties.inspectImage}
+                        alt={popupObject.properties.name}
+                        className="max-w-[80vw] max-h-[70vh] object-contain"
+                      />
+                    ) : popupObject.properties.sprite ? (
                       <img
                         src={popupObject.properties.sprite}
                         alt={popupObject.properties.name}
-                        className="max-w-[60vw] max-h-[60vh] mx-auto block object-contain mb-4"
+                        className="max-w-[60vw] max-h-[60vh] mx-auto block object-contain"
                         style={{
                           transform: popupObject.properties.spriteScale
                             ? `scale(${popupObject.properties.spriteScale})`
@@ -1165,15 +1176,10 @@ export const GameEngine: React.FC<GameEngineProps> = ({
                         }}
                       />
                     ) : (
-                      <div className="text-center py-8">
+                      <div className="text-center py-8 text-gray-500">
                         Aucune image disponible
                       </div>
                     )}
-                    <p className="text-gray-700 dark:text-gray-300">
-                      {/* You can add more details about the object here */}
-                      {popupObject.properties.dialogText ||
-                        "Contenu de l'objet en popup."}
-                    </p>
                   </div>
                 </div>
               </div>
