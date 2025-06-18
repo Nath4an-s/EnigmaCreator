@@ -55,6 +55,7 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
   });
   const gameContainerRef = useRef<HTMLDivElement>(null);
   const [selectedItem, setSelectedItem] = useState<InventoryItem | null>(null);
+  const [popupObject, setPopupObject] = useState<InteractiveObject | null>(null);
 
   const currentScene = game.scenes.find(s => s.id === currentSceneId);
   
@@ -342,6 +343,10 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
   }, [getSequenceProgress, updateSequenceProgress, addClickedObject, resetSequence, applyObjectEffects, currentScene, playSound, executeSecondaryAction]);
 
   const handleObjectClick = useCallback((obj: InteractiveObject) => {
+    if (obj.properties.popupFullscreen) {
+      setPopupObject(obj);
+      return;
+    }
 
     if (obj.properties.clickSound) {
       playSound(obj.properties.clickSound);
@@ -934,6 +939,41 @@ export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
                 onUseItem={(itemId) => handleUseItem(itemId, useItemDialog.object)}
                 onCancel={() => setUseItemDialog(null)}
               />
+            )}
+
+            {/* Popup Object Fullscreen Display */}
+            {popupObject && (
+              <div className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
+                <div className="bg-white dark:bg-gray-800 rounded-lg shadow-xl w-full h-full relative">
+                  <button
+                    onClick={() => setPopupObject(null)}
+                    className="absolute top-4 right-4 p-2 text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white"
+                    title="Fermer"
+                  >
+                    <X className="h-6 w-6" />
+                  </button>
+                  <div className="p-8 overflow-auto h-full">
+                    <h2 className="text-2xl font-bold mb-4">{popupObject.properties.name}</h2>
+                    {popupObject.properties.sprite ? (
+                      <img
+                        src={popupObject.properties.sprite}
+                        alt={popupObject.properties.name}
+                        className="w-full h-auto object-contain mb-4"
+                        style={{
+                          transform: popupObject.properties.spriteScale ? `scale(${popupObject.properties.spriteScale})` : undefined,
+                          transformOrigin: 'center'
+                        }}
+                      />
+                    ) : (
+                      <div className="text-center py-8">Aucune image disponible</div>
+                    )}
+                    <p className="text-gray-700 dark:text-gray-300">
+                      {/* You can add more details about the object here */}
+                      {popupObject.properties.dialogText || "Contenu de l'objet en popup."}
+                    </p>
+                  </div>
+                </div>
+              </div>
             )}
           </div>
         </div>
