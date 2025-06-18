@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import {
   Puzzle,
@@ -16,7 +16,7 @@ import {
 import { useAuthStore } from "../../stores/authStore";
 import { useGameStore } from "../../stores/gameStore";
 import { useTheme } from "../../hooks/useTheme";
-import { AccountSettingsDialog } from "./AccountSettingsDialog";
+import loutreImage from "../../loutre.png";
 
 export const Header: React.FC = () => {
   const {
@@ -32,7 +32,6 @@ export const Header: React.FC = () => {
   const { isDark, toggleTheme } = useTheme();
   const navigate = useNavigate();
   const location = useLocation();
-  const [showAccountDialog, setShowAccountDialog] = useState(false);
 
   const handleLogout = async () => {
     await logout();
@@ -58,7 +57,7 @@ export const Header: React.FC = () => {
           <Link to="/" className="flex items-center space-x-2 group">
             <div className="flex items-center justify-center w-10 h-10">
               <img
-                src="/src/loutre.png"
+                src={loutreImage}
                 alt="Loutre Logo"
                 className="w-full h-full object-cover rounded-lg"
                 style={{ display: "block" }}
@@ -157,10 +156,14 @@ export const Header: React.FC = () => {
 
             {/* User menu */}
             {isAuthenticated ? (
-              <div className="flex items-center space-x-3 relative">
-                <div className="flex items-center space-x-2 cursor-pointer group" onClick={() => setShowAccountDialog(true)}>
+              <div className="flex items-center space-x-3">
+                <div className="flex items-center space-x-2">
                   <div
-                    className={`p-2 rounded-full ${profile?.role === "admin" ? "bg-red-600" : "bg-primary-600"}`}
+                    className={`p-2 rounded-full ${
+                      profile?.role === "admin"
+                        ? "bg-red-600"
+                        : "bg-primary-600"
+                    }`}
                   >
                     {profile?.role === "admin" ? (
                       <Shield className="h-4 w-4 text-white" />
@@ -173,7 +176,11 @@ export const Header: React.FC = () => {
                       {profile?.username || user?.email}
                     </span>
                     <span
-                      className={`text-xs ${profile?.role === "admin" ? "text-red-600 dark:text-red-400" : "text-gray-500 dark:text-gray-400"}`}
+                      className={`text-xs ${
+                        profile?.role === "admin"
+                          ? "text-red-600 dark:text-red-400"
+                          : "text-gray-500 dark:text-gray-400"
+                      }`}
                     >
                       {profile?.role}
                     </span>
@@ -186,7 +193,6 @@ export const Header: React.FC = () => {
                 >
                   <LogOut className="h-5 w-5" />
                 </button>
-                <AccountSettingsDialog isOpen={showAccountDialog} onClose={() => setShowAccountDialog(false)} />
               </div>
             ) : (
               <div className="flex items-center space-x-2">
