@@ -329,7 +329,7 @@ export const Dashboard: React.FC = () => {
           <div className="flex flex-row items-center gap-4 mb-6">
             <input
               type="text"
-              placeholder="Search games by title..."
+              placeholder="Rechercher un jeu..."
               value={searchTerm}
               onChange={e => setSearchTerm(e.target.value)}
               className="flex-1 h-12 px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
@@ -339,9 +339,9 @@ export const Dashboard: React.FC = () => {
               onChange={e => setPublishFilter(e.target.value as any)}
               className="w-48 h-12 px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
             >
-              <option value="all">All</option>
-              <option value="published">Published</option>
-              <option value="unpublished">Unpublished</option>
+              <option value="all">Tous les jeux</option>
+              <option value="published">Publiés</option>
+              <option value="unpublished">Non publiés</option>
             </select>
           </div>
 
@@ -553,7 +553,7 @@ export const Dashboard: React.FC = () => {
                 onClick={() => setPublishConfirmation(null)}
                 className="px-4 py-2 text-gray-600 dark:text-gray-300 hover:text-gray-800 dark:hover:text-white transition-colors"
               >
-                Cancel
+                Annuler
               </button>
             </div>
           </div>

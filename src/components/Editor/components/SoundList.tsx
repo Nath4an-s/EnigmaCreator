@@ -86,7 +86,7 @@ export const SoundList: React.FC<SoundListProps> = ({
                 <button
                   onClick={() => onPlaySound(getFilenameFromUrl(selectedSound))}
                   className="p-1 text-green-600 dark:text-green-400 hover:bg-green-100 dark:hover:bg-green-800/30 rounded transition-colors"
-                  title="Preview selected sound"
+                  title="Aperçu du son sélectionné"
                 >
                   <Play className="h-4 w-4" />
                 </button>
@@ -123,7 +123,7 @@ export const SoundList: React.FC<SoundListProps> = ({
                     ? 'bg-orange-100 dark:bg-orange-900/20 text-orange-600 dark:text-orange-400 hover:bg-orange-200 dark:hover:bg-orange-900/30'
                     : 'bg-blue-100 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400 hover:bg-blue-200 dark:hover:bg-blue-900/30'
                 }`}
-                title={playingSound === soundFile ? 'Stop' : 'Preview'}
+                title={playingSound === soundFile ? 'Stop' : 'Aperçu'}
               >
                 {playingSound === soundFile ? (
                   <Pause className="h-4 w-4" />

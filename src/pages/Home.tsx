@@ -156,14 +156,6 @@ export const Home: React.FC = () => {
                   <span className="flex-shrink-0 w-2 h-2 bg-purple-500 rounded-full mt-2 mr-3"></span>
                   Défis d'activation de commutateurs multi-zones
                 </li>
-                <li className="flex items-start">
-                  <span className="flex-shrink-0 w-2 h-2 bg-red-500 rounded-full mt-2 mr-3"></span>
-                  Systèmes économiques avec argent et magasins
-                </li>
-                <li className="flex items-start">
-                  <span className="flex-shrink-0 w-2 h-2 bg-indigo-500 rounded-full mt-2 mr-3"></span>
-                  Cons&eacute;quences d'&eacute;chec et syst&egrave;mes de vie
-                </li>
               </ul>
             </div>
             
@@ -172,7 +164,7 @@ export const Home: React.FC = () => {
                 <div className="bg-white dark:bg-gray-800 p-4 rounded-lg shadow-sm">
                   <div className="flex items-center mb-2">
                     <Lock className="h-5 w-5 text-blue-500 mr-2" />
-                    <span className="font-semibold">Navigation entre les sc&egrave;nes</span>
+                    <span className="font-semibold text-gray-900 dark:text-white">Navigation entre les sc&egrave;nes</span>
                   </div>
                   <p className="text-sm text-gray-600 dark:text-gray-300">
                     Connectez des sc&egrave;nes avec des fl&egrave;ches cliquables et des transitions conditionnelles
@@ -181,7 +173,7 @@ export const Home: React.FC = () => {
                 <div className="bg-white dark:bg-gray-800 p-4 rounded-lg shadow-sm">
                   <div className="flex items-center mb-2">
                     <FileText className="h-5 w-5 text-green-500 mr-2" />
-                    <span className="font-semibold">R&eacute;cits enrichis</span>
+                    <span className="font-semibold text-gray-900 dark:text-white">R&eacute;cits enrichis</span>
                   </div>
                   <p className="text-sm text-gray-600 dark:text-gray-300">
                     Créez des récits immersifs avec des bulles de texte et des choix de dialogue
@@ -190,7 +182,7 @@ export const Home: React.FC = () => {
                 <div className="bg-white dark:bg-gray-800 p-4 rounded-lg shadow-sm">
                   <div className="flex items-center mb-2">
                     <Zap className="h-5 w-5 text-orange-500 mr-2" />
-                    <span className="font-semibold">Real-time Testing</span>
+                    <span className="font-semibold text-gray-900 dark:text-white">Tests en temps r&eacute;el</span>
                   </div>
                   <p className="text-sm text-gray-600 dark:text-gray-300">
                     Testez votre jeu en direct &agrave; mesure que vous le construisez
