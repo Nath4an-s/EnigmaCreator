@@ -762,9 +762,9 @@ export const GameEngine: React.FC<GameEngineProps> = ({
 
   if (!currentScene) {
     return (
-      <div className="min-h-screen bg-gray-900 flex items-center justify-center">
+      <div className="min-h-screen bg-gray-50 dark:bg-gray-900 flex items-center justify-center">
         <div className="text-center">
-          <p className="text-white text-xl mb-4">Le jeu n'a pas de scènes!</p>
+          <p className="text-gray-900 dark:text-white text-xl mb-4">Le jeu n'a pas de scènes!</p>
           <button
             onClick={handleExit}
             className="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors"
@@ -777,18 +777,18 @@ export const GameEngine: React.FC<GameEngineProps> = ({
   }
 
   return (
-    <div className="min-h-screen bg-gray-900 flex flex-col">
-      <div className="bg-gray-800 border-b border-gray-700 p-4 relative z-50">
+    <div className="min-h-screen bg-gray-50 dark:bg-gray-900 flex flex-col">
+      <div className="bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 p-4 relative z-50">
         <div className="flex items-center justify-between">
           <div className="flex items-center space-x-4">
             <button
               onClick={handleExit}
-              className="p-2 text-gray-400 hover:text-white transition-colors"
+              className="p-2 text-gray-400 hover:text-gray-900 dark:hover:text-white transition-colors"
               title="Quitter le jeu"
             >
               <ArrowLeft className="h-5 w-5" />
             </button>
-            <h1 className="text-xl font-bold text-white">{game.title}</h1>
+            <h1 className="text-xl font-bold text-gray-900 dark:text-white">{game.title}</h1>
           </div>
           <div className="flex items-center space-x-4">
             <div className="flex items-center space-x-2">
