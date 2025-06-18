@@ -14,12 +14,12 @@ import {
   ArrowUp,
   ArrowDown,
   Save,
-  MousePointer,
 } from "lucide-react";
 import { useGameStore } from "../stores/gameStore";
 import { useAuthStore } from "../stores/authStore";
 import { SceneEditor } from "../components/Editor/SceneEditor";
 import { EditorHeader } from "../components/Editor/components/EditorHeader";
+import { DeleteConfirmationDialog } from "../components/Editor/components/DeleteConfirmationDialog";
 import { supabase } from "../lib/supabase";
 
 export const Editor: React.FC = () => {
@@ -71,6 +71,10 @@ export const Editor: React.FC = () => {
   const [settingsPanelHeight, setSettingsPanelHeight] = useState(0);
   const [expandedScenes, setExpandedScenes] = useState<Set<string>>(new Set());
   const [selectedObjectId, setSelectedObjectId] = useState<string | null>(null);
+  const [objectToDelete, setObjectToDelete] = useState<{
+    id: string;
+    name: string;
+  } | null>(null);
 
   useEffect(() => {
     const loadGameData = async () => {
@@ -311,20 +315,40 @@ export const Editor: React.FC = () => {
       setCurrentScene(scene);
     }
     setSelectedObjectId(objectId);
+    // Automatically switch to select mode when selecting an object
+    setSelectedTool("select");
   };
 
-  const handleObjectDelete = async (objectId: string) => {
+  const handleObjectDeleteRequest = (objectId: string) => {
+    // Find the object to get its name
+    const obj = currentScene?.interactiveObjects.find((o) => o.id === objectId);
+    if (obj) {
+      setObjectToDelete({
+        id: objectId,
+        name: obj.properties.name,
+      });
+    }
+  };
+
+  const handleObjectDeleteConfirm = async () => {
+    if (!objectToDelete) return;
+
     try {
-      const success = await deleteInteractiveObject(objectId);
+      const success = await deleteInteractiveObject(objectToDelete.id);
       if (success) {
         setSelectedObjectId(null);
+        setObjectToDelete(null);
       } else {
         setLocalError("Failed to delete object. Please try again.");
       }
-    } catch (err) {
+    } catch (error) {
       setLocalError("An error occurred while deleting the object.");
-      console.error("Error deleting object:", err);
+      console.error("Error deleting object:", error);
     }
+  };
+
+  const handleObjectDeleteCancel = () => {
+    setObjectToDelete(null);
   };
 
   useEffect(() => {
@@ -647,21 +671,7 @@ export const Editor: React.FC = () => {
                                         <button
                                           onClick={(e) => {
                                             e.stopPropagation();
-                                            handleObjectSelect(
-                                              obj.id,
-                                              scene.id,
-                                            );
-                                          }}
-                                          className="p-1 text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300"
-                                          title="Select object"
-                                          tabIndex={-1}
-                                        >
-                                          <MousePointer className="h-3 w-3" />
-                                        </button>
-                                        <button
-                                          onClick={(e) => {
-                                            e.stopPropagation();
-                                            handleObjectDelete(obj.id);
+                                            handleObjectDeleteRequest(obj.id);
                                           }}
                                           className="p-1 text-red-600 hover:text-red-800 dark:text-red-400 dark:hover:text-red-300"
                                           title="Delete object"
@@ -764,6 +774,7 @@ export const Editor: React.FC = () => {
               onShowCreateScene={() => setShowCreateSceneModal(true)}
               isCreatingScene={isCreatingScene}
               onObjectSelect={setSelectedObjectId}
+              onObjectDeleteRequest={handleObjectDeleteRequest}
             />
           ) : (
             <div className="flex-1 flex items-center justify-center">
@@ -1142,6 +1153,14 @@ export const Editor: React.FC = () => {
           </div>
         </div>
       )}
+
+      {/* Delete Confirmation Dialog */}
+      <DeleteConfirmationDialog
+        isOpen={!!objectToDelete}
+        objectName={objectToDelete?.name}
+        onConfirm={handleObjectDeleteConfirm}
+        onCancel={handleObjectDeleteCancel}
+      />
     </div>
   );
 };
