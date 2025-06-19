@@ -855,13 +855,12 @@ export const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({
                     type="checkbox"
                     id="deleteWhenComplete"
                     checked={localProperties?.deleteWhenComplete || false}
-                    onChange={(e) =>
-                      handlePropertyChange(
-                        "deleteWhenComplete",
-                        e.target.checked,
-                      )
-                    }
-                    onBlur={handleBlur}
+                    onChange={async (e) => {
+                      const newValue = e.target.checked;
+                      handlePropertyChange("deleteWhenComplete", newValue);
+                      // Sauvegarde immédiate pour cette propriété critique
+                      await updatePropertyImmediately("deleteWhenComplete", newValue);
+                    }}
                     className="h-4 w-4 text-primary-600 focus:ring-primary-500 border-gray-300 rounded"
                   />
                   <label
