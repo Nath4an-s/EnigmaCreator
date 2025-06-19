@@ -478,7 +478,7 @@ export const AdminPanel: React.FC = () => {
                               : 'bg-gray-100 text-gray-800 dark:bg-gray-800/30 dark:text-gray-400'
                           }`}
                         >
-                          {user.role}
+                          {user.role === 'creator' ? 'créateur' : user.role === 'admin' ? 'administrateur' : 'joueur'}
                         </span>
 
                         {/* Sélecteur de rôle */}
