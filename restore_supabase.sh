@@ -65,3 +65,21 @@ print_status "Restoring data..."
 psql "$DB_CONN" -f "$DUMP_DIR/data.sql"
 
 print_status "Restore process completed!"
+
+# Deploy all Edge Functions
+FUNCTIONS_DIR="./supabase/functions"
+if [ -d "$FUNCTIONS_DIR" ]; then
+  print_status "Deploying all Edge Functions..."
+  for fn_dir in "$FUNCTIONS_DIR"/*/; do
+    fn_name=$(basename "$fn_dir")
+    if [ -f "$fn_dir/index.ts" ] || [ -f "$fn_dir/index.js" ]; then
+      print_status "Deploying Edge Function: $fn_name"
+      supabase functions deploy "$fn_name"
+    else
+      print_warning "No index.ts or index.js found in $fn_dir, skipping."
+    fi
+  done
+  print_status "Edge Functions deployment completed!"
+else
+  print_warning "No Edge Functions directory found at $FUNCTIONS_DIR"
+fi
