@@ -1,15 +1,18 @@
 🚀 Guide d'Utilisation : Créez Votre Propre Point-and-Click
 
 Bienvenue dans l'éditeur de jeu ! Ce guide vous accompagnera pas à pas, de la création de votre compte jusqu'au test de votre première énigme.
+
 1. Démarrage
 
 Avant de pouvoir créer, vous devez suivre ces quelques étapes initiales :
 
-    Créez un compte sur la plateforme.
+    Demander la creation d'un compte a votre administrateur.
 
-    Connectez-vous avec vos identifiants.
+    Connectez-vous avec les identifiants données.
 
     Une fois connecté, vous arriverez sur votre Dashboard, qui listera tous vos projets.
+
+![Exemple de Dashboard](/img/dashboard.png)
 
 2. Créer Votre Premier Jeu et Votre Première Scène
 
@@ -21,9 +24,15 @@ C'est ici que l'aventure commence !
 
     Une fois le jeu créé, il est temps de créer votre première scène. Vous devrez charger une image de fond qui servira de décor pour cette scène.
 
+![Création d'un jeu](/img/new-game.png)
+![Ajout d'une image de fond](/img/background-upload.png)
+
 3. L'Éditeur de Scène : Le Cœur de la Création
 
-Vous êtes maintenant dans l'éditeur de scène. C'est ici que vous donnerez vie à votre jeu. L'interface se compose d'une zone centrale (votre scène) et d'un panneau de propriétés qui s'ouvrira à droite lorsque vous sélectionnerez un objet.
+Vous êtes maintenant dans l'éditeur de scène. C'est ici que vous donnerez vie à votre jeu. L'interface se compose d'une zone centrale (votre scène), des outils de creations d'objets (2) d'un panneau de propriétés (3) qui s'ouvrira à droite lorsque vous sélectionnerez un objet.
+
+![Éditeur de scène](/img/scene-editor.png)
+
 Outils de Création
 
 En haut de l'éditeur, vous trouverez une barre d'outils :
@@ -34,6 +43,9 @@ En haut de l'éditeur, vous trouverez une barre d'outils :
 
     Rectangle (⏹️ Rectangle) et Cercle (🔵 Circle) : Pour dessiner de nouvelles zones interactives sur votre scène.
 
+![Barre d'outils](/img/barre.png)
+
+
 Créer et Configurer un Objet Interactif
 
     Sélectionnez l'outil Rectangle ou Cercle.
@@ -41,6 +53,8 @@ Créer et Configurer un Objet Interactif
     Cliquez et dessinez une zone sur votre scène.
 
     Une fois la zone créée, le panneau "Propriétés de l'objet" s'ouvre. C'est ici que vous définissez son comportement.
+
+![Propriétés de l'objet](/img/prop.png)
 
 Dans la section Action Type, choisissez ce que l'objet doit faire lorsqu'on clique dessus :
 
@@ -60,6 +74,8 @@ Dans la section Action Type, choisissez ce que l'objet doit faire lorsqu'on cliq
 
     Switch : Agit comme un interrupteur qui peut être activé ou désactivé, et dont l'état peut être utilisé comme condition pour d'autres objets.
 
+![Differentes actions](/img/action.png)
+
     💡 Astuce : La case Supprimer l'objet lorsque l'action est complétée
     Cochez cette option pour faire disparaître un objet après que son action a été réussie. C'est très utile pour les actions à usage unique. Par exemple, une fois qu'un coffre est ouvert avec un mot de passe, il est inutile de pouvoir cliquer à nouveau dessus pour entrer le mot de passe.
 
@@ -74,6 +90,8 @@ Ne vous contentez pas d'une zone de couleur ! Vous pouvez assigner une image à 
 
     Sprite Scale : Ajustez la taille de l'image du sprite pour qu'elle corresponde parfaitement à votre scène.
 
+![Sprite](/img/sprite.png)
+
 🔊 Réglages Sonores (Sound Settings)
 
 Ajoutez une dimension sonore à votre jeu :
@@ -83,6 +101,8 @@ Ajoutez une dimension sonore à votre jeu :
     Success Sound / Error Sound : Pour les actions comme les mots de passe ou les séquences, vous pouvez définir des sons spécifiques pour la réussite ou l'échec.
 
     Collect Sound : Un son satisfaisant lorsque le joueur ramasse un objet.
+
+![Sound](/img/sound.png)
 
 ⚙️ Réglages Avancés (Advanced Settings)
 
