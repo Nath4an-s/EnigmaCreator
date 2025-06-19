@@ -70,108 +70,110 @@ export const CanvasArea: React.FC<CanvasAreaProps> = ({
   };
 
   return (
-    <div className="flex-1 overflow-auto bg-gray-100 dark:bg-gray-900 p-4 relative flex items-center justify-center">
-      <div
-        ref={canvasRef}
-        className="relative bg-gray-300 dark:bg-gray-800 rounded-lg shadow-lg overflow-hidden"
-        style={{
-          width: currentScene.width,
-          height: currentScene.height,
-          cursor: getCanvasCursor(),
-        }}
-        onMouseDown={onCanvasMouseDown}
-        onMouseUp={onCanvasMouseUp}
-        onMouseMove={onCanvasMouseMove}
-      >
-        {currentScene.backgroundImage && (
-          <img
-            src={currentScene.backgroundImage}
-            alt="background"
-            className="absolute inset-0 w-full h-full object-contain pointer-events-none select-none"
-            draggable={false}
-            style={{ zIndex: 0 }}
-          />
-        )}
+    <div className="flex-1 overflow-auto bg-gray-100 dark:bg-gray-900 p-4 relative">
+      <div className="min-w-fit min-h-fit flex justify-center items-start pt-8">
+        <div
+          ref={canvasRef}
+          className="relative bg-gray-300 dark:bg-gray-800 rounded-lg shadow-lg overflow-hidden"
+          style={{
+            width: currentScene.width,
+            height: currentScene.height,
+            cursor: getCanvasCursor(),
+          }}
+          onMouseDown={onCanvasMouseDown}
+          onMouseUp={onCanvasMouseUp}
+          onMouseMove={onCanvasMouseMove}
+        >
+          {currentScene.backgroundImage && (
+            <img
+              src={currentScene.backgroundImage}
+              alt="background"
+              className="absolute inset-0 w-full h-full object-contain pointer-events-none select-none"
+              draggable={false}
+              style={{ zIndex: 0 }}
+            />
+          )}
 
-        {/* Render Interactive Objects */}
-        {currentScene.interactiveObjects.map((obj: InteractiveObjectType) => {
-          const isDragged = draggedObject?.id === obj.id;
-          const isCurrentlyResizing =
-            isResizing && resizingObject?.id === obj.id;
+          {/* Render Interactive Objects */}
+          {currentScene.interactiveObjects.map((obj: InteractiveObjectType) => {
+            const isDragged = draggedObject?.id === obj.id;
+            const isCurrentlyResizing =
+              isResizing && resizingObject?.id === obj.id;
 
-          // Don't render the object normally if it's being resized (special handling)
-          if (isCurrentlyResizing && resizingObject) {
+            // Don't render the object normally if it's being resized (special handling)
+            if (isCurrentlyResizing && resizingObject) {
+              return (
+                <InteractiveObject
+                  key={obj.id}
+                  object={{
+                    ...obj,
+                    x: resizingObject.newX,
+                    y: resizingObject.newY,
+                    width: resizingObject.newWidth,
+                    height: resizingObject.newHeight,
+                  }}
+                  isSelected={selectedObject === obj.id}
+                  selectedTool={selectedTool}
+                  isDragged={false}
+                  isResizing={true}
+                  resizingData={{
+                    newX: resizingObject.newX,
+                    newY: resizingObject.newY,
+                    newWidth: resizingObject.newWidth,
+                    newHeight: resizingObject.newHeight,
+                  }}
+                  onMouseDown={onObjectMouseDown}
+                  onClick={onObjectClick}
+                  onResizeMouseDown={onResizeMouseDown}
+                />
+              );
+            }
+
             return (
               <InteractiveObject
                 key={obj.id}
-                object={{
-                  ...obj,
-                  x: resizingObject.newX,
-                  y: resizingObject.newY,
-                  width: resizingObject.newWidth,
-                  height: resizingObject.newHeight,
-                }}
+                object={obj}
                 isSelected={selectedObject === obj.id}
                 selectedTool={selectedTool}
-                isDragged={false}
-                isResizing={true}
-                resizingData={{
-                  newX: resizingObject.newX,
-                  newY: resizingObject.newY,
-                  newWidth: resizingObject.newWidth,
-                  newHeight: resizingObject.newHeight,
-                }}
+                isDragged={isDragged}
+                draggedPosition={isDragged ? draggedObject : undefined}
+                isResizing={false}
                 onMouseDown={onObjectMouseDown}
                 onClick={onObjectClick}
                 onResizeMouseDown={onResizeMouseDown}
               />
             );
-          }
+          })}
 
-          return (
-            <InteractiveObject
-              key={obj.id}
-              object={obj}
-              isSelected={selectedObject === obj.id}
-              selectedTool={selectedTool}
-              isDragged={isDragged}
-              draggedPosition={isDragged ? draggedObject : undefined}
-              isResizing={false}
-              onMouseDown={onObjectMouseDown}
-              onClick={onObjectClick}
-              onResizeMouseDown={onResizeMouseDown}
-            />
-          );
-        })}
+          {/* Drawing Preview */}
+          {isDrawing &&
+            selectedTool !== "select" &&
+            selectedTool !== "drag" &&
+            hasMoved && (
+              <div
+                className="absolute border-2 border-primary-500 bg-primary-100/50"
+                style={{
+                  left: Math.min(startPos.x, currentPos.x),
+                  top: Math.min(startPos.y, currentPos.y),
+                  width: Math.abs(currentPos.x - startPos.x),
+                  height: Math.abs(currentPos.y - startPos.y),
+                  borderRadius: selectedTool === "circle" ? "50%" : "0",
+                }}
+              />
+            )}
 
-        {/* Drawing Preview */}
-        {isDrawing &&
-          selectedTool !== "select" &&
-          selectedTool !== "drag" &&
-          hasMoved && (
-            <div
-              className="absolute border-2 border-primary-500 bg-primary-100/50"
-              style={{
-                left: Math.min(startPos.x, currentPos.x),
-                top: Math.min(startPos.y, currentPos.y),
-                width: Math.abs(currentPos.x - startPos.x),
-                height: Math.abs(currentPos.y - startPos.y),
-                borderRadius: selectedTool === "circle" ? "50%" : "0",
-              }}
-            />
-          )}
-
-        {/* Creating Object Loading State */}
-        {isCreatingObject && (
-          <div className="absolute inset-0 bg-black/10 flex items-center justify-center">
-            <div className="bg-white dark:bg-gray-800 p-4 rounded-lg shadow-lg">
-              <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-primary-500 mx-auto mb-2"></div>
-              <p className="text-sm text-gray-600 dark:text-gray-300">
-                Objet en cours de création...
-              </p>
+          {/* Creating Object Loading State */}
+          {isCreatingObject && (
+            <div className="absolute inset-0 bg-black/10 flex items-center justify-center">
+              <div className="bg-white dark:bg-gray-800 p-4 rounded-lg shadow-lg">
+                <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-primary-500 mx-auto mb-2"></div>
+                <p className="text-sm text-gray-600 dark:text-gray-300">
+                  Objet en cours de création...
+                </p>
+              </div>
             </div>
-          </div>
-        )}
+          )}
+        </div>
       </div>
     </div>
   );
