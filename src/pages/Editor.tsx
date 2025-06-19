@@ -722,12 +722,17 @@ export const Editor: React.FC = () => {
                                 ? "bg-primary-100 dark:bg-primary-900/20 text-primary-900 dark:text-primary-100"
                                 : "text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700"
                             }`}
-                            onClick={() => setCurrentScene(scene)}
+                            onClick={() => {
+                              setCurrentScene(scene);
+                              setSelectedObjectId(null);
+                            }}
                             tabIndex={0}
                             role="button"
                             onKeyDown={(e) => {
-                              if (e.key === "Enter" || e.key === " ")
+                              if (e.key === "Enter" || e.key === " ") {
                                 setCurrentScene(scene);
+                                setSelectedObjectId(null);
+                              }
                             }}
                           >
                             <div className="flex flex-col items-center mr-2">

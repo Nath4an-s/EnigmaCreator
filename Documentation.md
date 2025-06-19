@@ -482,3 +482,4 @@ Security Considerations
     Data Validation: Client and server-side validation
     XSS Prevention: Sanitized user inputs
     CSRF Protection: Built into Supabase
+
