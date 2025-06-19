@@ -183,13 +183,18 @@ export const useCanvasInteraction = (
       const mouseX = e.clientX - rect.left;
       const mouseY = e.clientY - rect.top;
 
+      const obj = currentScene.interactiveObjects.find(
+        (o) => o.id === state.draggedObject.id,
+      );
+      if (!obj) return;
+
       const newX = Math.max(
         0,
-        Math.min(mouseX - state.dragOffset.x, currentScene.width - 100),
+        Math.min(mouseX - state.dragOffset.x, currentScene.width - obj.width),
       );
       const newY = Math.max(
         0,
-        Math.min(mouseY - state.dragOffset.y, currentScene.height - 100),
+        Math.min(mouseY - state.dragOffset.y, currentScene.height - obj.height),
       );
 
       setState((prev) => ({
