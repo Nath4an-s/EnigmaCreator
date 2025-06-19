@@ -41,6 +41,26 @@ export const Games: React.FC = () => {
   const publishedGames = games.filter((game) => game.published);
   const displayError = error || localError;
 
+  const getGameThumbnail = (game: any) => {
+    // Check if game has scenes
+    if (game.scenes && game.scenes.length > 0) {
+      // Sort scenes by position to get the actual first scene
+      const sortedScenes = [...game.scenes].sort(
+        (a, b) => (a.position || 0) - (b.position || 0),
+      );
+
+      // Find the first scene with a valid background image
+      for (const scene of sortedScenes) {
+        if (scene.backgroundImage && scene.backgroundImage.trim() !== "") {
+          return scene.backgroundImage;
+        }
+      }
+    }
+
+    // Fallback to thumbnail if no valid scene background found
+    return game.thumbnail;
+  };
+
   const openGameModal = (game: any) => {
     setSelectedGame(game);
   };
@@ -121,9 +141,9 @@ export const Games: React.FC = () => {
               >
                 {/* Game Thumbnail */}
                 <div className="aspect-video bg-gradient-to-br from-primary-500 to-purple-600 relative overflow-hidden">
-                  {game.thumbnail ? (
+                  {getGameThumbnail(game) ? (
                     <img
-                      src={game.thumbnail}
+                      src={getGameThumbnail(game)}
                       alt={game.title}
                       className="w-full h-full object-cover"
                     />
@@ -223,9 +243,9 @@ export const Games: React.FC = () => {
               {/* Modal Header */}
               <div className="relative">
                 <div className="aspect-video bg-gradient-to-br from-primary-500 to-purple-600 relative overflow-hidden">
-                  {selectedGame.thumbnail ? (
+                  {getGameThumbnail(selectedGame) ? (
                     <img
-                      src={selectedGame.thumbnail}
+                      src={getGameThumbnail(selectedGame)}
                       alt={selectedGame.title}
                       className="w-full h-full object-cover"
                     />
