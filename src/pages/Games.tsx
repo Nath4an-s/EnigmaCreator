@@ -1,41 +1,62 @@
-import React, { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { Play, User, Calendar, Star, AlertCircle, RefreshCw } from 'lucide-react';
-import { useGameStore } from '../stores/gameStore';
-import { useAuthStore } from '../stores/authStore';
+import React, { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import {
+  Play,
+  User,
+  Calendar,
+  Star,
+  AlertCircle,
+  RefreshCw,
+  X,
+  Info,
+} from "lucide-react";
+import { useGameStore } from "../stores/gameStore";
+import { useAuthStore } from "../stores/authStore";
 
 export const Games: React.FC = () => {
-  const { games, loadPublishedGames, isLoading, error, clearError } = useGameStore();
+  const { games, loadPublishedGames, isLoading, error, clearError } =
+    useGameStore();
   const { refreshSession, isAuthenticated } = useAuthStore();
   const navigate = useNavigate();
-  const [localError, setLocalError] = useState('');
+  const [localError, setLocalError] = useState("");
+  const [selectedGame, setSelectedGame] = useState<any>(null);
 
   useEffect(() => {
     const loadData = async () => {
       clearError();
-      setLocalError('');
+      setLocalError("");
       await loadPublishedGames();
     };
-    
+
     loadData();
   }, [loadPublishedGames, clearError]);
 
   const handleRetry = async () => {
-    setLocalError('');
+    setLocalError("");
     clearError();
     await refreshSession();
     await loadPublishedGames();
   };
 
-  const publishedGames = games.filter(game => game.published);
+  const publishedGames = games.filter((game) => game.published);
   const displayError = error || localError;
+
+  const openGameModal = (game: any) => {
+    setSelectedGame(game);
+  };
+
+  const closeGameModal = () => {
+    setSelectedGame(null);
+  };
 
   if (isLoading) {
     return (
       <div className="min-h-screen bg-gray-50 dark:bg-gray-900 flex items-center justify-center">
         <div className="text-center">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-500 mx-auto mb-4"></div>
-          <p className="text-gray-600 dark:text-gray-300">Chargement des jeux...</p>
+          <p className="text-gray-600 dark:text-gray-300">
+            Chargement des jeux...
+          </p>
         </div>
       </div>
     );
@@ -50,7 +71,8 @@ export const Games: React.FC = () => {
             Découvrez d'incroyables jeux
           </h1>
           <p className="text-xl text-gray-600 dark:text-gray-300 max-w-2xl mx-auto">
-            Explorez une collection d'aventures point-and-click créatives créées par notre communauté
+            Explorez une collection d'aventures point-and-click créatives créées
+            par notre communauté
           </p>
         </div>
 
@@ -80,10 +102,11 @@ export const Games: React.FC = () => {
               Aucun jeu n'a été publié encore
             </h3>
             <p className="text-gray-600 dark:text-gray-300 mb-8">
-              Soyez le premier à créer et à publier une incroyable aventure en point-and-click !
+              Soyez le premier à créer et à publier une incroyable aventure en
+              point-and-click !
             </p>
             <button
-              onClick={() => navigate('/register')}
+              onClick={() => navigate("/register")}
               className="px-6 py-3 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors font-medium"
             >
               Commencer à créer
@@ -126,7 +149,8 @@ export const Games: React.FC = () => {
                     {game.title}
                   </h3>
                   <p className="text-gray-600 dark:text-gray-300 text-sm mb-4 line-clamp-2">
-                    {game.description || 'Une aventure point-and-click passionnante vous attend !'}
+                    {game.description ||
+                      "Une aventure point-and-click passionnante vous attend !"}
                   </p>
 
                   {/* Game Stats */}
@@ -134,11 +158,13 @@ export const Games: React.FC = () => {
                     <div className="flex items-center space-x-4">
                       <div className="flex items-center">
                         <User className="h-4 w-4 mr-1" />
-                        <span>{game.creator?.username || 'Anonyme'}</span>
+                        <span>{game.creator?.username || "Anonyme"}</span>
                       </div>
                       <div className="flex items-center">
                         <Calendar className="h-4 w-4 mr-1" />
-                        <span>{new Date(game.createdAt).toLocaleDateString()}</span>
+                        <span>
+                          {new Date(game.createdAt).toLocaleDateString()}
+                        </span>
                       </div>
                     </div>
                     <div className="flex items-center">
@@ -147,14 +173,22 @@ export const Games: React.FC = () => {
                     </div>
                   </div>
 
-                  {/* Play Button */}
-                  <button
-                    onClick={() => navigate(`/play/${game.id}`)}
-                    className="w-full flex items-center justify-center space-x-2 px-4 py-3 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors font-medium"
-                  >
-                    <Play className="h-4 w-4" />
-                    <span>Jouer au jeu</span>
-                  </button>
+                  {/* Action Buttons */}
+                  <div className="flex space-x-2">
+                    <button
+                      onClick={() => navigate(`/play/${game.id}`)}
+                      className="flex-1 flex items-center justify-center space-x-2 px-4 py-3 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors font-medium"
+                    >
+                      <Play className="h-4 w-4" />
+                      <span>Jouer</span>
+                    </button>
+                    <button
+                      onClick={() => openGameModal(game)}
+                      className="px-4 py-3 bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors"
+                    >
+                      <Info className="h-4 w-4" />
+                    </button>
+                  </div>
                 </div>
               </div>
             ))}
@@ -165,16 +199,108 @@ export const Games: React.FC = () => {
         {publishedGames.length > 0 && !isAuthenticated && (
           <div className="mt-16">
             <div className="bg-gradient-to-r from-primary-600 to-purple-700 rounded-2xl p-8 text-center text-white">
-              <h2 className="text-3xl font-bold mb-4">Prêt à créer le vôtre ?</h2>
+              <h2 className="text-3xl font-bold mb-4">
+                Prêt à créer le vôtre ?
+              </h2>
               <p className="text-primary-100 mb-6 text-lg">
-                Rejoignez notre communauté de créateurs et construisez des aventures incroyables en point-and-click
+                Rejoignez notre communauté de créateurs et construisez des
+                aventures incroyables en point-and-click
               </p>
               <button
-                onClick={() => navigate('/register')}
+                onClick={() => navigate("/register")}
                 className="px-8 py-3 bg-accent-500 text-white rounded-lg hover:bg-accent-600 transition-colors font-semibold"
               >
                 Commencer à créer gratuitement
               </button>
+            </div>
+          </div>
+        )}
+
+        {/* Game Details Modal */}
+        {selectedGame && (
+          <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
+            <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-2xl max-w-2xl w-full max-h-[90vh] overflow-hidden">
+              {/* Modal Header */}
+              <div className="relative">
+                <div className="aspect-video bg-gradient-to-br from-primary-500 to-purple-600 relative overflow-hidden">
+                  {selectedGame.thumbnail ? (
+                    <img
+                      src={selectedGame.thumbnail}
+                      alt={selectedGame.title}
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    <div className="w-full h-full flex items-center justify-center">
+                      <Play className="h-16 w-16 text-white/80" />
+                    </div>
+                  )}
+                  <div className="absolute inset-0 bg-black/20"></div>
+                </div>
+                <button
+                  onClick={closeGameModal}
+                  className="absolute top-4 right-4 p-2 bg-black/20 hover:bg-black/40 text-white rounded-full transition-colors"
+                >
+                  <X className="h-5 w-5" />
+                </button>
+              </div>
+
+              {/* Modal Content */}
+              <div className="p-6">
+                <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-3">
+                  {selectedGame.title}
+                </h2>
+
+                {/* Game Stats */}
+                <div className="flex items-center space-x-6 text-sm text-gray-500 dark:text-gray-400 mb-4">
+                  <div className="flex items-center">
+                    <User className="h-4 w-4 mr-2" />
+                    <span>{selectedGame.creator?.username || "Anonyme"}</span>
+                  </div>
+                  <div className="flex items-center">
+                    <Calendar className="h-4 w-4 mr-2" />
+                    <span>
+                      {new Date(selectedGame.createdAt).toLocaleDateString()}
+                    </span>
+                  </div>
+                  <div className="flex items-center">
+                    <Star className="h-4 w-4 text-accent-500 mr-2" />
+                    <span>Nouveau</span>
+                  </div>
+                </div>
+
+                {/* Game Description */}
+                <div className="mb-6">
+                  <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-2">
+                    Description
+                  </h3>
+                  <div className="max-h-40 overflow-y-auto">
+                    <p className="text-gray-600 dark:text-gray-300 leading-relaxed">
+                      {selectedGame.description ||
+                        "Une aventure point-and-click passionnante vous attend ! Explorez un monde mystérieux, résolvez des énigmes captivantes et découvrez une histoire unique créée avec passion par notre communauté de créateurs."}
+                    </p>
+                  </div>
+                </div>
+
+                {/* Action Buttons */}
+                <div className="flex space-x-3">
+                  <button
+                    onClick={() => {
+                      navigate(`/play/${selectedGame.id}`);
+                      closeGameModal();
+                    }}
+                    className="flex-1 flex items-center justify-center space-x-2 px-6 py-3 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors font-medium"
+                  >
+                    <Play className="h-5 w-5" />
+                    <span>Jouer au jeu</span>
+                  </button>
+                  <button
+                    onClick={closeGameModal}
+                    className="px-6 py-3 bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors font-medium"
+                  >
+                    Fermer
+                  </button>
+                </div>
+              </div>
             </div>
           </div>
         )}
