@@ -64,6 +64,8 @@ export const Editor: React.FC = () => {
   const [gameDescription, setGameDescription] = useState("");
   const [isDragging, setIsDragging] = useState(false);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [isDraggingEdit, setIsDraggingEdit] = useState(false);
+  const [selectedEditFile, setSelectedEditFile] = useState<File | null>(null);
   const [isSettingsExpanded, setIsSettingsExpanded] = useState(false);
   const [isSceneListCollapsed, setIsSceneListCollapsed] = useState(false);
   const [selectedTool, setSelectedTool] = useState<
@@ -212,6 +214,8 @@ export const Editor: React.FC = () => {
         setCurrentScene(scene);
         setNewSceneData({ name: "", backgroundImage: "" });
         setShowCreateSceneModal(false);
+        setSelectedFile(null);
+        setIsDragging(false);
       } else {
         setLocalError("Failed to create scene. Please try again.");
       }
@@ -237,6 +241,8 @@ export const Editor: React.FC = () => {
       if (success) {
         setEditingScene(null);
         setShowEditSceneModal(false);
+        setSelectedEditFile(null);
+        setIsDraggingEdit(false);
       } else {
         setLocalError("Failed to update scene. Please try again.");
       }
@@ -294,6 +300,16 @@ export const Editor: React.FC = () => {
     setIsDragging(false);
   }, []);
 
+  const handleEditDragOver = useCallback((e: React.DragEvent) => {
+    e.preventDefault();
+    setIsDraggingEdit(true);
+  }, []);
+
+  const handleEditDragLeave = useCallback((e: React.DragEvent) => {
+    e.preventDefault();
+    setIsDraggingEdit(false);
+  }, []);
+
   const handleFileUpload = async (file: File) => {
     const filePath = `backgrounds/${Date.now()}_${file.name}`;
     const { error } = await supabase.storage
@@ -326,6 +342,27 @@ export const Editor: React.FC = () => {
     }
   }, []);
 
+  const handleEditDrop = useCallback(
+    async (e: React.DragEvent) => {
+      e.preventDefault();
+      setIsDraggingEdit(false);
+
+      const file = e.dataTransfer.files[0];
+      if (file && file.type.startsWith("image/") && editingScene) {
+        setSelectedEditFile(file);
+        try {
+          const publicUrl = await handleFileUpload(file);
+          setEditingScene((prev) =>
+            prev ? { ...prev, backgroundImage: publicUrl } : null,
+          );
+        } catch (err) {
+          setLocalError("Error uploading image.");
+        }
+      }
+    },
+    [editingScene],
+  );
+
   const handleFileSelect = useCallback(
     async (e: React.ChangeEvent<HTMLInputElement>) => {
       const file = e.target.files?.[0];
@@ -335,11 +372,30 @@ export const Editor: React.FC = () => {
           const publicUrl = await handleFileUpload(file);
           setNewSceneData((prev) => ({ ...prev, backgroundImage: publicUrl }));
         } catch (err) {
+          console.error("Error uploading image:", err);
           setLocalError("Error uploading image.");
         }
       }
     },
     [],
+  );
+
+  const handleEditFileSelect = useCallback(
+    async (e: React.ChangeEvent<HTMLInputElement>) => {
+      const file = e.target.files?.[0];
+      if (file && file.type.startsWith("image/") && editingScene) {
+        setSelectedEditFile(file);
+        try {
+          const publicUrl = await handleFileUpload(file);
+          setEditingScene((prev) =>
+            prev ? { ...prev, backgroundImage: publicUrl } : null,
+          );
+        } catch (err) {
+          setLocalError("Error uploading image.");
+        }
+      }
+    },
+    [editingScene],
   );
 
   const handleDeleteScene = async (sceneId: string) => {
@@ -439,6 +495,8 @@ export const Editor: React.FC = () => {
         setShowCreateSceneModal(false);
         setLocalError("");
         setNewSceneData({ name: "", backgroundImage: "" });
+        setSelectedFile(null);
+        setIsDragging(false);
       }
     };
 
@@ -452,6 +510,8 @@ export const Editor: React.FC = () => {
         setShowEditSceneModal(false);
         setLocalError("");
         setEditingScene(null);
+        setSelectedEditFile(null);
+        setIsDraggingEdit(false);
       }
     };
 
@@ -1099,6 +1159,8 @@ export const Editor: React.FC = () => {
                     setShowCreateSceneModal(false);
                     setLocalError("");
                     setNewSceneData({ name: "", backgroundImage: "" });
+                    setSelectedFile(null);
+                    setIsDragging(false);
                   }}
                   disabled={isCreatingScene}
                   className="px-4 py-2 text-gray-600 dark:text-gray-300 hover:text-gray-800 dark:hover:text-white transition-colors disabled:opacity-50"
@@ -1151,8 +1213,93 @@ export const Editor: React.FC = () => {
               </div>
               <div>
                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                  URL de l'image de fond
+                  Image de fond
                 </label>
+                <div
+                  className={`mt-1 flex justify-center px-6 pt-5 pb-6 border-2 border-dashed rounded-lg ${
+                    isDraggingEdit
+                      ? "border-primary-500 bg-primary-50 dark:bg-primary-900/20"
+                      : "border-gray-300 dark:border-gray-600"
+                  }`}
+                  onDragOver={handleEditDragOver}
+                  onDragLeave={handleEditDragLeave}
+                  onDrop={handleEditDrop}
+                >
+                  {editingScene.backgroundImage ? (
+                    <div className="space-y-2 w-full">
+                      <div className="relative w-full aspect-video rounded-lg overflow-hidden">
+                        <img
+                          src={editingScene.backgroundImage}
+                          alt="Background preview"
+                          className="w-full h-full object-cover"
+                          onError={() => {
+                            setLocalError("Failed to load image preview");
+                            setEditingScene((prev) =>
+                              prev
+                                ? {
+                                    ...prev,
+                                    backgroundImage: "",
+                                  }
+                                : null,
+                            );
+                          }}
+                        />
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setEditingScene((prev) =>
+                              prev
+                                ? {
+                                    ...prev,
+                                    backgroundImage: "",
+                                  }
+                                : null,
+                            );
+                            setSelectedEditFile(null);
+                          }}
+                          className="absolute top-2 right-2 p-1 bg-black/50 hover:bg-black/70 rounded-full text-white transition-colors"
+                        >
+                          <svg
+                            xmlns="http://www.w3.org/2000/svg"
+                            className="h-5 w-5"
+                            viewBox="0 0 20 20"
+                            fill="currentColor"
+                          >
+                            <path
+                              fillRule="evenodd"
+                              d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z"
+                              clipRule="evenodd"
+                            />
+                          </svg>
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="space-y-2 text-center">
+                      <Image className="mx-auto h-12 w-12 text-gray-400" />
+                      <div className="flex text-sm text-gray-600 dark:text-gray-400">
+                        <label className="relative cursor-pointer bg-white dark:bg-gray-700 rounded-md font-medium text-primary-600 dark:text-primary-400 hover:text-primary-500 focus-within:outline-none focus-within:ring-2 focus-within:ring-offset-2 focus-within:ring-primary-500">
+                          <span>Upload a file</span>
+                          <input
+                            type="file"
+                            className="sr-only"
+                            accept="image/*"
+                            onChange={handleEditFileSelect}
+                          />
+                        </label>
+                        <p className="pl-1">or drag and drop</p>
+                      </div>
+                      <p className="text-xs text-gray-500 dark:text-gray-400">
+                        PNG, JPG, GIF jusqu'à 10MB
+                      </p>
+                      {selectedEditFile && (
+                        <p className="text-sm text-primary-600 dark:text-primary-400">
+                          Sélectionné: {selectedEditFile.name}
+                        </p>
+                      )}
+                    </div>
+                  )}
+                </div>
                 <input
                   type="url"
                   value={editingScene.backgroundImage}
@@ -1162,18 +1309,9 @@ export const Editor: React.FC = () => {
                       backgroundImage: e.target.value,
                     })
                   }
-                  className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
-                  placeholder="https://..."
+                  className="mt-2 w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+                  placeholder="Or paste an image URL"
                 />
-                {editingScene.backgroundImage && (
-                  <img
-                    src={editingScene.backgroundImage}
-                    alt="Aperçu de l'image de fond"
-                    className="mt-2 w-full rounded-lg object-cover max-h-40 border"
-                    style={{ background: "#eee" }}
-                    onError={(e) => (e.currentTarget.style.display = "none")}
-                  />
-                )}
               </div>
 
               {localError && (
@@ -1195,6 +1333,7 @@ export const Editor: React.FC = () => {
                     setShowEditSceneModal(false);
                     setLocalError("");
                     setEditingScene(null);
+                    setSelectedEditFile(null);
                   }}
                   className="px-4 py-2 text-gray-600 dark:text-gray-300 hover:text-gray-800 dark:hover:text-white transition-colors"
                 >
