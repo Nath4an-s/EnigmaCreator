@@ -25,7 +25,7 @@ C'est ici que l'aventure commence !
     Une fois le jeu créé, il est temps de créer votre première scène. Vous devrez charger une image de fond qui servira de décor pour cette scène.
 
 ![Création d'un jeu](/img/new-game.png)
-![Ajout d'une image de fond](/img/background-upload.png)
+
 
 3. L'Éditeur de Scène : Le Cœur de la Création
 
