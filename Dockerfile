@@ -15,7 +15,7 @@ COPY postcss.config.js tailwind.config.js ./
 COPY index.html ./
 COPY src ./src
 
-# Inject build-time environment variables for Vite
+# Inject build-time environment variables for Vite build
 ARG VITE_SUPABASE_URL
 ARG VITE_SUPABASE_ANON_KEY
 ENV VITE_SUPABASE_URL=$VITE_SUPABASE_URL

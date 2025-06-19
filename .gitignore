@@ -50,3 +50,9 @@ dist-ssr
 *.sln
 *.sw?
 .env
+.db_password
+**/cli-latest
+
+# Database dumps - never commit sensitive data
+supabase_dump/
+*.sql
