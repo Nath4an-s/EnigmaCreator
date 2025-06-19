@@ -64,7 +64,7 @@ export interface InteractiveObject {
     dialogText?: string;
     collectibleId?: string;
     requiredItems?: string[];
-    actionType: 'message' | 'collect' | 'scene_change' | 'dialog' | 'password' | 'use_item' | 'sequence' | 'switch' | 'inspect' | string;
+    actionType: 'message' | 'collect' | 'scene_change' | 'password' | 'use_item' | 'sequence' | 'switch' | 'inspect' | string;
 
     // Password action properties
     password?: string;

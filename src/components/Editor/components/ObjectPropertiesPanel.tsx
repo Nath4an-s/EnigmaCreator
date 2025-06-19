@@ -438,7 +438,6 @@ export const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({
                     <option value="message">Afficher un message</option>
                     <option value="collect">Collecter un objet</option>
                     <option value="scene_change">Changer de scène</option>
-                    <option value="dialog">Afficher un dialogue</option>
                     <option value="password">Tester un mot-de-passe</option>
                     <option value="use_item">Utiliser un objet</option>
                     <option value="sequence">Séquence d'objets</option>
@@ -448,18 +447,15 @@ export const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({
                 </div>
 
                 {/* Paramètres spécifiques selon le type d'action */}
-                {(localProperties?.actionType === "message" ||
-                  localProperties?.actionType === "dialog") && (
+                {(localProperties?.actionType === "message") && (
                   <div>
                     <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                      {localProperties?.actionType === "message"
-                        ? "Message"
-                        : "Texte du dialogue"}
+                      Message
                     </label>
                     <textarea
-                      value={localProperties?.dialogText || ""}
+                      value={localProperties?.message || ""}
                       onChange={(e) =>
-                        handlePropertyChange("dialogText", e.target.value)
+                        handlePropertyChange("message", e.target.value)
                       }
                       onBlur={handleBlur}
                       className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
