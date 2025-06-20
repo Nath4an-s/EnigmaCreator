@@ -57,8 +57,6 @@ dist-ssr
 supabase_dump/
 *.sql
 
-# Supabase project folder (contains config, migrations, functions, etc.)
-supabase/
-
 # Supabase CLI config folder
 .supabase/
+supabase/.temp/
