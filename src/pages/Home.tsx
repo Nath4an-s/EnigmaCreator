@@ -101,12 +101,6 @@ export const Home: React.FC = () => {
                 description: 'Gérez les objets du joueur, le système de monnaie, la santé/les vies et suivez la progression du jeu avec un statut persistant.',
                 color: 'red',
               },
-              {
-                icon: <Save className="h-8 w-8" />,
-                title: 'Système d\'enregistrement automatique',
-                description: 'Le système d\'enregistrement intégré assure que les joueurs ne perdent jamais de progrès dans vos jeux d\'aventure complexes.',
-                color: 'indigo',
-              },
             ].map((feature, index) => (
               <div
                 key={index}
