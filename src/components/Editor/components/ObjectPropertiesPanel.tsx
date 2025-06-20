@@ -711,14 +711,14 @@ export const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({
                       <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                         Message d'utilisation
                       </label>
-                      <input
-                        type="text"
+                      <textarea
                         value={localProperties?.useItemMessage || ""}
                         onChange={(e) =>
                           handlePropertyChange("useItemMessage", e.target.value)
                         }
                         onBlur={handleBlur}
                         className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+                        rows={3}
                       />
                     </div>
                     <div className="flex items-center">
@@ -859,7 +859,10 @@ export const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({
                       const newValue = e.target.checked;
                       handlePropertyChange("deleteWhenComplete", newValue);
                       // Sauvegarde immédiate pour cette propriété critique
-                      await updatePropertyImmediately("deleteWhenComplete", newValue);
+                      await updatePropertyImmediately(
+                        "deleteWhenComplete",
+                        newValue,
+                      );
                     }}
                     className="h-4 w-4 text-primary-600 focus:ring-primary-500 border-gray-300 rounded"
                   />
@@ -1199,8 +1202,7 @@ export const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({
                   <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                     Message si conditions non remplies
                   </label>
-                  <input
-                    type="text"
+                  <textarea
                     value={localProperties?.enableConditions?.failMessage || ""}
                     onChange={(e) =>
                       handlePropertyChange("enableConditions", {
@@ -1211,6 +1213,7 @@ export const ObjectPropertiesPanel: React.FC<ObjectPropertiesPanelProps> = ({
                     onBlur={handleBlur}
                     className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
                     placeholder="Message personnalisé quand les conditions ne sont pas remplies"
+                    rows={3}
                   />
                 </div>
               </div>

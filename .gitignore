@@ -56,3 +56,7 @@ dist-ssr
 # Database dumps - never commit sensitive data
 supabase_dump/
 *.sql
+
+# Supabase CLI config folder
+.supabase/
+supabase/.temp/

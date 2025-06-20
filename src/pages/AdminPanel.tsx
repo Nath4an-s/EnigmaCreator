@@ -1,15 +1,24 @@
-import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { Shield, UserPlus, Users, Eye, EyeOff, AlertCircle, CheckCircle, RefreshCw } from 'lucide-react';
-import { useAuthStore } from '../stores/authStore';
-import { supabase } from '../lib/supabase';
+import React, { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
+import {
+  Shield,
+  UserPlus,
+  Users,
+  Eye,
+  EyeOff,
+  AlertCircle,
+  CheckCircle,
+  RefreshCw,
+} from "lucide-react";
+import { useAuthStore } from "../stores/authStore";
+import { supabase } from "../lib/supabase";
 import { DeleteConfirmationDialog } from "../components/Editor/components/DeleteConfirmationDialog";
 
 interface CreateUserForm {
   username: string;
   email: string;
   password: string;
-  role: 'creator' | 'player' | 'admin';
+  role: "creator" | "player" | "admin";
 }
 
 interface UserProfile {
@@ -25,27 +34,34 @@ export const AdminPanel: React.FC = () => {
   const [users, setUsers] = useState<UserProfile[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isCreating, setIsCreating] = useState(false);
-  const [error, setError] = useState('');
-  const [success, setSuccess] = useState('');
+  const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [formData, setFormData] = useState<CreateUserForm>({
-    username: '',
-    email: '',
-    password: '',
-    role: 'player'
+    username: "",
+    email: "",
+    password: "",
+    role: "player",
   });
-  const [deleteDialog, setDeleteDialog] = useState<{ userId: string; username: string } | null>(null);
-  const [editingPasswordUserId, setEditingPasswordUserId] = useState<string | null>(null);
-  const [newPassword, setNewPassword] = useState('');
+  const [deleteDialog, setDeleteDialog] = useState<{
+    userId: string;
+    username: string;
+  } | null>(null);
+  const [editingPasswordUserId, setEditingPasswordUserId] = useState<
+    string | null
+  >(null);
+  const [newPassword, setNewPassword] = useState("");
   const [isUpdatingPassword, setIsUpdatingPassword] = useState(false);
-  const [editingEmailUserId, setEditingEmailUserId] = useState<string | null>(null);
-  const [newEmail, setNewEmail] = useState('');
+  const [editingEmailUserId, setEditingEmailUserId] = useState<string | null>(
+    null,
+  );
+  const [newEmail, setNewEmail] = useState("");
   const [isUpdatingEmail, setIsUpdatingEmail] = useState(false);
 
   // Redirect if not admin
   useEffect(() => {
-    if (!isAuthenticated || profile?.role !== 'admin') {
-      navigate('/');
+    if (!isAuthenticated || profile?.role !== "admin") {
+      navigate("/");
       return;
     }
     loadUsers();
@@ -55,15 +71,15 @@ export const AdminPanel: React.FC = () => {
     try {
       setIsLoading(true);
       const { data, error } = await supabase
-        .from('profiles')
-        .select('id, username, role, created_at')
-        .order('created_at', { ascending: false });
+        .from("profiles")
+        .select("id, username, role, created_at")
+        .order("created_at", { ascending: false });
 
       if (error) throw error;
       setUsers(data || []);
     } catch (error) {
-      console.error('Error loading users:', error);
-      setError('Échec du chargement des utilisateurs');
+      console.error("Error loading users:", error);
+      setError("Échec du chargement des utilisateurs");
     } finally {
       setIsLoading(false);
     }
@@ -73,39 +89,63 @@ export const AdminPanel: React.FC = () => {
     const user = users.find((u) => u.id === userId);
     if (!user) return;
 
-    if (!window.confirm(`Êtes-vous sûr de vouloir supprimer l'utilisateur "${user.username}" ?`)) return;
+    if (
+      !window.confirm(
+        `Êtes-vous sûr de vouloir supprimer l'utilisateur "${user.username}" ?`,
+      )
+    )
+      return;
 
     try {
       // Supprimer de ta table "profiles"
-      const { error: dbError } = await supabase.from('profiles').delete().eq('id', userId);
+      const { error: dbError } = await supabase
+        .from("profiles")
+        .delete()
+        .eq("id", userId);
       if (dbError) throw dbError;
 
       // Supprimer le compte dans Supabase Auth via Edge Function
-      const response = await fetch('https://edheaoeaitqehfbdzcky.supabase.co/functions/v1/delete-user', {
-        method: 'POST',
+      const functionsUrl = `${import.meta.env.VITE_SUPABASE_URL}functions/v1`;
+      // Get current session to retrieve access token
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
+      const accessToken = session?.access_token;
+
+      if (!accessToken) {
+        throw new Error(
+          "Session utilisateur invalide. Veuillez vous reconnecter.",
+        );
+      }
+
+      const response = await fetch(`${functionsUrl}/delete-user`, {
+        method: "POST",
         headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_ANON_KEY}`
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${accessToken}`,
         },
-        body: JSON.stringify({ userId })
+        body: JSON.stringify({ userId }),
       });
 
       const result = await response.json();
-      if (!response.ok) throw new Error(result.error || 'Failed to delete user from auth');
+      if (!response.ok)
+        throw new Error(result.error || "Failed to delete user from auth");
 
       await loadUsers();
       setSuccess(`Utilisateur "${user.username}" supprimé avec succès`);
     } catch (err: any) {
       console.error(err);
-      setError('Échec de la suppression de l\'utilisateur');
+      setError("Échec de la suppression de l'utilisateur");
     }
   };
-
 
   const confirmDeleteUser = async () => {
     if (!deleteDialog) return;
     try {
-      const { error } = await supabase.from('profiles').delete().eq('id', deleteDialog.userId);
+      const { error } = await supabase
+        .from("profiles")
+        .delete()
+        .eq("id", deleteDialog.userId);
       if (error) throw error;
       await loadUsers();
       setSuccess("Utilisateur supprimé avec succès");
@@ -120,9 +160,9 @@ export const AdminPanel: React.FC = () => {
   const handleEditRole = async (userId: string, newRole: string) => {
     try {
       const { error } = await supabase
-        .from('profiles')
+        .from("profiles")
         .update({ role: newRole })
-        .eq('id', userId);
+        .eq("id", userId);
       if (error) throw error;
       await loadUsers();
       setSuccess("Rôle de l'utilisateur mis à jour");
@@ -134,106 +174,142 @@ export const AdminPanel: React.FC = () => {
 
   const handleCreateUser = async (e: React.FormEvent) => {
     e.preventDefault();
-    setError('');
-    setSuccess('');
+    setError("");
+    setSuccess("");
     setIsCreating(true);
 
     try {
       // Validate form
-      if (!formData.username.trim() || !formData.email.trim() || !formData.password.trim()) {
-        throw new Error('Tous les champs sont requis');
+      if (
+        !formData.username.trim() ||
+        !formData.email.trim() ||
+        !formData.password.trim()
+      ) {
+        throw new Error("Tous les champs sont requis");
       }
 
       if (formData.password.length < 6) {
-        throw new Error('Le mot de passe doit contenir au moins 6 caractères');
+        throw new Error("Le mot de passe doit contenir au moins 6 caractères");
       }
 
       if (formData.username.length < 3) {
-        throw new Error('Le nom d\'utilisateur doit contenir au moins 3 caractères');
+        throw new Error(
+          "Le nom d'utilisateur doit contenir au moins 3 caractères",
+        );
       }
 
       // Check if username already exists
       const { data: existingUser } = await supabase
-        .from('profiles')
-        .select('username')
-        .eq('username', formData.username.trim())
+        .from("profiles")
+        .select("username")
+        .eq("username", formData.username.trim())
         .single();
 
       if (existingUser) {
-        throw new Error('Le nom d\'utilisateur existe déjà');
+        throw new Error("Le nom d'utilisateur existe déjà");
       }
 
-      const response = await fetch('https://edheaoeaitqehfbdzcky.supabase.co/functions/v1/create-user', {
-        method: 'POST',
+      // Get current session to retrieve access token
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
+      const accessToken = session?.access_token;
+
+      if (!accessToken) {
+        throw new Error(
+          "Session utilisateur invalide. Veuillez vous reconnecter.",
+        );
+      }
+
+      const functionsUrl = `${import.meta.env.VITE_SUPABASE_URL}functions/v1`;
+      const response = await fetch(`${functionsUrl}/create-user`, {
+        method: "POST",
         headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_ANON_KEY}` // clé publique
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${accessToken}`,
         },
         body: JSON.stringify({
           email: formData.email.trim(),
           password: formData.password,
           username: formData.username.trim(),
-          role: formData.role
-        })
+          role: formData.role,
+        }),
       });
 
       const result = await response.json();
 
       if (!response.ok) {
-        throw new Error(result.error || 'Échec de la création de l\'utilisateur');
+        throw new Error(
+          result.error || "Échec de la création de l'utilisateur",
+        );
       }
 
       setSuccess(`Utilisateur "${formData.username}" créé avec succès !`);
-      setFormData({ username: '', email: '', password: '', role: 'player' });
+      setFormData({ username: "", email: "", password: "", role: "player" });
       await loadUsers(); // recharge la liste des utilisateurs
-
     } catch (error: any) {
-      console.error('Error creating user:', error);
-      setError(error.message || 'Échec de la création de l\'utilisateur');
+      console.error("Error creating user:", error);
+      setError(error.message || "Échec de la création de l'utilisateur");
     } finally {
       setIsCreating(false);
     }
   };
 
-  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
-    setFormData(prev => ({
+  const handleInputChange = (
+    e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>,
+  ) => {
+    setFormData((prev) => ({
       ...prev,
-      [e.target.name]: e.target.value
+      [e.target.name]: e.target.value,
     }));
   };
 
   const handlePasswordChange = async (e: React.FormEvent, userId: string) => {
     e.preventDefault();
-    setError('');
-    setSuccess('');
+    setError("");
+    setSuccess("");
     setIsUpdatingPassword(true);
 
     try {
       // Validate new password
       if (newPassword.length < 6) {
-        throw new Error('Password must be at least 6 characters long');
+        throw new Error("Password must be at least 6 characters long");
       }
 
       // Update password in Supabase Auth via Edge Function
-      const response = await fetch('https://edheaoeaitqehfbdzcky.supabase.co/functions/v1/update-password', {
-        method: 'POST',
+      const functionsUrl = `${import.meta.env.VITE_SUPABASE_URL}functions/v1`;
+      // Get current session to retrieve access token
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
+      const accessToken = session?.access_token;
+
+      if (!accessToken) {
+        throw new Error(
+          "Session utilisateur invalide. Veuillez vous reconnecter.",
+        );
+      }
+
+      const response = await fetch(`${functionsUrl}/update-password`, {
+        method: "POST",
         headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_ANON_KEY}`
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${accessToken}`,
         },
-        body: JSON.stringify({ userId, newPassword })
+        body: JSON.stringify({ userId, newPassword }),
       });
 
       const result = await response.json();
-      if (!response.ok) throw new Error(result.error || 'Failed to update password');
+      if (!response.ok)
+        throw new Error(result.error || "Failed to update password");
 
-      setSuccess('Password updated successfully');
-      setNewPassword('');
+      setSuccess("Password updated successfully");
+      setNewPassword("");
       setEditingPasswordUserId(null);
       await loadUsers();
     } catch (error: any) {
-      console.error('Error updating password:', error);
-      setError(error.message || 'Failed to update password');
+      console.error("Error updating password:", error);
+      setError(error.message || "Failed to update password");
     } finally {
       setIsUpdatingPassword(false);
     }
@@ -241,42 +317,56 @@ export const AdminPanel: React.FC = () => {
 
   const handleEmailChange = async (e: React.FormEvent, userId: string) => {
     e.preventDefault();
-    setError('');
-    setSuccess('');
+    setError("");
+    setSuccess("");
     setIsUpdatingEmail(true);
 
     try {
       // Validate new email
       if (!newEmail.trim()) {
-        throw new Error('Email is required');
+        throw new Error("Email is required");
       }
 
       // Update email in Supabase Auth via Edge Function
-      const response = await fetch('https://edheaoeaitqehfbdzcky.supabase.co/functions/v1/update-email', {
-        method: 'POST',
+      const functionsUrl = `${import.meta.env.VITE_SUPABASE_URL}functions/v1`;
+      // Get current session to retrieve access token
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
+      const accessToken = session?.access_token;
+
+      if (!accessToken) {
+        throw new Error(
+          "Session utilisateur invalide. Veuillez vous reconnecter.",
+        );
+      }
+
+      const response = await fetch(`${functionsUrl}/update-email`, {
+        method: "POST",
         headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_ANON_KEY}`
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${accessToken}`,
         },
-        body: JSON.stringify({ userId, newEmail })
+        body: JSON.stringify({ userId, newEmail }),
       });
 
       const result = await response.json();
-      if (!response.ok) throw new Error(result.error || 'Failed to update email');
+      if (!response.ok)
+        throw new Error(result.error || "Failed to update email");
 
-      setSuccess('Email updated successfully');
-      setNewEmail('');
+      setSuccess("Email updated successfully");
+      setNewEmail("");
       setEditingEmailUserId(null);
       await loadUsers();
     } catch (error: any) {
-      console.error('Error updating email:', error);
-      setError(error.message || 'Failed to update email');
+      console.error("Error updating email:", error);
+      setError(error.message || "Failed to update email");
     } finally {
       setIsUpdatingEmail(false);
     }
   };
 
-  if (!isAuthenticated || profile?.role !== 'admin') {
+  if (!isAuthenticated || profile?.role !== "admin") {
     return null;
   }
 
@@ -349,7 +439,7 @@ export const AdminPanel: React.FC = () => {
                 </label>
                 <div className="relative">
                   <input
-                    type={showPassword ? 'text' : 'password'}
+                    type={showPassword ? "text" : "password"}
                     name="password"
                     required
                     value={formData.password}
@@ -388,8 +478,12 @@ export const AdminPanel: React.FC = () => {
                   disabled={isCreating}
                 >
                   <option value="player">Joueur - Peut jouer aux jeux</option>
-                  <option value="creator">Créateur - Peut créer et publier des jeux</option>
-                  <option value="admin">Administrateur - Accès total au système</option>
+                  <option value="creator">
+                    Créateur - Peut créer et publier des jeux
+                  </option>
+                  <option value="admin">
+                    Administrateur - Accès total au système
+                  </option>
                 </select>
               </div>
 
@@ -441,7 +535,9 @@ export const AdminPanel: React.FC = () => {
                 disabled={isLoading}
                 className="flex items-center space-x-1 px-3 py-1 text-sm bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors"
               >
-                <RefreshCw className={`h-4 w-4 ${isLoading ? 'animate-spin' : ''}`} />
+                <RefreshCw
+                  className={`h-4 w-4 ${isLoading ? "animate-spin" : ""}`}
+                />
                 <span>Actualiser</span>
               </button>
             </div>
@@ -449,7 +545,9 @@ export const AdminPanel: React.FC = () => {
             {isLoading ? (
               <div className="text-center py-8">
                 <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-500 mx-auto mb-4"></div>
-                <p className="text-gray-600 dark:text-gray-300">Loading users...</p>
+                <p className="text-gray-600 dark:text-gray-300">
+                  Loading users...
+                </p>
               </div>
             ) : (
               <div className="space-y-3 max-h-96 overflow-y-auto">
@@ -464,27 +562,34 @@ export const AdminPanel: React.FC = () => {
                           {user.username}
                         </p>
                         <p className="text-sm text-gray-600 dark:text-gray-400">
-                          Créé le : {new Date(user.created_at).toLocaleDateString()}
+                          Créé le :{" "}
+                          {new Date(user.created_at).toLocaleDateString()}
                         </p>
                       </div>
                       <div className="flex items-center space-x-2">
                         {/* Rôle */}
                         <span
                           className={`px-2 py-1 text-xs font-medium rounded-full ${
-                            user.role === 'admin'
-                              ? 'bg-red-100 text-red-800 dark:bg-red-900/20 dark:text-red-400'
-                              : user.role === 'creator'
-                              ? 'bg-blue-100 text-blue-800 dark:bg-blue-900/20 dark:text-blue-400'
-                              : 'bg-gray-100 text-gray-800 dark:bg-gray-800/30 dark:text-gray-400'
+                            user.role === "admin"
+                              ? "bg-red-100 text-red-800 dark:bg-red-900/20 dark:text-red-400"
+                              : user.role === "creator"
+                                ? "bg-blue-100 text-blue-800 dark:bg-blue-900/20 dark:text-blue-400"
+                                : "bg-gray-100 text-gray-800 dark:bg-gray-800/30 dark:text-gray-400"
                           }`}
                         >
-                          {user.role === 'creator' ? 'créateur' : user.role === 'admin' ? 'administrateur' : 'joueur'}
+                          {user.role === "creator"
+                            ? "créateur"
+                            : user.role === "admin"
+                              ? "administrateur"
+                              : "joueur"}
                         </span>
 
                         {/* Sélecteur de rôle */}
                         <select
                           value={user.role}
-                          onChange={(e) => handleEditRole(user.id, e.target.value)}
+                          onChange={(e) =>
+                            handleEditRole(user.id, e.target.value)
+                          }
                           className="text-xs px-2 py-1 rounded-md border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:border-gray-400 dark:hover:border-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-colors"
                         >
                           <option value="player">joueur</option>
@@ -525,15 +630,32 @@ export const AdminPanel: React.FC = () => {
                               setEditingPasswordUserId(null);
                             } else {
                               setEditingPasswordUserId(user.id);
-                              setNewPassword('');
+                              setNewPassword("");
                             }
                           }}
                           className="p-1.5 text-blue-500 hover:text-white hover:bg-blue-500 dark:text-blue-400 dark:hover:text-white dark:hover:bg-blue-600 rounded-md transition-all duration-200 hover:scale-105 focus:outline-none focus:ring-2 focus:ring-blue-300 flex items-center justify-center"
                           title="Modifier le mot de passe"
                         >
-                          <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                            <rect width="18" height="11" x="3" y="11" rx="2" ry="2"/>
-                            <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+                          <svg
+                            xmlns="http://www.w3.org/2000/svg"
+                            width="14"
+                            height="14"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                          >
+                            <rect
+                              width="18"
+                              height="11"
+                              x="3"
+                              y="11"
+                              rx="2"
+                              ry="2"
+                            />
+                            <path d="M7 11V7a5 5 0 0 1 10 0v4" />
                           </svg>
                         </button>
 
@@ -544,14 +666,24 @@ export const AdminPanel: React.FC = () => {
                               setEditingEmailUserId(null);
                             } else {
                               setEditingEmailUserId(user.id);
-                              setNewEmail('');
+                              setNewEmail("");
                             }
                           }}
                           className="p-1.5 text-yellow-500 hover:text-white hover:bg-yellow-500 dark:text-yellow-400 dark:hover:text-white dark:hover:bg-yellow-600 rounded-md transition-all duration-200 hover:scale-105 focus:outline-none focus:ring-2 focus:ring-yellow-300 flex items-center justify-center"
                           title="Modifier l'email"
                         >
                           {/* Envelope icon */}
-                          <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                          <svg
+                            xmlns="http://www.w3.org/2000/svg"
+                            width="14"
+                            height="14"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                          >
                             <rect x="2" y="4" width="20" height="16" rx="2" />
                             <path d="M22 6 12 13 2 6" />
                           </svg>
@@ -586,7 +718,7 @@ export const AdminPanel: React.FC = () => {
                             className="px-3 py-2 bg-green-600 hover:bg-green-700 text-white rounded-md text-sm font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-green-500 disabled:opacity-50 disabled:cursor-not-allowed"
                             disabled={isUpdatingPassword}
                           >
-                            {isUpdatingPassword ? 'Saving...' : 'Save'}
+                            {isUpdatingPassword ? "Saving..." : "Save"}
                           </button>
                           <button
                             type="button"
@@ -602,7 +734,7 @@ export const AdminPanel: React.FC = () => {
 
                     {editingEmailUserId === user.id && (
                       <form
-                        onSubmit={e => handleEmailChange(e, user.id)}
+                        onSubmit={(e) => handleEmailChange(e, user.id)}
                         className="flex items-center justify-between px-3 pb-3"
                       >
                         <div className="flex items-center space-x-2 flex-1">
@@ -612,7 +744,7 @@ export const AdminPanel: React.FC = () => {
                           <input
                             type="email"
                             value={newEmail}
-                            onChange={e => setNewEmail(e.target.value)}
+                            onChange={(e) => setNewEmail(e.target.value)}
                             placeholder="Saisir le nouvel email"
                             className="flex-1 px-3 py-2 rounded-md border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-sm text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-yellow-500 focus:border-transparent"
                             required
@@ -626,7 +758,7 @@ export const AdminPanel: React.FC = () => {
                             className="px-3 py-2 bg-yellow-600 hover:bg-yellow-700 text-white rounded-md text-sm font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-yellow-500 disabled:opacity-50 disabled:cursor-not-allowed"
                             disabled={isUpdatingEmail}
                           >
-                            {isUpdatingEmail ? 'Saving...' : 'Save'}
+                            {isUpdatingEmail ? "Saving..." : "Save"}
                           </button>
                           <button
                             type="button"
@@ -641,11 +773,13 @@ export const AdminPanel: React.FC = () => {
                     )}
                   </div>
                 ))}
-                
+
                 {users.length === 0 && (
                   <div className="text-center py-8">
                     <Users className="h-12 w-12 text-gray-300 dark:text-gray-600 mx-auto mb-4" />
-                    <p className="text-gray-500 dark:text-gray-400">No users found</p>
+                    <p className="text-gray-500 dark:text-gray-400">
+                      No users found
+                    </p>
                   </div>
                 )}
               </div>
