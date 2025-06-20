@@ -2,7 +2,7 @@ import { serve } from "https://deno.land/std/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js";
 
 // Utility for CORS-compliant responses
-function withCors(body: unknown, status = 200) {
+function withCors(body, status = 200) {
   return new Response(JSON.stringify(body), {
     status,
     headers: {
@@ -30,8 +30,8 @@ serve(async (req) => {
     const jwt = authHeader.replace("Bearer ", "");
 
     const supabase = createClient(
-      Deno.env.get("SUPABASE_URL") ?? "",
-      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "",
+      Deno.env.get("SUPABASE_URL"),
+      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY"),
     );
 
     // Verify JWT and check admin role
@@ -48,18 +48,11 @@ serve(async (req) => {
 
     const { userId, newPassword } = await req.json();
     if (!userId || !newPassword) {
-      return withCors(
-        {
-          error: "Missing userId or newPassword",
-        },
-        400,
-      );
+      return withCors({ error: "Missing userId or newPassword" }, 400);
     }
     if (newPassword.length < 6) {
       return withCors(
-        {
-          error: "Password must be at least 6 characters long",
-        },
+        { error: "Password must be at least 6 characters long" },
         400,
       );
     }
@@ -67,23 +60,11 @@ serve(async (req) => {
       password: newPassword,
     });
     if (error) {
-      return withCors(
-        {
-          error: error.message,
-        },
-        400,
-      );
+      return withCors({ error: error.message }, 400);
     }
-    return withCors({
-      success: true,
-    });
+    return withCors({ success: true });
   } catch (err) {
     console.error("Unexpected error:", err);
-    return withCors(
-      {
-        error: "Unexpected error occurred",
-      },
-      500,
-    );
+    return withCors({ error: "Unexpected error occurred" }, 500);
   }
 });
