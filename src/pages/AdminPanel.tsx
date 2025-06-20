@@ -105,12 +105,24 @@ export const AdminPanel: React.FC = () => {
       if (dbError) throw dbError;
 
       // Supprimer le compte dans Supabase Auth via Edge Function
-      const functionsUrl = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1`;
+      const functionsUrl = `${import.meta.env.VITE_SUPABASE_URL}functions/v1`;
+      // Get current session to retrieve access token
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
+      const accessToken = session?.access_token;
+
+      if (!accessToken) {
+        throw new Error(
+          "Session utilisateur invalide. Veuillez vous reconnecter.",
+        );
+      }
+
       const response = await fetch(`${functionsUrl}/delete-user`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_ANON_KEY}`,
+          Authorization: `Bearer ${accessToken}`,
         },
         body: JSON.stringify({ userId }),
       });
@@ -197,12 +209,24 @@ export const AdminPanel: React.FC = () => {
         throw new Error("Le nom d'utilisateur existe déjà");
       }
 
-      const functionsUrl = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1`;
+      // Get current session to retrieve access token
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
+      const accessToken = session?.access_token;
+
+      if (!accessToken) {
+        throw new Error(
+          "Session utilisateur invalide. Veuillez vous reconnecter.",
+        );
+      }
+
+      const functionsUrl = `${import.meta.env.VITE_SUPABASE_URL}functions/v1`;
       const response = await fetch(`${functionsUrl}/create-user`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_ANON_KEY}`, // clé publique
+          Authorization: `Bearer ${accessToken}`,
         },
         body: JSON.stringify({
           email: formData.email.trim(),
@@ -253,12 +277,24 @@ export const AdminPanel: React.FC = () => {
       }
 
       // Update password in Supabase Auth via Edge Function
-      const functionsUrl = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1`;
+      const functionsUrl = `${import.meta.env.VITE_SUPABASE_URL}functions/v1`;
+      // Get current session to retrieve access token
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
+      const accessToken = session?.access_token;
+
+      if (!accessToken) {
+        throw new Error(
+          "Session utilisateur invalide. Veuillez vous reconnecter.",
+        );
+      }
+
       const response = await fetch(`${functionsUrl}/update-password`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_ANON_KEY}`,
+          Authorization: `Bearer ${accessToken}`,
         },
         body: JSON.stringify({ userId, newPassword }),
       });
@@ -292,12 +328,24 @@ export const AdminPanel: React.FC = () => {
       }
 
       // Update email in Supabase Auth via Edge Function
-      const functionsUrl = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1`;
+      const functionsUrl = `${import.meta.env.VITE_SUPABASE_URL}functions/v1`;
+      // Get current session to retrieve access token
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
+      const accessToken = session?.access_token;
+
+      if (!accessToken) {
+        throw new Error(
+          "Session utilisateur invalide. Veuillez vous reconnecter.",
+        );
+      }
+
       const response = await fetch(`${functionsUrl}/update-email`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_ANON_KEY}`,
+          Authorization: `Bearer ${accessToken}`,
         },
         body: JSON.stringify({ userId, newEmail }),
       });
