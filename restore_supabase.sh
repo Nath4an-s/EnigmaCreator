@@ -66,12 +66,33 @@ psql "$DB_CONN" -f "$DUMP_DIR/data.sql"
 
 print_status "Restore process completed!"
 
-# Deploy all Edge Functions
+# Prompt for which create-user implementation to use
+echo "Which create-user function do you want to deploy?"
+echo "1) create-user (for DBs with trigger)"
+echo "2) create-user-with-profile (for DBs without trigger)"
+read -p "Enter 1 or 2: " CHOICE
+
+if [ "$CHOICE" == "1" ]; then
+  print_status "Using create-user (for DBs with trigger)"
+  cp -r ./supabase/functions/create-user/* ./supabase/functions/create-user-deploy/
+elif [ "$CHOICE" == "2" ]; then
+  print_status "Using create-user-with-profile (for DBs without trigger)"
+  cp -r ./supabase/functions/create-user-with-profile/* ./supabase/functions/create-user-deploy/
+else
+  print_warning "Invalid choice, defaulting to create-user (for DBs with trigger)"
+  cp -r ./supabase/functions/create-user/* ./supabase/functions/create-user-deploy/
+fi
+
+# Deploy all Edge Functions except create-user and create-user-with-profile directly
 FUNCTIONS_DIR="./supabase/functions"
 if [ -d "$FUNCTIONS_DIR" ]; then
   print_status "Deploying all Edge Functions..."
   for fn_dir in "$FUNCTIONS_DIR"/*/; do
     fn_name=$(basename "$fn_dir")
+    # Skip create-user and create-user-with-profile, deploy create-user-deploy as create-user
+    if [ "$fn_name" == "create-user" ] || [ "$fn_name" == "create-user-with-profile" ]; then
+      continue
+    fi
     if [ -f "$fn_dir/index.ts" ] || [ -f "$fn_dir/index.js" ]; then
       print_status "Deploying Edge Function: $fn_name"
       supabase functions deploy "$fn_name"
@@ -79,6 +100,12 @@ if [ -d "$FUNCTIONS_DIR" ]; then
       print_warning "No index.ts or index.js found in $fn_dir, skipping."
     fi
   done
+  # Deploy the selected create-user implementation as create-user
+  if [ -d "$FUNCTIONS_DIR/create-user-deploy" ]; then
+    print_status "Deploying Edge Function: create-user"
+    supabase functions deploy create-user-deploy --import-name create-user
+    rm -rf "$FUNCTIONS_DIR/create-user-deploy"
+  fi
   print_status "Edge Functions deployment completed!"
 else
   print_warning "No Edge Functions directory found at $FUNCTIONS_DIR"

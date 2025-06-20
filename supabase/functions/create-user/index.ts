@@ -123,35 +123,6 @@ serve(async (req) => {
       );
     }
 
-    // Create profile in 'profiles' table after user creation
-    if (data.user) {
-      const { error: profileError } = await supabase.from("profiles").insert([
-        {
-          id: data.user.id,
-          username,
-          role,
-          created_at: new Date().toISOString(),
-        },
-      ]);
-
-      if (profileError) {
-        console.error("Error creating profile:", profileError);
-        return new Response(
-          JSON.stringify({
-            error:
-              "User created, but failed to create profile: " +
-              profileError.message,
-          }),
-          {
-            status: 400,
-            headers: {
-              "Access-Control-Allow-Origin": "*",
-            },
-          },
-        );
-      }
-    }
-
     return new Response(JSON.stringify(data), {
       status: 200,
       headers: {
