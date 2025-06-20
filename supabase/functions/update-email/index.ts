@@ -30,8 +30,8 @@ serve(async (req) => {
     const jwt = authHeader.replace("Bearer ", "");
 
     const supabase = createClient(
-      Deno.env.get("SUPABASE_URL") ?? "",
-      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "",
+      Deno.env.get("SUPABASE_URL"),
+      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY"),
     );
 
     // Verify JWT and check admin role
@@ -48,34 +48,17 @@ serve(async (req) => {
 
     const { userId, newEmail } = await req.json();
     if (!userId || !newEmail) {
-      return withCors(
-        {
-          error: "Missing userId or newEmail",
-        },
-        400,
-      );
+      return withCors({ error: "Missing userId or newEmail" }, 400);
     }
     const { error } = await supabase.auth.admin.updateUserById(userId, {
       email: newEmail,
     });
     if (error) {
-      return withCors(
-        {
-          error: error.message,
-        },
-        400,
-      );
+      return withCors({ error: error.message }, 400);
     }
-    return withCors({
-      success: true,
-    });
+    return withCors({ success: true });
   } catch (err) {
     console.error("Unexpected error:", err);
-    return withCors(
-      {
-        error: "Unexpected error occurred",
-      },
-      500,
-    );
+    return withCors({ error: "Unexpected error occurred" }, 500);
   }
 });
