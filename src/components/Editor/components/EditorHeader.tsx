@@ -11,17 +11,25 @@ import {
   Menu,
   ChevronRight,
 } from "lucide-react";
+import type { EditorTool } from "../../../types";
+
+const TOOLS = [
+  { tool: "select", Icon: MousePointer, title: "Mode Sélection et redimensionnement" },
+  { tool: "drag", Icon: Move, title: "Mode Glisser-déposer" },
+  { tool: "rectangle", Icon: Square, title: "Créer un rectangle" },
+  { tool: "circle", Icon: Circle, title: "Créer un cercle" },
+] as const;
 
 interface EditorHeaderProps {
   gameName: string;
   sceneName: string;
   isPublished: boolean;
-  selectedTool: "select" | "rectangle" | "circle" | "drag";
+  selectedTool: EditorTool;
   isSceneListCollapsed: boolean;
   isCreatingObject: boolean;
   onBack: () => void;
   onToggleSceneList: () => void;
-  onToolSelect: (tool: "select" | "rectangle" | "circle" | "drag") => void;
+  onToolSelect: (tool: EditorTool) => void;
   onPreviewScene: () => void;
   onTestGame: () => void;
   onPublish: () => void;
@@ -87,54 +95,21 @@ export const EditorHeader: React.FC<EditorHeaderProps> = ({
 
         {/* Center Section: Mode Selection */}
         <div className="flex items-center space-x-1 bg-gray-100 dark:bg-gray-700 rounded-lg p-1">
-          <button
-            onClick={() => onToolSelect("select")}
-            disabled={isCreatingObject}
-            className={`p-2 rounded transition-colors disabled:opacity-50 ${
-              selectedTool === "select"
-                ? "bg-primary-600 text-white"
-                : "text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600"
-            }`}
-            title="Mode Sélection et redimensionnement"
-          >
-            <MousePointer className="h-4 w-4" />
-          </button>
-          <button
-            onClick={() => onToolSelect("drag")}
-            disabled={isCreatingObject}
-            className={`p-2 rounded transition-colors disabled:opacity-50 ${
-              selectedTool === "drag"
-                ? "bg-primary-600 text-white"
-                : "text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600"
-            }`}
-            title="Mode Glisser-déposer"
-          >
-            <Move className="h-4 w-4" />
-          </button>
-          <button
-            onClick={() => onToolSelect("rectangle")}
-            disabled={isCreatingObject}
-            className={`p-2 rounded transition-colors disabled:opacity-50 ${
-              selectedTool === "rectangle"
-                ? "bg-primary-600 text-white"
-                : "text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600"
-            }`}
-            title="Créer un rectangle"
-          >
-            <Square className="h-4 w-4" />
-          </button>
-          <button
-            onClick={() => onToolSelect("circle")}
-            disabled={isCreatingObject}
-            className={`p-2 rounded transition-colors disabled:opacity-50 ${
-              selectedTool === "circle"
-                ? "bg-primary-600 text-white"
-                : "text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600"
-            }`}
-            title="Créer un cercle"
-          >
-            <Circle className="h-4 w-4" />
-          </button>
+          {TOOLS.map(({ tool, Icon, title }) => (
+            <button
+              key={tool}
+              onClick={() => onToolSelect(tool)}
+              disabled={isCreatingObject}
+              className={`p-2 rounded transition-colors disabled:opacity-50 ${
+                selectedTool === tool
+                  ? "bg-primary-600 text-white"
+                  : "text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600"
+              }`}
+              title={title}
+            >
+              <Icon className="h-4 w-4" />
+            </button>
+          ))}
         </div>
 
         {/* Right Section: Action Buttons */}

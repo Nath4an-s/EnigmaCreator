@@ -1,39 +1,43 @@
-import React, { useEffect } from 'react';
-import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
-import { Layout } from './components/Layout/Layout';
-import { LoginForm } from './components/Auth/LoginForm';
-import { RegisterForm } from './components/Auth/RegisterForm';
-import { Home } from './pages/Home';
-import { Dashboard } from './pages/Dashboard';
-import { Editor } from './pages/Editor';
-import { Games } from './pages/Games';
-import { PlayGame } from './pages/PlayGame';
-import { AdminPanel } from './pages/AdminPanel';
-import { useAuthStore } from './stores/authStore';
-import { useTheme } from './hooks/useTheme';
+import React from "react";
+import {
+  BrowserRouter as Router,
+  Routes,
+  Route,
+  Navigate,
+} from "react-router-dom";
+import { Layout } from "./components/Layout/Layout";
+import { LoginForm } from "./components/Auth/LoginForm";
+import { RegisterForm } from "./components/Auth/RegisterForm";
+import { LoadingScreen } from "./components/common/Feedback";
+import { Home } from "./pages/Home";
+import { Dashboard } from "./pages/Dashboard";
+import { Editor } from "./pages/Editor";
+import { Games } from "./pages/Games";
+import { PlayGame } from "./pages/PlayGame";
+import { AdminPanel } from "./pages/AdminPanel";
+import { useAuthStore } from "./stores/authStore";
+import { canCreateGames, type Role } from "./types";
+
+/** Renders children only for signed-in users allowed by `allow`. */
+const Protected: React.FC<{
+  allow: (role?: Role) => boolean;
+  children: React.ReactElement;
+}> = ({ allow, children }) => {
+  const { isAuthenticated, profile } = useAuthStore();
+  return isAuthenticated && allow(profile?.role) ? (
+    children
+  ) : (
+    <Navigate to="/login" />
+  );
+};
+
+const isAdmin = (role?: Role) => role === "admin";
 
 function App() {
-  const { isAuthenticated, profile, isLoading } = useAuthStore();
-  const { isDark } = useTheme();
-
-  useEffect(() => {
-    // Initialize theme on app load
-    if (isDark) {
-      document.documentElement.classList.add('dark');
-    } else {
-      document.documentElement.classList.remove('dark');
-    }
-  }, [isDark]);
+  const isLoading = useAuthStore((state) => state.isLoading);
 
   if (isLoading) {
-    return (
-      <div className="min-h-screen bg-gray-50 dark:bg-gray-900 flex items-center justify-center">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-500 mx-auto mb-4"></div>
-          <p className="text-gray-600 dark:text-gray-300">Chargement...</p>
-        </div>
-      </div>
-    );
+    return <LoadingScreen message="Chargement..." />;
   }
 
   return (
@@ -53,31 +57,25 @@ function App() {
                   <Route
                     path="/dashboard"
                     element={
-                      isAuthenticated && (profile?.role === 'creator' || profile?.role === 'admin') ? (
+                      <Protected allow={canCreateGames}>
                         <Dashboard />
-                      ) : (
-                        <Navigate to="/login" />
-                      )
+                      </Protected>
                     }
                   />
                   <Route
                     path="/editor/:gameId"
                     element={
-                      isAuthenticated && (profile?.role === 'creator' || profile?.role === 'admin') ? (
+                      <Protected allow={canCreateGames}>
                         <Editor />
-                      ) : (
-                        <Navigate to="/login" />
-                      )
+                      </Protected>
                     }
                   />
                   <Route
                     path="/admin"
                     element={
-                      isAuthenticated && profile?.role === 'admin' ? (
+                      <Protected allow={isAdmin}>
                         <AdminPanel />
-                      ) : (
-                        <Navigate to="/login" />
-                      )
+                      </Protected>
                     }
                   />
                   <Route path="*" element={<Navigate to="/" />} />

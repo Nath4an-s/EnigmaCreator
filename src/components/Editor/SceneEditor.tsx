@@ -1,67 +1,43 @@
 import React, { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
 import { useGameStore } from "../../stores/gameStore";
 import { useCanvasInteraction } from "./hooks/useCanvasInteraction";
 import { useObjectCreation } from "./hooks/useObjectCreation";
-
 import { CanvasArea } from "./components/CanvasArea";
 import { ObjectPropertiesPanel } from "./components/ObjectPropertiesPanel";
+import type { EditorTool, PanelSection, PanelStates } from "../../types";
 
 interface SceneEditorProps {
   sceneId: string;
-  selectedTool: "select" | "rectangle" | "circle" | "drag";
-  selectedObjectId?: string | null;
-  onShowCreateScene?: () => void;
-  isCreatingScene?: boolean;
-  onObjectSelect?: (objectId: string | null) => void;
-  onObjectDeleteRequest?: (objectId: string) => void;
-  onToolSelect?: (tool: "select" | "rectangle" | "circle" | "drag") => void;
-  propertiesPanelStates?: {
-    showBasic: boolean;
-    showIdentifiers: boolean;
-    showHoverColor: boolean;
-    showAdvanced: boolean;
-    showSound: boolean;
-    showSprite: boolean;
-    showConditional: boolean;
-  };
-  onPropertiesPanelStateChange?: {
-    setShowBasic: (value: boolean) => void;
-    setShowIdentifiers: (value: boolean) => void;
-    setShowHoverColor: (value: boolean) => void;
-    setShowAdvanced: (value: boolean) => void;
-    setShowSound: (value: boolean) => void;
-    setShowSprite: (value: boolean) => void;
-    setShowConditional: (value: boolean) => void;
-  };
+  selectedTool: EditorTool;
+  selectedObjectId: string | null;
+  isCreatingScene: boolean;
+  onObjectSelect: (objectId: string | null) => void;
+  onObjectDeleteRequest: (objectId: string) => void;
+  onToolSelect: (tool: EditorTool) => void;
+  panelStates: PanelStates;
+  onPanelToggle: (section: PanelSection) => void;
 }
 
 export const SceneEditor: React.FC<SceneEditorProps> = ({
   sceneId,
   selectedTool,
   selectedObjectId,
-  onShowCreateScene,
-  isCreatingScene = false,
+  isCreatingScene,
   onObjectSelect,
   onObjectDeleteRequest,
   onToolSelect,
-  propertiesPanelStates,
-  onPropertiesPanelStateChange,
+  panelStates,
+  onPanelToggle,
 }) => {
-  const navigate = useNavigate();
-  const { currentScene, deleteInteractiveObject, error, clearError } =
-    useGameStore();
-
+  const { currentScene, error } = useGameStore();
   const [isPanelOpen, setIsPanelOpen] = useState(false);
 
-  // Use our custom hooks
   const {
     selectedObject,
     isDrawing,
     startPos,
     currentPos,
     hasMoved,
-    isDragging,
     draggedObject,
     isResizing,
     resizingObject,
@@ -73,17 +49,12 @@ export const SceneEditor: React.FC<SceneEditorProps> = ({
     handleObjectClick: hookHandleObjectClick,
     handleResizeMouseDown,
     finishDrawing,
-  } = useCanvasInteraction(sceneId, selectedTool);
+  } = useCanvasInteraction(selectedTool);
 
-  const {
-    isCreatingObject,
-    localError,
-    createObject,
-    setLocalError,
-    clearLocalError,
-  } = useObjectCreation(sceneId);
+  const { isCreatingObject, localError, createObject } =
+    useObjectCreation(sceneId);
 
-  // Sync external selectedObjectId with internal state
+  // Sync the selection coming from the parent (scene list) with the canvas
   useEffect(() => {
     if (selectedObjectId && selectedObjectId !== selectedObject) {
       setSelectedObject(selectedObjectId);
@@ -92,36 +63,32 @@ export const SceneEditor: React.FC<SceneEditorProps> = ({
       setSelectedObject(null);
       setIsPanelOpen(false);
     }
-  }, [selectedObjectId, selectedObject]);
+  }, [selectedObjectId, selectedObject, setSelectedObject]);
 
-  // Enhanced object click handler that manages panel state
+  const selectObject = (objectId: string | null) => {
+    setSelectedObject(objectId);
+    setIsPanelOpen(!!objectId);
+    onObjectSelect(objectId);
+  };
+
   const handleObjectClick = (objectId: string) => {
     hookHandleObjectClick(objectId);
     if (selectedTool === "select") {
-      if (selectedObject === objectId && isPanelOpen) {
-        setIsPanelOpen(false);
-        setSelectedObject(null);
-        onObjectSelect?.(null);
-      } else {
-        setSelectedObject(objectId);
-        setIsPanelOpen(true);
-        onObjectSelect?.(objectId);
-      }
+      // Clicking the selected object again closes the panel
+      selectObject(selectedObject === objectId && isPanelOpen ? null : objectId);
     }
   };
 
-  // Enhanced mouse up handler for canvas that includes object creation
   const handleCanvasMouseUp = async (e: React.MouseEvent) => {
     if (
       !isDrawing ||
       !currentScene ||
-      selectedTool === "select" ||
-      selectedTool === "drag" ||
+      (selectedTool !== "rectangle" && selectedTool !== "circle") ||
       isCreatingObject
     )
       return;
 
-    // Only create object if user actually dragged (moved the mouse)
+    // A click without dragging does not create an object
     if (!hasMoved) {
       finishDrawing();
       return;
@@ -130,38 +97,28 @@ export const SceneEditor: React.FC<SceneEditorProps> = ({
     const rect = canvasRef.current?.getBoundingClientRect();
     if (!rect) return;
 
-    const endX = e.clientX - rect.left;
-    const endY = e.clientY - rect.top;
-
     const success = await createObject(
       startPos,
-      { x: endX, y: endY },
-      selectedTool as "rectangle" | "circle",
+      { x: e.clientX - rect.left, y: e.clientY - rect.top },
+      selectedTool,
     );
 
     if (success) {
       finishDrawing();
-      // Auto-switch to select mode after object creation
-      onToolSelect?.("select");
+      onToolSelect("select");
     }
   };
 
-  // Keyboard event handler for delete
+  // Delete key removes the selected object (except while typing)
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      // Vérifier si on n'est pas dans un champ de texte
       const target = e.target as HTMLElement;
-      const isInputField =
+      const isTyping =
         target.tagName === "INPUT" ||
         target.tagName === "TEXTAREA" ||
         target.isContentEditable;
 
-      if (
-        e.key === "Delete" &&
-        selectedObject &&
-        !isInputField &&
-        onObjectDeleteRequest
-      ) {
+      if (e.key === "Delete" && selectedObject && !isTyping) {
         onObjectDeleteRequest(selectedObject);
       }
     };
@@ -170,22 +127,12 @@ export const SceneEditor: React.FC<SceneEditorProps> = ({
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [selectedObject, onObjectDeleteRequest]);
 
-  // Panel management
-  const closePanel = () => {
-    setIsPanelOpen(false);
-    setSelectedObject(null);
-    onObjectSelect?.(null);
-  };
-
-  // Early return if no scene
   if (!currentScene) {
     return (
       <div className="flex-1 flex items-center justify-center h-full">
-        <div className="text-center">
-          <p className="text-gray-500 dark:text-gray-400">
-            Aucune scène sélectionnée
-          </p>
-        </div>
+        <p className="text-gray-500 dark:text-gray-400">
+          Aucune scène sélectionnée
+        </p>
       </div>
     );
   }
@@ -194,7 +141,6 @@ export const SceneEditor: React.FC<SceneEditorProps> = ({
 
   return (
     <div className="flex flex-col h-full">
-      {/* Error Display */}
       {displayError && (
         <div className="bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 px-4 pb-4">
           <div className="text-red-600 dark:text-red-400 text-sm bg-red-50 dark:bg-red-900/20 p-2 rounded">
@@ -203,9 +149,7 @@ export const SceneEditor: React.FC<SceneEditorProps> = ({
         </div>
       )}
 
-      {/* Main Content Area */}
       <div className="flex flex-1 overflow-hidden">
-        {/* Canvas Area */}
         <CanvasArea
           currentScene={currentScene}
           canvasRef={canvasRef}
@@ -215,7 +159,6 @@ export const SceneEditor: React.FC<SceneEditorProps> = ({
           startPos={startPos}
           currentPos={currentPos}
           hasMoved={hasMoved}
-          isDragging={isDragging}
           draggedObject={draggedObject}
           isResizing={isResizing}
           resizingObject={resizingObject}
@@ -228,7 +171,6 @@ export const SceneEditor: React.FC<SceneEditorProps> = ({
           onResizeMouseDown={handleResizeMouseDown}
         />
 
-        {/* Properties Panel */}
         <div
           className={`bg-white dark:bg-gray-800 border-l border-gray-200 dark:border-gray-700 transition-all flex-shrink-0 overflow-hidden ${
             isPanelOpen ? "w-80" : "w-0"
@@ -237,11 +179,12 @@ export const SceneEditor: React.FC<SceneEditorProps> = ({
         >
           {selectedObject && (
             <ObjectPropertiesPanel
+              key={selectedObject}
               objectId={selectedObject}
-              onDeleteRequest={() => onObjectDeleteRequest?.(selectedObject)}
-              onClose={closePanel}
-              propertiesPanelStates={propertiesPanelStates}
-              onPropertiesPanelStateChange={onPropertiesPanelStateChange}
+              onDeleteRequest={() => onObjectDeleteRequest(selectedObject)}
+              onClose={() => selectObject(null)}
+              panelStates={panelStates}
+              onPanelToggle={onPanelToggle}
             />
           )}
         </div>

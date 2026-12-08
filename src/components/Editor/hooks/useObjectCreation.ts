@@ -1,6 +1,6 @@
 import { useState, useCallback } from "react";
 import { useGameStore } from "../../../stores/gameStore";
-import { InteractiveObject } from "../../../types";
+import type { InteractiveObject } from "../../../types";
 
 interface ObjectCreationState {
   isCreatingObject: boolean;
@@ -60,25 +60,19 @@ export const useObjectCreation = (sceneId: string) => {
           return false;
         }
         return true;
-      } catch (err) {
+      } catch {
         setLocalError("Network error. Please check your connection.");
         return false;
       } finally {
         setState((prev) => ({ ...prev, isCreatingObject: false }));
       }
     },
-    [currentScene, sceneId, addInteractiveObject, clearError],
+    [currentScene, sceneId, addInteractiveObject, clearError, setLocalError],
   );
-
-  const clearLocalError = useCallback(() => {
-    setState((prev) => ({ ...prev, localError: "" }));
-  }, []);
 
   return {
     isCreatingObject: state.isCreatingObject,
     localError: state.localError,
     createObject,
-    setLocalError,
-    clearLocalError,
   };
 };

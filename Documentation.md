@@ -314,7 +314,7 @@ package.json
   "scripts": {
     "dev": "vite --host",
     "build": "vite build",
-    "create-admin": "node scripts/create-admin.js"
+    "typecheck": "tsc -p tsconfig.app.json --noEmit"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.39.0",
@@ -429,7 +429,8 @@ npm run dev
 
     Create Admin Account
 
-npm run create-admin
+Create an account, then set its `role` to `admin` in the `profiles` table (Supabase dashboard).
+Other accounts can then be managed from the in-app admin panel.
 
 Production Deployment
 Docker Deployment

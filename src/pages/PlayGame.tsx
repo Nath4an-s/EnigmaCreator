@@ -1,10 +1,11 @@
 import React, { useEffect, useState } from "react";
 import { useParams, useNavigate, useLocation } from "react-router-dom";
+import { AlertCircle, RefreshCw } from "lucide-react";
 import { useGameStore } from "../stores/gameStore";
 import { usePlayerStore } from "../stores/playerStore";
 import { useAuthStore } from "../stores/authStore";
 import { GameEngine } from "../components/Game/GameEngine";
-import { AlertCircle, RefreshCw } from "lucide-react";
+import { LoadingScreen } from "../components/common/Feedback";
 import type { Game } from "../types";
 
 export const PlayGame: React.FC = () => {
@@ -17,15 +18,13 @@ export const PlayGame: React.FC = () => {
   const [game, setGame] = useState<Game | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [currentSceneId, setCurrentSceneId] = useState<string | null>(null);
 
-  // Determine if we're coming from editor or games
+  // Where we came from decides where "exit" goes
   const isFromEditor = location.state?.from === "editor";
   const isFromDashboard = location.state?.from === "dashboard";
   const editorState = location.state?.editorState;
 
   useEffect(() => {
-    // Scroll to top when component mounts
     window.scrollTo(0, 0);
 
     const loadGameData = async () => {
@@ -38,81 +37,66 @@ export const PlayGame: React.FC = () => {
         setLoading(true);
         setError("");
         clearError();
-
-        // Always reset game state for fresh start
         resetGameState();
 
         const foundGame = await loadGame(gameId);
-
         if (!foundGame) {
           setError("Jeu introuvable ou échec du chargement");
-          setLoading(false);
           return;
         }
 
-        // Check if game is published or user is the creator
+        // Unpublished games are only playable by their creator, admins, or from the editor
         if (
           !foundGame.published &&
           foundGame.creatorId !== profile?.id &&
-          profile?.role !== 'admin' &&
-          location.state?.from !== "editor"
+          profile?.role !== "admin" &&
+          !isFromEditor
         ) {
           setError("Ce jeu n'est pas encore publié");
-          setLoading(false);
           return;
         }
 
         setGame(foundGame);
-        setLoading(false);
       } catch (error) {
         console.error("Error loading game:", error);
         setError("Échec du chargement du jeu. Veuillez réessayer.");
+      } finally {
         setLoading(false);
       }
     };
 
     loadGameData();
-  }, [gameId, profile?.id, loadGame, clearError, resetGameState, navigate]);
-
-  useEffect(() => {
-    if (game) {
-      // On récupère la scène de départ (preview ou première scène)
-      const startSceneId =
-        location.state?.startSceneId || game.scenes[0]?.id || null;
-      setCurrentSceneId(startSceneId);
-    }
-  }, [game, location.state]);
+  }, [
+    gameId,
+    profile?.id,
+    profile?.role,
+    isFromEditor,
+    loadGame,
+    clearError,
+    resetGameState,
+    navigate,
+  ]);
 
   const handleExit = () => {
     resetGameState();
-    // Navigate back based on where we came from
     if (isFromEditor) {
-      navigate(`/editor/${gameId}`, {
-        state: { editorState },
-      });
-    } else if (isFromDashboard) {
-      navigate("/dashboard");
+      navigate(`/editor/${gameId}`, { state: { editorState } });
     } else {
-      navigate("/games");
+      navigate(isFromDashboard ? "/dashboard" : "/games");
     }
   };
 
-  const handleRetry = () => {
-    setError("");
-    setLoading(true);
-    // Trigger reload by changing a dependency
-    window.location.reload();
-  };
+  const backButton = (className: string) => (
+    <button
+      onClick={() => navigate(isFromDashboard ? "/dashboard" : "/games")}
+      className={`px-4 py-2 text-white rounded-lg transition-colors ${className}`}
+    >
+      Retour aux {isFromDashboard ? "Tableau de bord" : "Jeux"}
+    </button>
+  );
 
   if (loading) {
-    return (
-      <div className="min-h-screen bg-gray-900 flex items-center justify-center">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-500 mx-auto mb-4"></div>
-          <p className="text-white">Chargement des jeux...</p>
-        </div>
-      </div>
-    );
+    return <LoadingScreen message="Chargement des jeux..." dark />;
   }
 
   if (error) {
@@ -124,20 +108,13 @@ export const PlayGame: React.FC = () => {
             <p className="text-red-400 text-lg mb-4">{error}</p>
             <div className="flex space-x-3 justify-center">
               <button
-                onClick={handleRetry}
+                onClick={() => window.location.reload()}
                 className="flex items-center space-x-2 px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors"
               >
                 <RefreshCw className="h-4 w-4" />
                 <span>Réessayer</span>
               </button>
-              <button
-                onClick={() =>
-                  isFromDashboard ? navigate("/dashboard") : navigate("/games")
-                }
-                className="px-4 py-2 bg-gray-600 text-white rounded-lg hover:bg-gray-700 transition-colors"
-              >
-                Retour aux {isFromDashboard ? "Tableau de bord" : "Jeux"}
-              </button>
+              {backButton("bg-gray-600 hover:bg-gray-700")}
             </div>
           </div>
         </div>
@@ -150,24 +127,11 @@ export const PlayGame: React.FC = () => {
       <div className="min-h-screen bg-gray-900 flex items-center justify-center">
         <div className="text-center">
           <p className="text-white text-xl mb-4">Jeu introuvable</p>
-          <button
-            onClick={() =>
-              isFromDashboard ? navigate("/dashboard") : navigate("/games")
-            }
-            className="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors"
-          >
-            Retour aux {isFromDashboard ? "Tableau de bord" : "Jeux"}
-          </button>
+          {backButton("bg-primary-600 hover:bg-primary-700")}
         </div>
       </div>
     );
   }
 
-  return (
-    <GameEngine
-      game={game}
-      onExit={handleExit}
-      onSceneChange={setCurrentSceneId}
-    />
-  );
+  return <GameEngine game={game} onExit={handleExit} />;
 };

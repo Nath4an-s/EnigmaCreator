@@ -1,93 +1,62 @@
-import { useState, useCallback, useEffect } from 'react';
+import { useState, useCallback, useEffect } from "react";
 
-interface SoundLoaderState {
-  availableSounds: string[];
-  isLoadingSounds: boolean;
-  loadError: string | null;
-}
+/** "door-open.mp3" -> "Door Open" */
+export const getSoundDisplayName = (soundFile: string): string =>
+  soundFile
+    .replace(".mp3", "")
+    .replace(".wav", "")
+    .replace(".ogg", "")
+    .split("-")
+    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+    .join(" ");
 
+/** Last path segment of a URL ("" when empty). */
+export const getFilenameFromUrl = (url: string | undefined): string =>
+  url ? url.split("/").pop() || "" : "";
+
+/** Loads `sounds.json` from the repository and keeps the files that exist. */
 export const useSoundLoader = (repositoryUrl: string) => {
-  const [state, setState] = useState<SoundLoaderState>({
-    availableSounds: [],
-    isLoadingSounds: false,
-    loadError: null,
-  });
+  const [availableSounds, setAvailableSounds] = useState<string[]>([]);
+  const [isLoadingSounds, setIsLoadingSounds] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   const loadAvailableSounds = useCallback(async () => {
-    setState(prev => ({
-      ...prev,
-      isLoadingSounds: true,
-      loadError: null,
-    }));
+    setIsLoadingSounds(true);
+    setLoadError(null);
 
     try {
       const response = await fetch(`${repositoryUrl}/sounds.json`);
-      const soundFiles = await response.json();
+      const soundFiles: string[] = await response.json();
 
-      // Verify which sounds actually exist
-      const verifiedSounds: string[] = [];
+      // Check all files in parallel, keeping the manifest order
+      const exists = await Promise.all(
+        soundFiles.map((soundFile) =>
+          fetch(`${repositoryUrl}/${soundFile}`, { method: "HEAD" })
+            .then((res) => res.ok)
+            .catch(() => false),
+        ),
+      );
+      const verifiedSounds = soundFiles.filter((_, i) => exists[i]);
 
-      for (const soundFile of soundFiles) {
-        try {
-          const response = await fetch(`${repositoryUrl}/${soundFile}`, { method: 'HEAD' });
-          if (response.ok) {
-            verifiedSounds.push(soundFile);
-          }
-        } catch (error) {
-          // Sound file doesn't exist, skip it
-          console.debug(`Sound file ${soundFile} not found`);
-        }
+      setAvailableSounds(verifiedSounds);
+      if (verifiedSounds.length === 0) {
+        setLoadError(
+          "No sound files found in the repository. Please check the repository URL.",
+        );
       }
-
-      setState(prev => ({
-        ...prev,
-        availableSounds: verifiedSounds,
-        loadError: verifiedSounds.length === 0
-          ? 'No sound files found in the repository. Please check the repository URL.'
-          : null,
-      }));
-
     } catch (error) {
-      console.error('Error loading sounds from repository:', error);
-      setState(prev => ({
-        ...prev,
-        loadError: 'Failed to load sounds from repository. Please check your connection.',
-      }));
+      console.error("Error loading sounds from repository:", error);
+      setLoadError(
+        "Failed to load sounds from repository. Please check your connection.",
+      );
     } finally {
-      setState(prev => ({
-        ...prev,
-        isLoadingSounds: false,
-      }));
+      setIsLoadingSounds(false);
     }
   }, [repositoryUrl]);
 
-  // Load sounds on component mount
   useEffect(() => {
     loadAvailableSounds();
   }, [loadAvailableSounds]);
 
-  const getDisplayName = useCallback((soundFile: string): string => {
-    return soundFile
-      .replace('.mp3', '')
-      .replace('.wav', '')
-      .replace('.ogg', '')
-      .split('-')
-      .map(word => word.charAt(0).toUpperCase() + word.slice(1))
-      .join(' ');
-  }, []);
-
-  const getFilenameFromUrl = useCallback((url: string | undefined): string => {
-    if (!url) return '';
-    const parts = url.split('/');
-    return parts[parts.length - 1];
-  }, []);
-
-  return {
-    availableSounds: state.availableSounds,
-    isLoadingSounds: state.isLoadingSounds,
-    loadError: state.loadError,
-    loadAvailableSounds,
-    getDisplayName,
-    getFilenameFromUrl,
-  };
+  return { availableSounds, isLoadingSounds, loadError, loadAvailableSounds };
 };

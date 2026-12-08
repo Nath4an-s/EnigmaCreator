@@ -34,10 +34,6 @@ export const useSoundPlayer = (repositoryUrl: string) => {
     }
   }, [state.globalVolume]);
 
-  const setGlobalMuted = useCallback((muted: boolean) => {
-    setState((prev) => ({ ...prev, isGlobalMuted: muted }));
-  }, []);
-
   const setGlobalVolume = useCallback((volume: number) => {
     setState((prev) => ({ ...prev, globalVolume: volume }));
     if (audioRef.current) {
@@ -129,7 +125,6 @@ export const useSoundPlayer = (repositoryUrl: string) => {
     isGlobalMuted: state.isGlobalMuted,
     globalVolume: state.globalVolume,
     playingSound: state.playingSound,
-    setGlobalMuted,
     setGlobalVolume,
     toggleMute,
     playSound,

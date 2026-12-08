@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { Puzzle, Users, Gamepad2, Lock, ArrowRight, Star, Zap, Key, FileText, Save, Lightbulb } from 'lucide-react';
+import { Puzzle, Users, Gamepad2, Lock, ArrowRight, Star, Zap, Key, FileText, Lightbulb } from 'lucide-react';
 import { useAuthStore } from '../stores/authStore';
 
 export const Home: React.FC = () => {

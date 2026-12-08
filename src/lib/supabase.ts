@@ -1,137 +1,66 @@
-import { createClient } from '@supabase/supabase-js';
+import { createClient } from "@supabase/supabase-js";
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
 const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
 
 if (!supabaseUrl || !supabaseAnonKey) {
-  throw new Error('Missing Supabase environment variables');
+  throw new Error("Missing Supabase environment variables");
 }
 
 export const supabase = createClient(supabaseUrl, supabaseAnonKey);
 
-// Database types
-export interface Database {
-  public: {
-    Tables: {
-      profiles: {
-        Row: {
-          id: string;
-          username: string;
-          role: 'creator' | 'player';
-          created_at: string;
-        };
-        Insert: {
-          id: string;
-          username: string;
-          role?: 'creator' | 'player';
-          created_at?: string;
-        };
-        Update: {
-          id?: string;
-          username?: string;
-          role?: 'creator' | 'player';
-          created_at?: string;
-        };
-      };
-      games: {
-        Row: {
-          id: string;
-          title: string;
-          description: string;
-          creator_id: string;
-          published: boolean;
-          thumbnail: string | null;
-          created_at: string;
-          updated_at: string;
-        };
-        Insert: {
-          id?: string;
-          title: string;
-          description?: string;
-          creator_id: string;
-          published?: boolean;
-          thumbnail?: string | null;
-          created_at?: string;
-          updated_at?: string;
-        };
-        Update: {
-          id?: string;
-          title?: string;
-          description?: string;
-          creator_id?: string;
-          published?: boolean;
-          thumbnail?: string | null;
-          created_at?: string;
-          updated_at?: string;
-        };
-      };
-      scenes: {
-        Row: {
-          id: string;
-          game_id: string;
-          name: string;
-          background_image: string;
-          position: number;
-          width: number;
-          height: number;
-        };
-        Insert: {
-          id?: string;
-          game_id: string;
-          name: string;
-          background_image?: string;
-          position?: number;
-          width?: number;
-          height?: number;
-        };
-        Update: {
-          id?: string;
-          game_id?: string;
-          name?: string;
-          background_image?: string;
-          position?: number;
-          width?: number;
-          height?: number;
-        };
-      };
-      interactive_objects: {
-        Row: {
-          id: string;
-          scene_id: string;
-          type: string;
-          x: number;
-          y: number;
-          width: number;
-          height: number;
-          shape: 'rectangle' | 'circle';
-          properties: any;
-          conditions: any;
-        };
-        Insert: {
-          id?: string;
-          scene_id: string;
-          type?: string;
-          x: number;
-          y: number;
-          width: number;
-          height: number;
-          shape?: 'rectangle' | 'circle';
-          properties?: any;
-          conditions?: any;
-        };
-        Update: {
-          id?: string;
-          scene_id?: string;
-          type?: string;
-          x?: number;
-          y?: number;
-          width?: number;
-          height?: number;
-          shape?: 'rectangle' | 'circle';
-          properties?: any;
-          conditions?: any;
-        };
-      };
-    };
-  };
+const ASSETS_BUCKET = "gameassets";
+
+/** Returns the message of an unknown thrown value, or the fallback. */
+export const getErrorMessage = (err: unknown, fallback: string) =>
+  err instanceof Error && err.message ? err.message : fallback;
+
+/**
+ * Calls one of our Supabase Edge Functions as the signed-in user.
+ * Throws with the function's own error message when it fails.
+ */
+export async function callEdgeFunction(
+  name: string,
+  body: unknown,
+  fallbackError: string,
+): Promise<unknown> {
+  const {
+    data: { session },
+  } = await supabase.auth.getSession();
+  if (!session?.access_token) {
+    throw new Error("Session utilisateur invalide. Veuillez vous reconnecter.");
+  }
+
+  const response = await fetch(
+    `${supabaseUrl.replace(/\/$/, "")}/functions/v1/${name}`,
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${session.access_token}`,
+      },
+      body: JSON.stringify(body),
+    },
+  );
+
+  const result = await response.json();
+  if (!response.ok) throw new Error(result.error || fallbackError);
+  return result;
+}
+
+/** Uploads a file to the game assets bucket and returns its public URL. */
+export async function uploadGameAsset(
+  file: File,
+  folder = "backgrounds",
+): Promise<string> {
+  const filePath = `${folder}/${Date.now()}_${file.name}`;
+  const { error } = await supabase.storage
+    .from(ASSETS_BUCKET)
+    .upload(filePath, file, { cacheControl: "3600", upsert: false });
+  if (error) {
+    console.error("Supabase upload error:", error);
+    throw new Error("Error uploading file: " + error.message);
+  }
+  return supabase.storage.from(ASSETS_BUCKET).getPublicUrl(filePath).data
+    .publicUrl;
 }

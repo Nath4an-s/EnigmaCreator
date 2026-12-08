@@ -1,23 +1,20 @@
-import { create } from 'zustand';
-import type { InventoryItem, GameState } from '../types';
+import { create } from "zustand";
+import type { InventoryItem, GameState } from "../types";
 
 interface PlayerState {
   // Simple in-memory game state - no persistence
   inventory: InventoryItem[];
   gameState: GameState;
   currentGameId: string | null;
-  
-  // Game playing
+
   startGame: (gameId: string) => void;
-  
+
   // Inventory management
   addToInventory: (item: InventoryItem) => void;
   removeFromInventory: (itemId: string) => void;
   hasItem: (itemId: string) => boolean;
-  
+
   // Game state management
-  updateGameState: (key: string, value: any) => void;
-  getGameState: (key?: string) => any;
   addClickedObject: (objectId: string) => void;
   hasClickedObject: (objectId: string) => boolean;
   setSwitchState: (switchId: string, state: boolean) => void;
@@ -25,181 +22,94 @@ interface PlayerState {
   updateSequenceProgress: (sequenceId: string, position: number) => void;
   getSequenceProgress: (sequenceId: string) => number;
   resetSequence: (sequenceId: string) => void;
-  setCustomFlag: (key: string, value: any) => void;
-  getCustomFlag: (key: string) => any;
+  setCustomFlag: (key: string, value: unknown) => void;
+  getCustomFlag: (key: string) => unknown;
   resetGameState: () => void;
 }
 
-export const usePlayerStore = create<PlayerState>((set, get) => ({
-  inventory: [],
-  gameState: {
-    clickedObjects: [],
-    collectedItems: [],
-    switchStates: {},
-    sequenceProgress: {},
-    customFlags: {},
-  },
-  currentGameId: null,
+const emptyGameState = (): GameState => ({
+  clickedObjects: [],
+  collectedItems: [],
+  switchStates: {},
+  sequenceProgress: {},
+  customFlags: {},
+});
 
-  startGame: (gameId) => {
-    set({
-      currentGameId: gameId,
-      inventory: [],
-      gameState: {
-        clickedObjects: [],
-        collectedItems: [],
-        switchStates: {},
-        sequenceProgress: {},
-        customFlags: {},
-      },
-    });
-  },
+export const usePlayerStore = create<PlayerState>((set, get) => {
+  const patchGameState = (patch: (gs: GameState) => Partial<GameState>) =>
+    set((state) => ({ gameState: { ...state.gameState, ...patch(state.gameState) } }));
 
-  addToInventory: (item) => {
-    set(state => {
-      const exists = state.inventory.some(existingItem => existingItem.id === item.id);
-      if (exists) {
-        return state;
-      }
-      
-      const newState = {
-        inventory: [...state.inventory, item],
+  return {
+    inventory: [],
+    gameState: emptyGameState(),
+    currentGameId: null,
+
+    startGame: (gameId) =>
+      set({ currentGameId: gameId, inventory: [], gameState: emptyGameState() }),
+
+    addToInventory: (item) =>
+      set((state) => {
+        if (state.inventory.some((existing) => existing.id === item.id)) {
+          return state;
+        }
+        return {
+          inventory: [...state.inventory, item],
+          gameState: {
+            ...state.gameState,
+            collectedItems: [...state.gameState.collectedItems, item.id],
+          },
+        };
+      }),
+
+    removeFromInventory: (itemId) =>
+      set((state) => ({
+        inventory: state.inventory.filter((item) => item.id !== itemId),
         gameState: {
           ...state.gameState,
-          collectedItems: [...state.gameState.collectedItems, item.id],
+          collectedItems: state.gameState.collectedItems.filter(
+            (id) => id !== itemId,
+          ),
         },
-      };
-      return newState;
-    });
-  },
+      })),
 
-  removeFromInventory: (itemId) => {
-    set(state => {
-      const newState = {
-        inventory: state.inventory.filter(item => item.id !== itemId),
-        gameState: {
-          ...state.gameState,
-          collectedItems: state.gameState.collectedItems.filter(id => id !== itemId),
-        },
-      };
-      return newState;
-    });
-  },
+    hasItem: (itemId) => get().inventory.some((item) => item.id === itemId),
 
-  hasItem: (itemId) => {
-    const hasItem = get().inventory.some(item => item.id === itemId);
-    return hasItem;
-  },
+    addClickedObject: (objectId) =>
+      patchGameState((gs) => ({
+        clickedObjects: [...new Set([...gs.clickedObjects, objectId])],
+      })),
 
-  updateGameState: (key, value) => {
-    set(state => {
-      const newState = {
-        gameState: { 
-          ...state.gameState, 
-          customFlags: { ...state.gameState.customFlags, [key]: value } 
-        },
-      };
-      return newState;
-    });
-  },
+    hasClickedObject: (objectId) =>
+      get().gameState.clickedObjects.includes(objectId),
 
-  getGameState: (key) => {
-    const state = get().gameState;
-    const value = key ? state.customFlags[key] : state;
-    return value;
-  },
+    setSwitchState: (switchId, switchState) =>
+      patchGameState((gs) => ({
+        switchStates: { ...gs.switchStates, [switchId]: switchState },
+      })),
 
-  addClickedObject: (objectId) => {
-    set(state => {
-      const newState = {
-        gameState: {
-          ...state.gameState,
-          clickedObjects: [...new Set([...state.gameState.clickedObjects, objectId])],
-        },
-      };
-      return newState;
-    });
-  },
+    getSwitchState: (switchId) => get().gameState.switchStates[switchId] || false,
 
-  hasClickedObject: (objectId) => {
-    const hasClicked = get().gameState.clickedObjects.includes(objectId);
-    return hasClicked;
-  },
+    updateSequenceProgress: (sequenceId, position) =>
+      patchGameState((gs) => ({
+        sequenceProgress: { ...gs.sequenceProgress, [sequenceId]: position },
+      })),
 
-  setSwitchState: (switchId, switchState) => {
-    set(state => {
-      const newState = {
-        gameState: {
-          ...state.gameState,
-          switchStates: { ...state.gameState.switchStates, [switchId]: switchState },
-        },
-      };
-      return newState;
-    });
-  },
+    getSequenceProgress: (sequenceId) =>
+      get().gameState.sequenceProgress[sequenceId] || 0,
 
-  getSwitchState: (switchId) => {
-    const state = get().gameState.switchStates[switchId] || false;
-    return state;
-  },
+    resetSequence: (sequenceId) =>
+      patchGameState((gs) => ({
+        sequenceProgress: { ...gs.sequenceProgress, [sequenceId]: 0 },
+      })),
 
-  updateSequenceProgress: (sequenceId, position) => {
-    set(state => {
-      const newState = {
-        gameState: {
-          ...state.gameState,
-          sequenceProgress: { ...state.gameState.sequenceProgress, [sequenceId]: position },
-        },
-      };
-      return newState;
-    });
-  },
+    setCustomFlag: (key, value) =>
+      patchGameState((gs) => ({
+        customFlags: { ...gs.customFlags, [key]: value },
+      })),
 
-  getSequenceProgress: (sequenceId) => {
-    const progress = get().gameState.sequenceProgress[sequenceId] || 0;
-    return progress;
-  },
+    getCustomFlag: (key) => get().gameState.customFlags[key],
 
-  resetSequence: (sequenceId) => {
-    set(state => {
-      const newState = {
-        gameState: {
-          ...state.gameState,
-          sequenceProgress: { ...state.gameState.sequenceProgress, [sequenceId]: 0 },
-        },
-      };
-      return newState;
-    });
-  },
-
-  setCustomFlag: (key, value) => {
-    set(state => {
-      const newState = {
-        gameState: {
-          ...state.gameState,
-          customFlags: { ...state.gameState.customFlags, [key]: value },
-        },
-      };
-      return newState;
-    });
-  },
-
-  getCustomFlag: (key) => {
-    const value = get().gameState.customFlags[key];
-    return value;
-  },
-
-  resetGameState: () => {
-    set({
-      inventory: [],
-      gameState: {
-        clickedObjects: [],
-        collectedItems: [],
-        switchStates: {},
-        sequenceProgress: {},
-        customFlags: {},
-      },
-      currentGameId: null,
-    });
-  },
-}));
+    resetGameState: () =>
+      set({ inventory: [], gameState: emptyGameState(), currentGameId: null }),
+  };
+});

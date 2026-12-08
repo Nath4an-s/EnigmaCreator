@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Mail, Lock, Eye, EyeOff, LogIn, AlertCircle } from 'lucide-react';
+import { Mail, Lock, Eye, EyeOff, LogIn } from 'lucide-react';
 import { useAuthStore } from '../../stores/authStore';
 import { Header } from '../Layout/Header';
+import { Alert } from '../common/Feedback';
 
 export const LoginForm: React.FC = () => {
   const [email, setEmail] = useState('');
@@ -33,7 +34,7 @@ export const LoginForm: React.FC = () => {
       } else {
         setError(result.error || 'Email ou mot de passe invalide');
       }
-    } catch (err) {
+    } catch {
       setError('Une erreur est survenue. Veuillez réessayer.');
     } finally {
       setIsLoading(false);
@@ -110,12 +111,7 @@ export const LoginForm: React.FC = () => {
               </div>
             </div>
 
-            {error && (
-              <div className="flex items-center space-x-2 text-red-600 dark:text-red-400 text-sm bg-red-50 dark:bg-red-900/20 p-3 rounded-lg">
-                <AlertCircle className="h-4 w-4" />
-                <span>{error}</span>
-              </div>
-            )}
+            {error && <Alert>{error}</Alert>}
 
             <button
               type="submit"

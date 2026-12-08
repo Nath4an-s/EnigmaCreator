@@ -9,22 +9,35 @@ import {
   Minimize2,
 } from "lucide-react";
 import { usePlayerStore } from "../../stores/playerStore";
-import { Game, InteractiveObject, InventoryItem } from "../../types";
+import type { Game, InteractiveObject, InventoryItem } from "../../types";
 import { useLocation } from "react-router-dom";
 import confetti from "canvas-confetti";
 import { ItemDetailsModal } from "./ItemDetailsModal";
+import { InventoryPanel } from "./InventoryPanel";
+import { useEscapeKey } from "../../hooks/useEscapeKey";
 
 interface GameEngineProps {
   game: Game;
   onExit: () => void;
-  onSceneChange?: (sceneId: string) => void;
 }
 
-export const GameEngine: React.FC<GameEngineProps> = ({
-  game,
-  onExit,
-  onSceneChange,
-}) => {
+const celebrate = (particleCount = 50) =>
+  confetti({ particleCount, spread: 70, origin: { y: 0.6 } });
+
+const toInventoryItem = (
+  id: string,
+  name: string,
+  source: { description?: string; sprite?: string; spriteScale?: number },
+): InventoryItem => ({
+  id,
+  name,
+  description: source.description || "",
+  icon: "📦",
+  sprite: source.sprite,
+  spriteScale: source.spriteScale || 1,
+});
+
+export const GameEngine: React.FC<GameEngineProps> = ({ game, onExit }) => {
   const location = useLocation();
   const startSceneId = location.state?.startSceneId;
   const {
@@ -113,31 +126,14 @@ export const GameEngine: React.FC<GameEngineProps> = ({
     }
   }, [dialogCloseCallback]);
 
-  // Update the playSound function to respect both mute and volume settings
   const playSound = useCallback(
-    (soundUrl: string) => {
-      if (soundMuted || !soundUrl) {
-        return;
-      }
-
+    (soundUrl: string | undefined) => {
+      if (soundMuted || !soundUrl) return;
       try {
-        const audio = new Audio();
+        const audio = new Audio(soundUrl);
         audio.volume = soundVolume;
-        audio.src = soundUrl;
-
-        // Add volume controls
-        const handleVolumeChange = () => {
-          audio.volume = soundMuted ? 0 : soundVolume;
-        };
-        audio.addEventListener("volumechange", handleVolumeChange);
-
         audio.play().catch((error) => {
           console.debug("Audio playback failed:", error.message);
-        });
-
-        // Cleanup
-        audio.addEventListener("ended", () => {
-          audio.removeEventListener("volumechange", handleVolumeChange);
         });
       } catch (error) {
         console.debug("Audio creation failed:", error);
@@ -161,25 +157,13 @@ export const GameEngine: React.FC<GameEngineProps> = ({
 
             if (hasItem(itemId)) return;
 
-            const newItem: InventoryItem = {
-              id: itemId,
-              name: itemName,
-              description: secondaryAction.description || "",
-              icon: "📦",
-              sprite: secondaryAction.sprite,
-              spriteScale: secondaryAction.spriteScale || 1,
-            };
-            addToInventory(newItem);
-
-            if (secondaryAction.collectSound) {
-              playSound(secondaryAction.collectSound);
-            }
-
+            addToInventory(toInventoryItem(itemId, itemName, secondaryAction));
+            playSound(secondaryAction.collectSound);
             setDialog({
               title: "Objet Obtenu!",
               message: `Vous avez reçu: ${itemName}`,
             });
-            confetti({ particleCount: 50, spread: 70, origin: { y: 0.6 } });
+            celebrate();
             break;
           }
           case "message":
@@ -208,144 +192,82 @@ export const GameEngine: React.FC<GameEngineProps> = ({
       const { enableConditions } = obj.properties;
       if (!enableConditions) return true;
 
-      if (enableConditions.requiredItems?.length) {
-        const hasAllItems = enableConditions.requiredItems.every((itemId) =>
-          hasItem(itemId),
-        );
-        if (!hasAllItems) return false;
-      }
-
-      if (enableConditions.requiredClicks?.length) {
-        const hasAllClicks = enableConditions.requiredClicks.every((objectId) =>
-          hasClickedObject(objectId),
-        );
-        if (!hasAllClicks) return false;
-      }
-
-      if (enableConditions.requiredSwitches?.length) {
-        const hasAllSwitches = enableConditions.requiredSwitches.every(
-          (switchId) => {
-            const switchState = getSwitchState(switchId);
-            return switchState === true;
-          },
-        );
-        if (!hasAllSwitches) return false;
-      }
-
-      return true;
+      const { requiredItems = [], requiredClicks = [], requiredSwitches = [] } =
+        enableConditions;
+      return (
+        requiredItems.every(hasItem) &&
+        requiredClicks.every(hasClickedObject) &&
+        requiredSwitches.every(getSwitchState)
+      );
     },
     [hasItem, hasClickedObject, getSwitchState],
   );
 
   const applyObjectEffects = useCallback(
     (obj: InteractiveObject) => {
-      if (obj.properties.affectedObjects?.length) {
-        obj.properties.affectedObjects.forEach((effect) => {
-          const targetScene = game.scenes.find((s) => s.id === effect.sceneId);
-          if (targetScene) {
-            const targetObject = targetScene.interactiveObjects.find(
-              (o) => o.id === effect.objectId,
-            );
-            if (targetObject) {
-              setCustomFlag(`object_${effect.objectId}_${effect.action}`, true);
-            }
-          }
-        });
-      }
+      obj.properties.affectedObjects?.forEach((effect) => {
+        const exists = game.scenes
+          .find((s) => s.id === effect.sceneId)
+          ?.interactiveObjects.some((o) => o.id === effect.objectId);
+        if (exists) {
+          setCustomFlag(`object_${effect.objectId}_${effect.action}`, true);
+        }
+      });
     },
     [game.scenes, setCustomFlag],
+  );
+
+  /** A puzzle (password, item, sequence) was solved. */
+  const succeed = useCallback(
+    (obj: InteractiveObject, title: string, message: string, particles = 50) => {
+      playSound(obj.properties.successSound);
+      setDialog({ title, message });
+      addClickedObject(obj.id);
+      applyObjectEffects(obj);
+      executeSecondaryAction(obj);
+      if (obj.properties.targetSceneId) {
+        setCurrentSceneId(obj.properties.targetSceneId);
+      }
+      celebrate(particles);
+    },
+    [playSound, addClickedObject, applyObjectEffects, executeSecondaryAction],
+  );
+
+  const fail = useCallback(
+    (obj: InteractiveObject, title: string, message: string) => {
+      playSound(obj.properties.errorSound);
+      setDialog({ title, message });
+    },
+    [playSound],
   );
 
   const handlePasswordSubmit = useCallback(
     (password: string, obj: InteractiveObject) => {
       if (password === obj.properties.password) {
-        if (obj.properties.successSound) {
-          playSound(obj.properties.successSound);
-        }
-
-        setDialog({
-          title: "Succès!",
-          message: obj.properties.successMessage || "Mot de passe correct!",
-        });
-
-        addClickedObject(obj.id);
-        applyObjectEffects(obj);
-        executeSecondaryAction(obj); // <-- EXECUTE SECONDARY ACTION
-
-        if (obj.properties.targetSceneId) {
-          setCurrentSceneId(obj.properties.targetSceneId);
-        }
-
-        confetti({
-          particleCount: 50,
-          spread: 70,
-          origin: { y: 0.6 },
-        });
+        succeed(obj, "Succès!", obj.properties.successMessage || "Mot de passe correct!");
       } else {
-        if (obj.properties.errorSound) {
-          playSound(obj.properties.errorSound);
-        }
-
-        setDialog({
-          title: "Échec",
-          message: obj.properties.failureMessage || "Mot de passe incorrect.",
-        });
+        fail(obj, "Échec", obj.properties.failureMessage || "Mot de passe incorrect.");
       }
       setPasswordDialog(null);
     },
-    [addClickedObject, applyObjectEffects, playSound, executeSecondaryAction],
+    [succeed, fail],
   );
 
   const handleUseItem = useCallback(
     (itemId: string, obj: InteractiveObject) => {
       if (itemId === obj.properties.requiredItem) {
-        if (obj.properties.consumeItem) {
-          removeFromInventory(itemId);
-        }
-
-        if (obj.properties.successSound) {
-          playSound(obj.properties.successSound);
-        }
-
-        setDialog({
-          title: "Succès!",
-          message:
-            obj.properties.useItemMessage ||
-            `Vous avez utilisé ${itemId} avec succès!`,
-        });
-
-        addClickedObject(obj.id);
-        applyObjectEffects(obj);
-        executeSecondaryAction(obj); // <-- EXECUTE SECONDARY ACTION
-
-        if (obj.properties.targetSceneId) {
-          setCurrentSceneId(obj.properties.targetSceneId);
-        }
-
-        confetti({
-          particleCount: 50,
-          spread: 70,
-          origin: { y: 0.6 },
-        });
+        if (obj.properties.consumeItem) removeFromInventory(itemId);
+        succeed(
+          obj,
+          "Succès!",
+          obj.properties.useItemMessage || `Vous avez utilisé ${itemId} avec succès!`,
+        );
       } else {
-        if (obj.properties.errorSound) {
-          playSound(obj.properties.errorSound);
-        }
-
-        setDialog({
-          title: "Impossible",
-          message: "Cet objet ne peut pas être utilisé ici.",
-        });
+        fail(obj, "Impossible", "Cet objet ne peut pas être utilisé ici.");
       }
       setUseItemDialog(null);
     },
-    [
-      removeFromInventory,
-      addClickedObject,
-      applyObjectEffects,
-      playSound,
-      executeSecondaryAction,
-    ],
+    [removeFromInventory, succeed, fail],
   );
 
   const handleSequenceClick = useCallback(
@@ -369,26 +291,7 @@ export const GameEngine: React.FC<GameEngineProps> = ({
         );
 
         if (sequencePosition === maxPosition) {
-          if (obj.properties.successSound) {
-            playSound(obj.properties.successSound);
-          }
-
-          setDialog({
-            title: "Séquence complète!",
-            message: "Vous avez résolu l'énigme!",
-          });
-          applyObjectEffects(obj);
-          executeSecondaryAction(obj); // <-- EXECUTE SECONDARY ACTION
-
-          if (obj.properties.targetSceneId) {
-            setCurrentSceneId(obj.properties.targetSceneId);
-          }
-
-          confetti({
-            particleCount: 100,
-            spread: 70,
-            origin: { y: 0.6 },
-          });
+          succeed(obj, "Séquence complète!", "Vous avez résolu l'énigme!", 100);
         } else {
           setDialog({
             title: "Bon!",
@@ -396,22 +299,14 @@ export const GameEngine: React.FC<GameEngineProps> = ({
           });
         }
       } else {
-        if (obj.properties.errorSound) {
-          playSound(obj.properties.errorSound);
-        }
-
-        if (sequenceResetOnError) {
-          resetSequence(sequenceId);
-          setDialog({
-            title: "Erreur",
-            message: "Séquence incorrecte. Recommencez depuis le début.",
-          });
-        } else {
-          setDialog({
-            title: "Erreur",
-            message: "Ce n'est pas le bon ordre.",
-          });
-        }
+        if (sequenceResetOnError) resetSequence(sequenceId);
+        fail(
+          obj,
+          "Erreur",
+          sequenceResetOnError
+            ? "Séquence incorrecte. Recommencez depuis le début."
+            : "Ce n'est pas le bon ordre.",
+        );
       }
     },
     [
@@ -419,10 +314,9 @@ export const GameEngine: React.FC<GameEngineProps> = ({
       updateSequenceProgress,
       addClickedObject,
       resetSequence,
-      applyObjectEffects,
       currentScene,
-      playSound,
-      executeSecondaryAction,
+      succeed,
+      fail,
     ],
   );
 
@@ -433,9 +327,7 @@ export const GameEngine: React.FC<GameEngineProps> = ({
         return;
       }
 
-      if (obj.properties.clickSound) {
-        playSound(obj.properties.clickSound);
-      }
+      playSound(obj.properties.clickSound);
 
       if (obj.properties.isHidden && !checkConditions(obj)) {
         return;
@@ -494,10 +386,7 @@ export const GameEngine: React.FC<GameEngineProps> = ({
           const newState = !getSwitchState(obj.id);
           setSwitchState(obj.id, newState);
           applyObjectEffects(obj);
-
-          if (obj.properties.successSound) {
-            playSound(obj.properties.successSound);
-          }
+          playSound(obj.properties.successSound);
 
           setDialog({
             title: obj.properties.name,
@@ -515,61 +404,34 @@ export const GameEngine: React.FC<GameEngineProps> = ({
           break;
 
         case "collect": {
-          const itemId = obj.properties.collectibleId || obj.id;
           const itemName = obj.properties.name;
-
-          if (collectedObjects.has(obj.id)) {
-            return;
-          }
-
-          const newItem: InventoryItem = {
-            id: itemId,
-            name: itemName,
-            description: obj.properties.description || "",
-            icon: "📦",
-            sprite: obj.properties.sprite,
-            spriteScale: obj.properties.spriteScale || 1,
-          };
-
-          addToInventory(newItem);
+          addToInventory(
+            toInventoryItem(
+              obj.properties.collectibleId || obj.id,
+              itemName,
+              obj.properties,
+            ),
+          );
           setCollectedObjects((prev) => new Set([...prev, obj.id]));
-
-          if (obj.properties.collectSound) {
-            playSound(obj.properties.collectSound);
-          }
-
+          playSound(obj.properties.collectSound);
           setDialog({
             title: "Objet collecté!",
             message: `Vous avez trouvé: ${itemName}`,
           });
           actionSucceeded = true;
-
-          confetti({
-            particleCount: 50,
-            spread: 70,
-            origin: { y: 0.6 },
-          });
+          celebrate();
           break;
         }
         case "scene_change":
-          if (obj.properties.targetSceneId) {
-            const targetScene = game.scenes.find(
-              (s) => s.id === obj.properties.targetSceneId,
-            );
-            if (targetScene) {
-              actionSucceeded = true;
-              // Scene change is handled after secondary action check
-            } else {
-              setDialog({
-                title: "Erreur",
-                message: "Scène cible introuvable.",
-              });
-            }
+          if (!obj.properties.targetSceneId) {
+            setDialog({ title: "Erreur", message: "Aucune scène cible spécifiée." });
+          } else if (
+            !game.scenes.some((s) => s.id === obj.properties.targetSceneId)
+          ) {
+            setDialog({ title: "Erreur", message: "Scène cible introuvable." });
           } else {
-            setDialog({
-              title: "Erreur",
-              message: "Aucune scène cible spécifiée.",
-            });
+            // The scene itself changes below, after the secondary action
+            actionSucceeded = true;
           }
           break;
 
@@ -651,54 +513,12 @@ export const GameEngine: React.FC<GameEngineProps> = ({
     [hasClickedObject, getCustomFlag, checkConditions],
   );
 
-  /*const isObjectEnabled = useCallback((obj: InteractiveObject): boolean => {
-    // Check if object is affected by switches from other scenes
-    const disableEffect = getCustomFlag(`object_${obj.id}_disable`);
-    const enableEffect = getCustomFlag(`object_${obj.id}_enable`);
-
-    if (disableEffect) return false;
-    if (enableEffect) return true;
-
-    // REMOVED: isDisabled check since we removed this parameter
-    // Objects are always enabled unless affected by switches
-
-    return true;
-  }, [getCustomFlag]);
-  */
-
-  // Pour la modale de mot de passe
-  useEffect(() => {
-    const handleEscape = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && passwordDialog) {
-        setPasswordDialog(null);
-      }
-    };
-
-    window.addEventListener("keydown", handleEscape);
-    return () => window.removeEventListener("keydown", handleEscape);
-  }, [passwordDialog]);
-
-  useEffect(() => {
-    const handleEscape = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && useItemDialog) {
-        setUseItemDialog(null);
-      }
-    };
-
-    window.addEventListener("keydown", handleEscape);
-    return () => window.removeEventListener("keydown", handleEscape);
-  }, [useItemDialog]);
-
-  useEffect(() => {
-    const handleEscape = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && dialog) {
-        setDialog(null);
-      }
-    };
-
-    window.addEventListener("keydown", handleEscape);
-    return () => window.removeEventListener("keydown", handleEscape);
-  }, [dialog]);
+  // Escape closes the open dialogs (closing the message also runs any pending secondary action)
+  useEscapeKey(!!(passwordDialog || useItemDialog || dialog), () => {
+    setPasswordDialog(null);
+    setUseItemDialog(null);
+    if (dialog) handleDialogClose();
+  });
 
   const handleGoBack = () => {
     if (sceneHistory.length > 0) {
@@ -757,13 +577,6 @@ export const GameEngine: React.FC<GameEngineProps> = ({
       document.body.style.overflow = "";
     };
   }, [isFullscreen]);
-
-  // Ajoute un effet pour notifier le parent à chaque changement de currentSceneId
-  useEffect(() => {
-    if (onSceneChange) {
-      onSceneChange(currentSceneId);
-    }
-  }, [currentSceneId, onSceneChange]);
 
   if (!currentScene) {
     return (
@@ -914,9 +727,6 @@ export const GameEngine: React.FC<GameEngineProps> = ({
                         top: obj.y,
                         width: obj.width,
                         height: obj.height,
-                        background: obj.properties.sprite
-                          ? "transparent"
-                          : "transparent",
                         opacity: isCollected ? 0.5 : 1,
                       }}
                       onMouseEnter={
@@ -999,82 +809,16 @@ export const GameEngine: React.FC<GameEngineProps> = ({
               </button>
             )}
 
-            {/* Fullscreen Inventory - Inside game container for fullscreen visibility */}
+            {/* In fullscreen, the inventory must live inside the fullscreen element */}
             {isFullscreen && (
-              <div
-                className="fixed right-0 z-50 bg-gray-800 bg-opacity-85 border-l border-gray-700 p-4 transition-transform duration-300 ease-in-out"
-                style={{
-                  top: 0,
-                  height: "100%",
-                  width: "20rem",
-                  transform: showInventory
-                    ? "translateX(0)"
-                    : "translateX(100%)",
-                }}
-              >
-                <div className="flex items-center justify-between mb-4">
-                  <h3 className="text-lg font-semibold text-white">
-                    Inventaire
-                  </h3>
-                  <button
-                    onClick={() => setShowInventory(false)}
-                    className="p-1 text-gray-400 hover:text-white transition-colors"
-                  >
-                    <X className="h-4 w-4" />
-                  </button>
-                </div>
-                <div className="space-y-2">
-                  {inventory.length === 0 ? (
-                    <p className="text-gray-400 text-center py-8">
-                      Aucun objet collecté
-                    </p>
-                  ) : (
-                    inventory.map((item, index) => (
-                      <div
-                        key={`${item.id}-${index}`}
-                        className="flex items-center space-x-3 p-3 bg-gray-700 rounded-lg hover:bg-gray-600 transition-colors cursor-pointer"
-                        onClick={() => setSelectedItem(item)}
-                      >
-                        {item.sprite ? (
-                          <div
-                            className="w-10 h-10 flex-shrink-0 rounded overflow-hidden bg-gray-600"
-                            style={{
-                              display: "flex",
-                              alignItems: "center",
-                              justifyContent: "center",
-                            }}
-                          >
-                            <img
-                              src={item.sprite}
-                              alt=""
-                              className="object-contain w-full h-full"
-                              style={{
-                                transform: item.spriteScale
-                                  ? `scale(${item.spriteScale})`
-                                  : undefined,
-                              }}
-                            />
-                          </div>
-                        ) : (
-                          <span className="text-2xl">{item.icon}</span>
-                        )}
-                        <div className="flex-1 min-w-0">
-                          <p className="text-white font-medium truncate">
-                            {item.name}
-                          </p>
-                          {item.description && (
-                            <p className="text-gray-400 text-sm truncate">
-                              {item.description}
-                            </p>
-                          )}
-                        </div>
-                      </div>
-                    ))
-                  )}
-                </div>
-              </div>
+              <InventoryPanel
+                inventory={inventory}
+                isOpen={showInventory}
+                onClose={() => setShowInventory(false)}
+                onSelect={setSelectedItem}
+                className="fixed z-50"
+              />
             )}
-
             {/* Item Details Modal - Moved outside the inventory sidebar */}
             {selectedItem && (
               <div className="fixed inset-0 z-50">
@@ -1090,7 +834,7 @@ export const GameEngine: React.FC<GameEngineProps> = ({
             {dialog && (
               <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
                 <div
-                  key={Date.now()} // Forces React to create new element for each dialog
+                  key={`${dialog.title}|${dialog.message}`} // replay the animation for each new dialog
                   className="bg-white dark:bg-gray-800 rounded-lg shadow-xl max-w-md w-full p-6 animate-bounce-in"
                 >
                   <div className="flex items-center justify-between mb-4">
@@ -1187,76 +931,15 @@ export const GameEngine: React.FC<GameEngineProps> = ({
           </div>
         </div>
 
-        {/* Non-Fullscreen Inventory - Outside game container, slides from page right */}
+        {/* Outside fullscreen, the inventory slides in from the page's right */}
         {!isFullscreen && (
-          <div
-            className="absolute right-0 z-40 bg-gray-800 bg-opacity-85 border-l border-gray-700 p-4 transition-transform duration-300 ease-in-out"
-            style={{
-              top: 0,
-              height: "100%",
-              width: "20rem",
-              transform: showInventory ? "translateX(0)" : "translateX(100%)",
-            }}
-          >
-            <div className="flex items-center justify-between mb-4">
-              <h3 className="text-lg font-semibold text-white">Inventaire</h3>
-              <button
-                onClick={() => setShowInventory(false)}
-                className="p-1 text-gray-400 hover:text-white transition-colors"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-            <div className="space-y-2">
-              {inventory.length === 0 ? (
-                <p className="text-gray-400 text-center py-8">
-                  Aucun objet collecté
-                </p>
-              ) : (
-                inventory.map((item, index) => (
-                  <div
-                    key={`${item.id}-${index}`}
-                    className="flex items-center space-x-3 p-3 bg-gray-700 rounded-lg hover:bg-gray-600 transition-colors cursor-pointer"
-                    onClick={() => setSelectedItem(item)}
-                  >
-                    {item.sprite ? (
-                      <div
-                        className="w-10 h-10 flex-shrink-0 rounded overflow-hidden bg-gray-600"
-                        style={{
-                          display: "flex",
-                          alignItems: "center",
-                          justifyContent: "center",
-                        }}
-                      >
-                        <img
-                          src={item.sprite}
-                          alt=""
-                          className="object-contain w-full h-full"
-                          style={{
-                            transform: item.spriteScale
-                              ? `scale(${item.spriteScale})`
-                              : undefined,
-                          }}
-                        />
-                      </div>
-                    ) : (
-                      <span className="text-2xl">{item.icon}</span>
-                    )}
-                    <div className="flex-1 min-w-0">
-                      <p className="text-white font-medium truncate">
-                        {item.name}
-                      </p>
-                      {item.description && (
-                        <p className="text-gray-400 text-sm truncate">
-                          {item.description}
-                        </p>
-                      )}
-                    </div>
-                  </div>
-                ))
-              )}
-            </div>
-          </div>
+          <InventoryPanel
+            inventory={inventory}
+            isOpen={showInventory}
+            onClose={() => setShowInventory(false)}
+            onSelect={setSelectedItem}
+            className="absolute z-40"
+          />
         )}
       </div>
     </div>

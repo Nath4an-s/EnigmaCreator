@@ -1,73 +1,107 @@
-import React, { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import React, { useState, useEffect, useCallback } from "react";
 import {
   Shield,
   UserPlus,
   Users,
   Eye,
   EyeOff,
-  AlertCircle,
-  CheckCircle,
   RefreshCw,
+  Trash2,
+  Lock,
+  Mail,
 } from "lucide-react";
-import { useAuthStore } from "../stores/authStore";
-import { supabase } from "../lib/supabase";
-import { DeleteConfirmationDialog } from "../components/Editor/components/DeleteConfirmationDialog";
+import {
+  supabase,
+  callEdgeFunction,
+  getErrorMessage,
+} from "../lib/supabase";
+import { ConfirmDialog } from "../components/common/ConfirmDialog";
+import { Alert } from "../components/common/Feedback";
+import type { Profile, Role } from "../types";
 
-interface CreateUserForm {
-  username: string;
-  email: string;
-  password: string;
-  role: "creator" | "player" | "admin";
-}
+const EMPTY_FORM = {
+  username: "",
+  email: "",
+  password: "",
+  role: "player" as Role,
+};
 
-interface UserProfile {
-  id: string;
-  username: string;
-  role: string;
-  created_at: string;
-}
+const ROLE_LABELS: Record<Role, string> = {
+  player: "joueur",
+  creator: "créateur",
+  admin: "administrateur",
+};
+
+const ROLE_BADGES: Record<Role, string> = {
+  admin: "bg-red-100 text-red-800 dark:bg-red-900/20 dark:text-red-400",
+  creator: "bg-blue-100 text-blue-800 dark:bg-blue-900/20 dark:text-blue-400",
+  player: "bg-gray-100 text-gray-800 dark:bg-gray-800/30 dark:text-gray-400",
+};
+
+/** Per-user inline edits: password or email, through an Edge Function. */
+const INLINE_EDITS = {
+  password: {
+    label: "Nouveau mdp:",
+    inputType: "password",
+    placeholder: "Saisir le nouveau mot de passe",
+    endpoint: "update-password",
+    bodyKey: "newPassword",
+    success: "Password updated successfully",
+    failure: "Failed to update password",
+    focusRing: "focus:ring-blue-500",
+    saveButton: "bg-green-600 hover:bg-green-700 focus:ring-green-500",
+    toggleButton:
+      "text-blue-500 hover:bg-blue-500 dark:text-blue-400 dark:hover:bg-blue-600 focus:ring-blue-300",
+    title: "Modifier le mot de passe",
+    Icon: Lock,
+  },
+  email: {
+    label: "Nouvel email:",
+    inputType: "email",
+    placeholder: "Saisir le nouvel email",
+    endpoint: "update-email",
+    bodyKey: "newEmail",
+    success: "Email updated successfully",
+    failure: "Failed to update email",
+    focusRing: "focus:ring-yellow-500",
+    saveButton: "bg-yellow-600 hover:bg-yellow-700 focus:ring-yellow-500",
+    toggleButton:
+      "text-yellow-500 hover:bg-yellow-500 dark:text-yellow-400 dark:hover:bg-yellow-600 focus:ring-yellow-300",
+    title: "Modifier l'email",
+    Icon: Mail,
+  },
+} as const;
+
+type InlineField = keyof typeof INLINE_EDITS;
+
+const INPUT_CLASS =
+  "w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent";
+
+const ICON_BUTTON =
+  "p-1.5 hover:text-white dark:hover:text-white rounded-md transition-all duration-200 hover:scale-105 focus:outline-none focus:ring-2 flex items-center justify-center";
 
 export const AdminPanel: React.FC = () => {
-  const { profile, isAuthenticated } = useAuthStore();
-  const navigate = useNavigate();
-  const [users, setUsers] = useState<UserProfile[]>([]);
+  const [users, setUsers] = useState<Profile[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isCreating, setIsCreating] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
   const [showPassword, setShowPassword] = useState(false);
-  const [formData, setFormData] = useState<CreateUserForm>({
-    username: "",
-    email: "",
-    password: "",
-    role: "player",
-  });
-  const [deleteDialog, setDeleteDialog] = useState<{
+  const [formData, setFormData] = useState(EMPTY_FORM);
+  const [userToDelete, setUserToDelete] = useState<Profile | null>(null);
+  const [inlineEdit, setInlineEdit] = useState<{
     userId: string;
-    username: string;
+    field: InlineField;
   } | null>(null);
-  const [editingPasswordUserId, setEditingPasswordUserId] = useState<
-    string | null
-  >(null);
-  const [newPassword, setNewPassword] = useState("");
-  const [isUpdatingPassword, setIsUpdatingPassword] = useState(false);
-  const [editingEmailUserId, setEditingEmailUserId] = useState<string | null>(
-    null,
-  );
-  const [newEmail, setNewEmail] = useState("");
-  const [isUpdatingEmail, setIsUpdatingEmail] = useState(false);
+  const [inlineValue, setInlineValue] = useState("");
+  const [isSavingInline, setIsSavingInline] = useState(false);
 
-  // Redirect if not admin
-  useEffect(() => {
-    if (!isAuthenticated || profile?.role !== "admin") {
-      navigate("/");
-      return;
-    }
-    loadUsers();
-  }, [isAuthenticated, profile, navigate]);
+  const resetMessages = () => {
+    setError("");
+    setSuccess("");
+  };
 
-  const loadUsers = async () => {
+  const loadUsers = useCallback(async () => {
     try {
       setIsLoading(true);
       const { data, error } = await supabase
@@ -83,77 +117,37 @@ export const AdminPanel: React.FC = () => {
     } finally {
       setIsLoading(false);
     }
-  };
+  }, []);
 
-  const handleDeleteUser = async (userId: string) => {
-    const user = users.find((u) => u.id === userId);
-    if (!user) return;
+  useEffect(() => {
+    loadUsers();
+  }, [loadUsers]);
 
-    if (
-      !window.confirm(
-        `Êtes-vous sûr de vouloir supprimer l'utilisateur "${user.username}" ?`,
-      )
-    )
-      return;
+  const confirmDeleteUser = async () => {
+    if (!userToDelete) return;
+    const user = userToDelete;
+    setUserToDelete(null);
+    resetMessages();
 
     try {
-      // Supprimer de ta table "profiles"
       const { error: dbError } = await supabase
         .from("profiles")
         .delete()
-        .eq("id", userId);
+        .eq("id", user.id);
       if (dbError) throw dbError;
 
-      // Supprimer le compte dans Supabase Auth via Edge Function
-      const functionsUrl = `${import.meta.env.VITE_SUPABASE_URL}functions/v1`;
-      // Get current session to retrieve access token
-      const {
-        data: { session },
-      } = await supabase.auth.getSession();
-      const accessToken = session?.access_token;
-
-      if (!accessToken) {
-        throw new Error(
-          "Session utilisateur invalide. Veuillez vous reconnecter.",
-        );
-      }
-
-      const response = await fetch(`${functionsUrl}/delete-user`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${accessToken}`,
-        },
-        body: JSON.stringify({ userId }),
-      });
-
-      const result = await response.json();
-      if (!response.ok)
-        throw new Error(result.error || "Failed to delete user from auth");
+      // Also delete the Supabase Auth account
+      await callEdgeFunction(
+        "delete-user",
+        { userId: user.id },
+        "Failed to delete user from auth",
+      );
 
       await loadUsers();
       setSuccess(`Utilisateur "${user.username}" supprimé avec succès`);
-    } catch (err: any) {
+    } catch (err) {
       console.error(err);
       setError("Échec de la suppression de l'utilisateur");
-    }
-  };
-
-  const confirmDeleteUser = async () => {
-    if (!deleteDialog) return;
-    try {
-      const { error } = await supabase
-        .from("profiles")
-        .delete()
-        .eq("id", deleteDialog.userId);
-      if (error) throw error;
-      await loadUsers();
-      setSuccess("Utilisateur supprimé avec succès");
-    } catch (err: any) {
-      console.error(err);
-      setError("Échec de la suppression de l'utilisateur");
-    } finally {
-      setDeleteDialog(null);
     }
   };
 
@@ -166,7 +160,7 @@ export const AdminPanel: React.FC = () => {
       if (error) throw error;
       await loadUsers();
       setSuccess("Rôle de l'utilisateur mis à jour");
-    } catch (err: any) {
+    } catch (err) {
       console.error(err);
       setError("Échec de la mise à jour du rôle de l'utilisateur");
     }
@@ -174,82 +168,46 @@ export const AdminPanel: React.FC = () => {
 
   const handleCreateUser = async (e: React.FormEvent) => {
     e.preventDefault();
-    setError("");
-    setSuccess("");
+    resetMessages();
     setIsCreating(true);
 
     try {
-      // Validate form
-      if (
-        !formData.username.trim() ||
-        !formData.email.trim() ||
-        !formData.password.trim()
-      ) {
+      const username = formData.username.trim();
+      const email = formData.email.trim();
+
+      if (!username || !email || !formData.password.trim()) {
         throw new Error("Tous les champs sont requis");
       }
-
       if (formData.password.length < 6) {
         throw new Error("Le mot de passe doit contenir au moins 6 caractères");
       }
-
-      if (formData.username.length < 3) {
+      if (username.length < 3) {
         throw new Error(
           "Le nom d'utilisateur doit contenir au moins 3 caractères",
         );
       }
 
-      // Check if username already exists
       const { data: existingUser } = await supabase
         .from("profiles")
         .select("username")
-        .eq("username", formData.username.trim())
+        .eq("username", username)
         .single();
-
       if (existingUser) {
         throw new Error("Le nom d'utilisateur existe déjà");
       }
 
-      // Get current session to retrieve access token
-      const {
-        data: { session },
-      } = await supabase.auth.getSession();
-      const accessToken = session?.access_token;
-
-      if (!accessToken) {
-        throw new Error(
-          "Session utilisateur invalide. Veuillez vous reconnecter.",
-        );
-      }
-
-      const functionsUrl = `${import.meta.env.VITE_SUPABASE_URL}functions/v1`;
-      const response = await fetch(`${functionsUrl}/create-user`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${accessToken}`,
-        },
-        body: JSON.stringify({
-          email: formData.email.trim(),
-          password: formData.password,
-          username: formData.username.trim(),
-          role: formData.role,
-        }),
-      });
-
-      const result = await response.json();
-
-      if (!response.ok) {
-        throw new Error(
-          result.error || "Échec de la création de l'utilisateur",
-        );
-      }
+      await callEdgeFunction(
+        "create-user",
+        { email, password: formData.password, username, role: formData.role },
+        "Échec de la création de l'utilisateur",
+      );
 
       setSuccess(`Utilisateur "${formData.username}" créé avec succès !`);
-      setFormData({ username: "", email: "", password: "", role: "player" });
-      await loadUsers(); // recharge la liste des utilisateurs
-    } catch (error: any) {
-      console.error("Error creating user:", error);
-      setError(error.message || "Échec de la création de l'utilisateur");
+      setFormData(EMPTY_FORM);
+      await loadUsers();
+    } catch (err) {
+      console.error("Error creating user:", err);
+      setError(getErrorMessage(err, "Échec de la création de l'utilisateur"));
     } finally {
       setIsCreating(false);
     }
@@ -258,122 +216,54 @@ export const AdminPanel: React.FC = () => {
   const handleInputChange = (
     e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>,
   ) => {
-    setFormData((prev) => ({
-      ...prev,
-      [e.target.name]: e.target.value,
-    }));
+    setFormData((prev) => ({ ...prev, [e.target.name]: e.target.value }));
   };
 
-  const handlePasswordChange = async (e: React.FormEvent, userId: string) => {
-    e.preventDefault();
-    setError("");
-    setSuccess("");
-    setIsUpdatingPassword(true);
-
-    try {
-      // Validate new password
-      if (newPassword.length < 6) {
-        throw new Error("Password must be at least 6 characters long");
-      }
-
-      // Update password in Supabase Auth via Edge Function
-      const functionsUrl = `${import.meta.env.VITE_SUPABASE_URL}functions/v1`;
-      // Get current session to retrieve access token
-      const {
-        data: { session },
-      } = await supabase.auth.getSession();
-      const accessToken = session?.access_token;
-
-      if (!accessToken) {
-        throw new Error(
-          "Session utilisateur invalide. Veuillez vous reconnecter.",
-        );
-      }
-
-      const response = await fetch(`${functionsUrl}/update-password`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${accessToken}`,
-        },
-        body: JSON.stringify({ userId, newPassword }),
-      });
-
-      const result = await response.json();
-      if (!response.ok)
-        throw new Error(result.error || "Failed to update password");
-
-      setSuccess("Password updated successfully");
-      setNewPassword("");
-      setEditingPasswordUserId(null);
-      await loadUsers();
-    } catch (error: any) {
-      console.error("Error updating password:", error);
-      setError(error.message || "Failed to update password");
-    } finally {
-      setIsUpdatingPassword(false);
+  const toggleInlineEdit = (userId: string, field: InlineField) => {
+    if (inlineEdit?.userId === userId && inlineEdit.field === field) {
+      setInlineEdit(null);
+    } else {
+      setInlineEdit({ userId, field });
+      setInlineValue("");
     }
   };
 
-  const handleEmailChange = async (e: React.FormEvent, userId: string) => {
+  const handleInlineSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setError("");
-    setSuccess("");
-    setIsUpdatingEmail(true);
+    if (!inlineEdit) return;
+    const config = INLINE_EDITS[inlineEdit.field];
+    resetMessages();
+    setIsSavingInline(true);
 
     try {
-      // Validate new email
-      if (!newEmail.trim()) {
+      if (inlineEdit.field === "password" && inlineValue.length < 6) {
+        throw new Error("Password must be at least 6 characters long");
+      }
+      if (inlineEdit.field === "email" && !inlineValue.trim()) {
         throw new Error("Email is required");
       }
 
-      // Update email in Supabase Auth via Edge Function
-      const functionsUrl = `${import.meta.env.VITE_SUPABASE_URL}functions/v1`;
-      // Get current session to retrieve access token
-      const {
-        data: { session },
-      } = await supabase.auth.getSession();
-      const accessToken = session?.access_token;
+      await callEdgeFunction(
+        config.endpoint,
+        { userId: inlineEdit.userId, [config.bodyKey]: inlineValue },
+        config.failure,
+      );
 
-      if (!accessToken) {
-        throw new Error(
-          "Session utilisateur invalide. Veuillez vous reconnecter.",
-        );
-      }
-
-      const response = await fetch(`${functionsUrl}/update-email`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${accessToken}`,
-        },
-        body: JSON.stringify({ userId, newEmail }),
-      });
-
-      const result = await response.json();
-      if (!response.ok)
-        throw new Error(result.error || "Failed to update email");
-
-      setSuccess("Email updated successfully");
-      setNewEmail("");
-      setEditingEmailUserId(null);
+      setSuccess(config.success);
+      setInlineValue("");
+      setInlineEdit(null);
       await loadUsers();
-    } catch (error: any) {
-      console.error("Error updating email:", error);
-      setError(error.message || "Failed to update email");
+    } catch (err) {
+      console.error(`Error updating ${inlineEdit.field}:`, err);
+      setError(getErrorMessage(err, config.failure));
     } finally {
-      setIsUpdatingEmail(false);
+      setIsSavingInline(false);
     }
   };
-
-  if (!isAuthenticated || profile?.role !== "admin") {
-    return null;
-  }
 
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-900 py-8">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        {/* Header */}
         <div className="mb-8">
           <div className="flex items-center space-x-3 mb-4">
             <div className="bg-red-600 p-3 rounded-lg">
@@ -411,7 +301,7 @@ export const AdminPanel: React.FC = () => {
                   required
                   value={formData.username}
                   onChange={handleInputChange}
-                  className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  className={INPUT_CLASS}
                   placeholder="Saisir le nom d'utilisateur..."
                   disabled={isCreating}
                 />
@@ -427,7 +317,7 @@ export const AdminPanel: React.FC = () => {
                   required
                   value={formData.email}
                   onChange={handleInputChange}
-                  className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  className={INPUT_CLASS}
                   placeholder="Saisir l'adresse email..."
                   disabled={isCreating}
                 />
@@ -444,7 +334,7 @@ export const AdminPanel: React.FC = () => {
                     required
                     value={formData.password}
                     onChange={handleInputChange}
-                    className="w-full px-3 py-2 pr-10 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    className={`${INPUT_CLASS} pr-10`}
                     placeholder="Saisir le mot de passe..."
                     disabled={isCreating}
                   />
@@ -474,7 +364,7 @@ export const AdminPanel: React.FC = () => {
                   name="role"
                   value={formData.role}
                   onChange={handleInputChange}
-                  className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  className={INPUT_CLASS}
                   disabled={isCreating}
                 >
                   <option value="player">Joueur - Peut jouer aux jeux</option>
@@ -487,19 +377,8 @@ export const AdminPanel: React.FC = () => {
                 </select>
               </div>
 
-              {error && (
-                <div className="flex items-center space-x-2 text-red-600 dark:text-red-400 text-sm bg-red-50 dark:bg-red-900/20 p-3 rounded-lg">
-                  <AlertCircle className="h-4 w-4" />
-                  <span>{error}</span>
-                </div>
-              )}
-
-              {success && (
-                <div className="flex items-center space-x-2 text-green-600 dark:text-green-400 text-sm bg-green-50 dark:bg-green-900/20 p-3 rounded-lg">
-                  <CheckCircle className="h-4 w-4" />
-                  <span>{success}</span>
-                </div>
-              )}
+              {error && <Alert>{error}</Alert>}
+              {success && <Alert type="success">{success}</Alert>}
 
               <button
                 type="submit"
@@ -551,228 +430,123 @@ export const AdminPanel: React.FC = () => {
               </div>
             ) : (
               <div className="space-y-3 max-h-96 overflow-y-auto">
-                {users.map((user) => (
-                  <div
-                    key={user.id}
-                    className="bg-gray-50 dark:bg-gray-700 rounded-lg overflow-hidden"
-                  >
-                    <div className="flex items-center justify-between p-3">
-                      <div>
-                        <p className="font-medium text-gray-900 dark:text-white">
-                          {user.username}
-                        </p>
-                        <p className="text-sm text-gray-600 dark:text-gray-400">
-                          Créé le :{" "}
-                          {new Date(user.created_at).toLocaleDateString()}
-                        </p>
-                      </div>
-                      <div className="flex items-center space-x-2">
-                        {/* Rôle */}
-                        <span
-                          className={`px-2 py-1 text-xs font-medium rounded-full ${
-                            user.role === "admin"
-                              ? "bg-red-100 text-red-800 dark:bg-red-900/20 dark:text-red-400"
-                              : user.role === "creator"
-                                ? "bg-blue-100 text-blue-800 dark:bg-blue-900/20 dark:text-blue-400"
-                                : "bg-gray-100 text-gray-800 dark:bg-gray-800/30 dark:text-gray-400"
-                          }`}
-                        >
-                          {user.role === "creator"
-                            ? "créateur"
-                            : user.role === "admin"
-                              ? "administrateur"
-                              : "joueur"}
-                        </span>
+                {users.map((user) => {
+                  const editField =
+                    inlineEdit?.userId === user.id ? inlineEdit.field : null;
+                  const editConfig = editField && INLINE_EDITS[editField];
 
-                        {/* Sélecteur de rôle */}
-                        <select
-                          value={user.role}
-                          onChange={(e) =>
-                            handleEditRole(user.id, e.target.value)
-                          }
-                          className="text-xs px-2 py-1 rounded-md border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:border-gray-400 dark:hover:border-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-colors"
-                        >
-                          <option value="player">joueur</option>
-                          <option value="creator">créateur</option>
-                          <option value="admin">administrateur</option>
-                        </select>
-
-                        {/* Supprimer */}
-                        <button
-                          onClick={() => handleDeleteUser(user.id)}
-                          className="p-1.5 text-red-500 hover:text-white hover:bg-red-500 dark:text-red-400 dark:hover:text-white dark:hover:bg-red-600 rounded-md transition-all duration-200 hover:scale-105 focus:outline-none focus:ring-2 focus:ring-red-300 flex items-center justify-center"
-                          title="Supprimer l'utilisateur"
-                        >
-                          {/* Trash icon */}
-                          <svg
-                            xmlns="http://www.w3.org/2000/svg"
-                            width="14"
-                            height="14"
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            stroke="currentColor"
-                            strokeWidth="2"
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
+                  return (
+                    <div
+                      key={user.id}
+                      className="bg-gray-50 dark:bg-gray-700 rounded-lg overflow-hidden"
+                    >
+                      <div className="flex items-center justify-between p-3">
+                        <div>
+                          <p className="font-medium text-gray-900 dark:text-white">
+                            {user.username}
+                          </p>
+                          <p className="text-sm text-gray-600 dark:text-gray-400">
+                            Créé le :{" "}
+                            {new Date(user.created_at).toLocaleDateString()}
+                          </p>
+                        </div>
+                        <div className="flex items-center space-x-2">
+                          <span
+                            className={`px-2 py-1 text-xs font-medium rounded-full ${
+                              ROLE_BADGES[user.role] ?? ROLE_BADGES.player
+                            }`}
                           >
-                            <path d="M3 6h18"></path>
-                            <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"></path>
-                            <path d="M8 6V4c0-1 1-2 2-2h4c0 1 1 2 2 2v2"></path>
-                            <line x1="10" y1="11" x2="10" y2="17"></line>
-                            <line x1="14" y1="11" x2="14" y2="17"></line>
-                          </svg>
-                        </button>
+                            {ROLE_LABELS[user.role] ?? ROLE_LABELS.player}
+                          </span>
 
-                        {/* Modifier mot de passe */}
-                        <button
-                          onClick={() => {
-                            if (editingPasswordUserId === user.id) {
-                              setEditingPasswordUserId(null);
-                            } else {
-                              setEditingPasswordUserId(user.id);
-                              setNewPassword("");
+                          <select
+                            value={user.role}
+                            onChange={(e) =>
+                              handleEditRole(user.id, e.target.value)
                             }
-                          }}
-                          className="p-1.5 text-blue-500 hover:text-white hover:bg-blue-500 dark:text-blue-400 dark:hover:text-white dark:hover:bg-blue-600 rounded-md transition-all duration-200 hover:scale-105 focus:outline-none focus:ring-2 focus:ring-blue-300 flex items-center justify-center"
-                          title="Modifier le mot de passe"
-                        >
-                          <svg
-                            xmlns="http://www.w3.org/2000/svg"
-                            width="14"
-                            height="14"
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            stroke="currentColor"
-                            strokeWidth="2"
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
+                            className="text-xs px-2 py-1 rounded-md border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:border-gray-400 dark:hover:border-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-colors"
                           >
-                            <rect
-                              width="18"
-                              height="11"
-                              x="3"
-                              y="11"
-                              rx="2"
-                              ry="2"
+                            {Object.entries(ROLE_LABELS).map(
+                              ([role, label]) => (
+                                <option key={role} value={role}>
+                                  {label}
+                                </option>
+                              ),
+                            )}
+                          </select>
+
+                          <button
+                            onClick={() => setUserToDelete(user)}
+                            className={`${ICON_BUTTON} text-red-500 hover:bg-red-500 dark:text-red-400 dark:hover:bg-red-600 focus:ring-red-300`}
+                            title="Supprimer l'utilisateur"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+
+                          {(
+                            Object.keys(INLINE_EDITS) as InlineField[]
+                          ).map((field) => {
+                            const { Icon, title, toggleButton } =
+                              INLINE_EDITS[field];
+                            return (
+                              <button
+                                key={field}
+                                onClick={() => toggleInlineEdit(user.id, field)}
+                                className={`${ICON_BUTTON} ${toggleButton}`}
+                                title={title}
+                              >
+                                <Icon className="h-3.5 w-3.5" />
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+
+                      {editConfig && (
+                        <form
+                          onSubmit={handleInlineSubmit}
+                          className="flex items-center justify-between px-3 pb-3"
+                        >
+                          <div className="flex items-center space-x-2 flex-1">
+                            <label className="text-sm font-medium text-gray-700 dark:text-gray-300 whitespace-nowrap">
+                              {editConfig.label}
+                            </label>
+                            <input
+                              type={editConfig.inputType}
+                              value={inlineValue}
+                              onChange={(e) => setInlineValue(e.target.value)}
+                              placeholder={editConfig.placeholder}
+                              className={`flex-1 px-3 py-2 rounded-md border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-sm text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 focus:outline-none focus:ring-2 focus:border-transparent ${editConfig.focusRing}`}
+                              minLength={
+                                editField === "password" ? 6 : undefined
+                              }
+                              required
+                              disabled={isSavingInline}
+                              autoFocus
                             />
-                            <path d="M7 11V7a5 5 0 0 1 10 0v4" />
-                          </svg>
-                        </button>
-
-                        {/* Modifier l'email */}
-                        <button
-                          onClick={() => {
-                            if (editingEmailUserId === user.id) {
-                              setEditingEmailUserId(null);
-                            } else {
-                              setEditingEmailUserId(user.id);
-                              setNewEmail("");
-                            }
-                          }}
-                          className="p-1.5 text-yellow-500 hover:text-white hover:bg-yellow-500 dark:text-yellow-400 dark:hover:text-white dark:hover:bg-yellow-600 rounded-md transition-all duration-200 hover:scale-105 focus:outline-none focus:ring-2 focus:ring-yellow-300 flex items-center justify-center"
-                          title="Modifier l'email"
-                        >
-                          {/* Envelope icon */}
-                          <svg
-                            xmlns="http://www.w3.org/2000/svg"
-                            width="14"
-                            height="14"
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            stroke="currentColor"
-                            strokeWidth="2"
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                          >
-                            <rect x="2" y="4" width="20" height="16" rx="2" />
-                            <path d="M22 6 12 13 2 6" />
-                          </svg>
-                        </button>
-                      </div>
+                          </div>
+                          <div className="flex items-center space-x-2 ml-3">
+                            <button
+                              type="submit"
+                              className={`px-3 py-2 text-white rounded-md text-sm font-medium transition-colors focus:outline-none focus:ring-2 disabled:opacity-50 disabled:cursor-not-allowed ${editConfig.saveButton}`}
+                              disabled={isSavingInline}
+                            >
+                              {isSavingInline ? "Saving..." : "Save"}
+                            </button>
+                            <button
+                              type="button"
+                              className="px-3 py-2 bg-gray-500 hover:bg-gray-600 text-white rounded-md text-sm font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-gray-400 disabled:opacity-50 disabled:cursor-not-allowed"
+                              onClick={() => setInlineEdit(null)}
+                              disabled={isSavingInline}
+                            >
+                              Annuler
+                            </button>
+                          </div>
+                        </form>
+                      )}
                     </div>
-
-                    {editingPasswordUserId === user.id && (
-                      <form
-                        onSubmit={(e) => handlePasswordChange(e, user.id)}
-                        className="flex items-center justify-between px-3 pb-3"
-                      >
-                        <div className="flex items-center space-x-2 flex-1">
-                          <label className="text-sm font-medium text-gray-700 dark:text-gray-300 whitespace-nowrap">
-                            Nouveau mdp:
-                          </label>
-                          <input
-                            type="password"
-                            value={newPassword}
-                            onChange={(e) => setNewPassword(e.target.value)}
-                            placeholder="Saisir le nouveau mot de passe"
-                            className="flex-1 px-3 py-2 rounded-md border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-sm text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                            minLength={6}
-                            required
-                            disabled={isUpdatingPassword}
-                            autoFocus
-                          />
-                        </div>
-                        <div className="flex items-center space-x-2 ml-3">
-                          <button
-                            type="submit"
-                            className="px-3 py-2 bg-green-600 hover:bg-green-700 text-white rounded-md text-sm font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-green-500 disabled:opacity-50 disabled:cursor-not-allowed"
-                            disabled={isUpdatingPassword}
-                          >
-                            {isUpdatingPassword ? "Saving..." : "Save"}
-                          </button>
-                          <button
-                            type="button"
-                            className="px-3 py-2 bg-gray-500 hover:bg-gray-600 text-white rounded-md text-sm font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-gray-400 disabled:opacity-50 disabled:cursor-not-allowed"
-                            onClick={() => setEditingPasswordUserId(null)}
-                            disabled={isUpdatingPassword}
-                          >
-                            Annuler
-                          </button>
-                        </div>
-                      </form>
-                    )}
-
-                    {editingEmailUserId === user.id && (
-                      <form
-                        onSubmit={(e) => handleEmailChange(e, user.id)}
-                        className="flex items-center justify-between px-3 pb-3"
-                      >
-                        <div className="flex items-center space-x-2 flex-1">
-                          <label className="text-sm font-medium text-gray-700 dark:text-gray-300 whitespace-nowrap">
-                            Nouvel email:
-                          </label>
-                          <input
-                            type="email"
-                            value={newEmail}
-                            onChange={(e) => setNewEmail(e.target.value)}
-                            placeholder="Saisir le nouvel email"
-                            className="flex-1 px-3 py-2 rounded-md border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-sm text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-yellow-500 focus:border-transparent"
-                            required
-                            disabled={isUpdatingEmail}
-                            autoFocus
-                          />
-                        </div>
-                        <div className="flex items-center space-x-2 ml-3">
-                          <button
-                            type="submit"
-                            className="px-3 py-2 bg-yellow-600 hover:bg-yellow-700 text-white rounded-md text-sm font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-yellow-500 disabled:opacity-50 disabled:cursor-not-allowed"
-                            disabled={isUpdatingEmail}
-                          >
-                            {isUpdatingEmail ? "Saving..." : "Save"}
-                          </button>
-                          <button
-                            type="button"
-                            className="px-3 py-2 bg-gray-500 hover:bg-gray-600 text-white rounded-md text-sm font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-gray-400 disabled:opacity-50 disabled:cursor-not-allowed"
-                            onClick={() => setEditingEmailUserId(null)}
-                            disabled={isUpdatingEmail}
-                          >
-                            Annuler
-                          </button>
-                        </div>
-                      </form>
-                    )}
-                  </div>
-                ))}
+                  );
+                })}
 
                 {users.length === 0 && (
                   <div className="text-center py-8">
@@ -787,13 +561,15 @@ export const AdminPanel: React.FC = () => {
           </div>
         </div>
       </div>
-      <DeleteConfirmationDialog
-        isOpen={!!deleteDialog}
+
+      <ConfirmDialog
+        isOpen={!!userToDelete}
         title="Supprimer le compte utilisateur"
-        objectName={deleteDialog?.username}
-        message="Êtes-vous sûr de vouloir supprimer ce compte ? Cette action est irréversible. Toutes les données associées à cet utilisateur seront définitivement perdues."
+        message={`Êtes-vous sûr de vouloir supprimer l'utilisateur "${userToDelete?.username}" ? Cette action est irréversible. Toutes les données associées à cet utilisateur seront définitivement perdues.`}
+        confirmLabel="Supprimer"
+        showKeyboardHint
         onConfirm={confirmDeleteUser}
-        onCancel={() => setDeleteDialog(null)}
+        onCancel={() => setUserToDelete(null)}
       />
     </div>
   );

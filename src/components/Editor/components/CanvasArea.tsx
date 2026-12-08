@@ -1,33 +1,31 @@
 import React from "react";
 import { InteractiveObject } from "./InteractiveObject";
-import {
-  Scene,
+import type {
+  DraggedObject,
+  EditorTool,
   InteractiveObject as InteractiveObjectType,
+  ResizeDirection,
+  ResizingObject,
+  Scene,
 } from "../../../types";
+
+interface Point {
+  x: number;
+  y: number;
+}
 
 interface CanvasAreaProps {
   currentScene: Scene;
   canvasRef: React.RefObject<HTMLDivElement>;
-  selectedTool: "select" | "rectangle" | "circle" | "drag";
+  selectedTool: EditorTool;
   selectedObject: string | null;
   isDrawing: boolean;
-  startPos: { x: number; y: number };
-  currentPos: { x: number; y: number };
+  startPos: Point;
+  currentPos: Point;
   hasMoved: boolean;
-  isDragging: boolean;
-  draggedObject: { id: string; x: number; y: number } | null;
+  draggedObject: DraggedObject | null;
   isResizing: boolean;
-  resizingObject: {
-    id: string;
-    startX: number;
-    startY: number;
-    startWidth: number;
-    startHeight: number;
-    newX: number;
-    newY: number;
-    newWidth: number;
-    newHeight: number;
-  } | null;
+  resizingObject: ResizingObject | null;
   isCreatingObject: boolean;
   onCanvasMouseDown: (e: React.MouseEvent) => void;
   onCanvasMouseMove: (e: React.MouseEvent) => void;
@@ -37,9 +35,12 @@ interface CanvasAreaProps {
   onResizeMouseDown: (
     e: React.MouseEvent,
     objectId: string,
-    direction: "nw" | "ne" | "sw" | "se",
+    direction: ResizeDirection,
   ) => void;
 }
+
+const isDrawingTool = (tool: EditorTool) =>
+  tool === "rectangle" || tool === "circle";
 
 export const CanvasArea: React.FC<CanvasAreaProps> = ({
   currentScene,
@@ -50,7 +51,6 @@ export const CanvasArea: React.FC<CanvasAreaProps> = ({
   startPos,
   currentPos,
   hasMoved,
-  isDragging,
   draggedObject,
   isResizing,
   resizingObject,
@@ -62,11 +62,30 @@ export const CanvasArea: React.FC<CanvasAreaProps> = ({
   onObjectClick,
   onResizeMouseDown,
 }) => {
-  const getCanvasCursor = () => {
-    if (selectedTool === "select") return "default";
-    if (selectedTool === "drag") return "grab";
-    if (isCreatingObject) return "wait";
-    return "crosshair";
+  const cursor =
+    selectedTool === "select"
+      ? "default"
+      : selectedTool === "drag"
+        ? "grab"
+        : isCreatingObject
+          ? "wait"
+          : "crosshair";
+
+  /** The object as it should be drawn, including live drag/resize previews. */
+  const displayed = (obj: InteractiveObjectType): InteractiveObjectType => {
+    if (isResizing && resizingObject?.id === obj.id) {
+      return {
+        ...obj,
+        x: resizingObject.newX,
+        y: resizingObject.newY,
+        width: resizingObject.newWidth,
+        height: resizingObject.newHeight,
+      };
+    }
+    if (draggedObject?.id === obj.id) {
+      return { ...obj, x: draggedObject.x, y: draggedObject.y };
+    }
+    return obj;
   };
 
   return (
@@ -78,7 +97,7 @@ export const CanvasArea: React.FC<CanvasAreaProps> = ({
           style={{
             width: currentScene.width,
             height: currentScene.height,
-            cursor: getCanvasCursor(),
+            cursor,
           }}
           onMouseDown={onCanvasMouseDown}
           onMouseUp={onCanvasMouseUp}
@@ -94,75 +113,34 @@ export const CanvasArea: React.FC<CanvasAreaProps> = ({
             />
           )}
 
-          {/* Render Interactive Objects */}
-          {currentScene.interactiveObjects.map((obj: InteractiveObjectType) => {
-            const isDragged = draggedObject?.id === obj.id;
-            const isCurrentlyResizing =
-              isResizing && resizingObject?.id === obj.id;
-
-            // Don't render the object normally if it's being resized (special handling)
-            if (isCurrentlyResizing && resizingObject) {
-              return (
-                <InteractiveObject
-                  key={obj.id}
-                  object={{
-                    ...obj,
-                    x: resizingObject.newX,
-                    y: resizingObject.newY,
-                    width: resizingObject.newWidth,
-                    height: resizingObject.newHeight,
-                  }}
-                  isSelected={selectedObject === obj.id}
-                  selectedTool={selectedTool}
-                  isDragged={false}
-                  isResizing={true}
-                  resizingData={{
-                    newX: resizingObject.newX,
-                    newY: resizingObject.newY,
-                    newWidth: resizingObject.newWidth,
-                    newHeight: resizingObject.newHeight,
-                  }}
-                  onMouseDown={onObjectMouseDown}
-                  onClick={onObjectClick}
-                  onResizeMouseDown={onResizeMouseDown}
-                />
-              );
-            }
-
-            return (
-              <InteractiveObject
-                key={obj.id}
-                object={obj}
-                isSelected={selectedObject === obj.id}
-                selectedTool={selectedTool}
-                isDragged={isDragged}
-                draggedPosition={isDragged ? draggedObject : undefined}
-                isResizing={false}
-                onMouseDown={onObjectMouseDown}
-                onClick={onObjectClick}
-                onResizeMouseDown={onResizeMouseDown}
-              />
-            );
-          })}
+          {currentScene.interactiveObjects.map((obj) => (
+            <InteractiveObject
+              key={obj.id}
+              object={displayed(obj)}
+              isSelected={selectedObject === obj.id}
+              selectedTool={selectedTool}
+              isDragged={draggedObject?.id === obj.id}
+              isResizing={isResizing && resizingObject?.id === obj.id}
+              onMouseDown={onObjectMouseDown}
+              onClick={onObjectClick}
+              onResizeMouseDown={onResizeMouseDown}
+            />
+          ))}
 
           {/* Drawing Preview */}
-          {isDrawing &&
-            selectedTool !== "select" &&
-            selectedTool !== "drag" &&
-            hasMoved && (
-              <div
-                className="absolute border-2 border-primary-500 bg-primary-100/50"
-                style={{
-                  left: Math.min(startPos.x, currentPos.x),
-                  top: Math.min(startPos.y, currentPos.y),
-                  width: Math.abs(currentPos.x - startPos.x),
-                  height: Math.abs(currentPos.y - startPos.y),
-                  borderRadius: selectedTool === "circle" ? "50%" : "0",
-                }}
-              />
-            )}
+          {isDrawing && isDrawingTool(selectedTool) && hasMoved && (
+            <div
+              className="absolute border-2 border-primary-500 bg-primary-100/50"
+              style={{
+                left: Math.min(startPos.x, currentPos.x),
+                top: Math.min(startPos.y, currentPos.y),
+                width: Math.abs(currentPos.x - startPos.x),
+                height: Math.abs(currentPos.y - startPos.y),
+                borderRadius: selectedTool === "circle" ? "50%" : "0",
+              }}
+            />
+          )}
 
-          {/* Creating Object Loading State */}
           {isCreatingObject && (
             <div className="absolute inset-0 bg-black/10 flex items-center justify-center">
               <div className="bg-white dark:bg-gray-800 p-4 rounded-lg shadow-lg">

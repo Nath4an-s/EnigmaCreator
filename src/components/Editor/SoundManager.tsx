@@ -11,21 +11,15 @@ interface SoundManagerProps {
   title: string;
 }
 
+const GITHUB_REPO_URL = "https://nath4an-s.github.io/soundboard-audio";
+
 export const SoundManager: React.FC<SoundManagerProps> = ({
   onSoundSelect,
   selectedSound,
   title,
 }) => {
-  const GITHUB_REPO_URL = "https://nath4an-s.github.io/soundboard-audio";
-
-  const {
-    availableSounds,
-    isLoadingSounds,
-    loadError,
-    loadAvailableSounds,
-    getDisplayName,
-    getFilenameFromUrl,
-  } = useSoundLoader(GITHUB_REPO_URL);
+  const { availableSounds, isLoadingSounds, loadError, loadAvailableSounds } =
+    useSoundLoader(GITHUB_REPO_URL);
 
   const {
     isGlobalMuted,
@@ -118,7 +112,6 @@ export const SoundManager: React.FC<SoundManagerProps> = ({
           selectedSound={selectedSound}
           playingSound={playingSound}
           repositoryUrl={GITHUB_REPO_URL}
-          getDisplayName={getDisplayName}
           onSoundSelect={handleSelectSound}
           onPlaySound={playSound}
           onStopSound={stopSound}

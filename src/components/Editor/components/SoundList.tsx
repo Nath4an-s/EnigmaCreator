@@ -1,12 +1,15 @@
 import React, { useState, useMemo } from "react";
 import { Play, Pause, X, Search } from "lucide-react";
+import {
+  getFilenameFromUrl,
+  getSoundDisplayName as getDisplayName,
+} from "../hooks/useSoundLoader";
 
 interface SoundListProps {
   availableSounds: string[];
   selectedSound?: string;
   playingSound: string | null;
   repositoryUrl: string;
-  getDisplayName: (soundFile: string) => string;
   onSoundSelect: (soundFile: string) => void;
   onPlaySound: (soundFile: string) => void;
   onStopSound: () => void;
@@ -18,7 +21,6 @@ export const SoundList: React.FC<SoundListProps> = ({
   selectedSound,
   playingSound,
   repositoryUrl,
-  getDisplayName,
   onSoundSelect,
   onPlaySound,
   onStopSound,
@@ -29,27 +31,12 @@ export const SoundList: React.FC<SoundListProps> = ({
   const filteredSounds = useMemo(() => {
     if (!searchQuery) return availableSounds;
     const query = searchQuery.toLowerCase();
-    return availableSounds.filter((sound) => {
-      const displayName = getDisplayName(sound).toLowerCase();
-      const fileName = sound.toLowerCase();
-
-      // Vérifie d'abord si le nom commence par la recherche
-      const startsWithQuery =
-        displayName.startsWith(query) || fileName.startsWith(query);
-
-      // Si ce n'est pas le cas, vérifie si le nom contient la recherche
-      const containsQuery =
-        displayName.includes(query) || fileName.includes(query);
-
-      return startsWithQuery || containsQuery;
-    });
-  }, [availableSounds, searchQuery, getDisplayName]);
-
-  const getFilenameFromUrl = (url: string | undefined): string => {
-    if (!url) return "";
-    const parts = url.split("/");
-    return parts[parts.length - 1];
-  };
+    return availableSounds.filter(
+      (sound) =>
+        getDisplayName(sound).toLowerCase().includes(query) ||
+        sound.toLowerCase().includes(query),
+    );
+  }, [availableSounds, searchQuery]);
 
   return (
     <div className="sounds-container">
